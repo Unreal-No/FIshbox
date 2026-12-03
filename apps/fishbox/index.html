@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FIshbox</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Only shown in a normal browser (dev preview). The real app window is transparent. -->
+    <div id="preview-desk" hidden>
+      <div class="win" style="left: 8%; top: 9%; width: 38%; height: 44%">
+        <i></i><b></b><b></b><b></b><b></b><b></b>
+      </div>
+      <div class="win" style="left: 52%; top: 22%; width: 36%; height: 52%">
+        <i></i><b></b><b></b><b></b><b></b><b></b><b></b><b></b>
+      </div>
+      <div class="bar"><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <canvas id="sea" aria-label="แมงกะพรุนวุ้นใสว่ายบนหน้าจอ"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
