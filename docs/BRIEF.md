@@ -53,17 +53,17 @@
 
 ## ของเดิมที่ใช้ต่อได้ (ใน repo Unreal-No/app)
 
-| เรื่อง | ที่อยู่ |
-| --- | --- |
-| หน้าต่าง overlay โปร่งใส, คลิกทะลุ, tray, เซฟ | `apps/desktop/src-tauri/src/` (`overlay.rs`, `tray.rs`, `lib.rs`, `save.rs`) |
+| เรื่อง                                                                 | ที่อยู่                                                                                                                        |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| หน้าต่าง overlay โปร่งใส, คลิกทะลุ, tray, เซฟ                             | `apps/desktop/src-tauri/src/` (`overlay.rs`, `tray.rs`, `lib.rs`, `save.rs`)                                               |
 | ตู้ปลาคอนโดหลายชั้น (ของเดิม): ห้องต่อตัว, ปลาว่ายหันตัวนุ่ม, ลากย้ายตู้, คลิก/คลิกขวา | `packages/habitat/src/index.ts` (`createAquariumCondo`), `apps/desktop/src/aquarium.ts`, โหมดตู้ใน `apps/desktop/src/pet.ts` |
-| ตัวสร้างสัตว์ 3D + shader ขนนุ่ม, แสงตามเวลา (SCENE_TINT), หางแบบข้อต่อ | `packages/creature/src/build/creature.ts`, `packages/creature/src/material/plush.ts` |
-| วัสดุฉาก/แก้ว | `packages/habitat/src/material.ts` |
-| ยีนส์ สายพันธุ์ (ปลาคาร์ป `koi.json`, ถิ่น `water`) | `packages/core/src/genetics/`, `packages/data/src/species/` |
-| เซฟ ฟาร์ม สมุดสะสม | `packages/core/src/save/save.ts` |
-| นำเข้าโมเดล .glb | `packages/creature/src/parts/partPack.ts`, `docs/PARTS_GUIDE.md` |
-| ต้นแบบตัวละคร 2D (มังกรไฟ, พักไว้) | `prototypes/dragon-2d/` (อาจยังไม่ได้ push) |
-| ภาพรวมระบบ | `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `README.md` |
+| ตัวสร้างสัตว์ 3D + shader ขนนุ่ม, แสงตามเวลา (SCENE_TINT), หางแบบข้อต่อ      | `packages/creature/src/build/creature.ts`, `packages/creature/src/material/plush.ts`                                       |
+| วัสดุฉาก/แก้ว                                                           | `packages/habitat/src/material.ts`                                                                                         |
+| ยีนส์ สายพันธุ์ (ปลาคาร์ป `koi.json`, ถิ่น `water`)                          | `packages/core/src/genetics/`, `packages/data/src/species/`                                                                |
+| เซฟ ฟาร์ม สมุดสะสม                                                     | `packages/core/src/save/save.ts`                                                                                           |
+| นำเข้าโมเดล .glb                                                      | `packages/creature/src/parts/partPack.ts`, `docs/PARTS_GUIDE.md`                                                           |
+| ต้นแบบตัวละคร 2D (มังกรไฟ, พักไว้)                                        | `prototypes/dragon-2d/` (อาจยังไม่ได้ push)                                                                                   |
+| ภาพรวมระบบ                                                           | `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `README.md`                                                                     |
 
 ## ข้อตกลงเดิมที่ต้องรักษา
 

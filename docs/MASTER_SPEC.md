@@ -21,15 +21,15 @@
 
 ## 1. Ground truth (verify before acting; do not trust older docs over this)
 
-| Item | Fact |
-| --- | --- |
-| Working repo | `Unreal-No/FIshbox`, branch `claude/fishbox-brief` (repo had no default branch at creation) |
-| Existing FIshbox code | `prototypes/jelly-draft/index.html`: browser prototype, procedural jellyfish, jelly shader, pulse swim, roaming. Passed 3 review rounds (shape / skin / motion) |
-| Legacy Mochimon code (read-only) | `Unreal-No/app` branch `claude/desktop-hybrid-pet-8vizyo`. Pushing there failed with 403 earlier; treat as read-only source to port from |
-| Legacy stack | pnpm 10 workspaces, Vite, TypeScript, three.js (no UI framework), Vitest, Prettier, Tauri 2 + Rust |
-| Legacy assets worth porting | Tauri overlay (transparent, always-on-top, click-through via cursor polling, tray): `apps/desktop/src-tauri/src/` (**verified on real Windows by the user**). Procedural creature builder + plush shader: `packages/creature/`. Genetics (44 loci, mutation, linkage, unit-tested): `packages/core/src/genetics/`. Species data: `packages/data/`. Creature Lab app: `apps/lab/` |
-| Toolchain in the cloud container | Node 22.23, pnpm 10.28, cargo 1.97. Chromium + Playwright available (SwiftShader, no GPU: ~15–25 fps for the draft) |
-| Cannot be verified here | Real transparent window, click-through, GPU frame rate, installer. These need CI-built Windows installers tested by the user |
+| Item                             | Fact                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Working repo                     | `Unreal-No/FIshbox`, branch `claude/fishbox-brief` (repo had no default branch at creation)                                                                                                                                                                                                                                                                                      |
+| Existing FIshbox code            | `prototypes/jelly-draft/index.html`: browser prototype, procedural jellyfish, jelly shader, pulse swim, roaming. Passed 3 review rounds (shape / skin / motion)                                                                                                                                                                                                                  |
+| Legacy Mochimon code (read-only) | `Unreal-No/app` branch `claude/desktop-hybrid-pet-8vizyo`. Pushing there failed with 403 earlier; treat as read-only source to port from                                                                                                                                                                                                                                         |
+| Legacy stack                     | pnpm 10 workspaces, Vite, TypeScript, three.js (no UI framework), Vitest, Prettier, Tauri 2 + Rust                                                                                                                                                                                                                                                                               |
+| Legacy assets worth porting      | Tauri overlay (transparent, always-on-top, click-through via cursor polling, tray): `apps/desktop/src-tauri/src/` (**verified on real Windows by the user**). Procedural creature builder + plush shader: `packages/creature/`. Genetics (44 loci, mutation, linkage, unit-tested): `packages/core/src/genetics/`. Species data: `packages/data/`. Creature Lab app: `apps/lab/` |
+| Toolchain in the cloud container | Node 22.23, pnpm 10.28, cargo 1.97. Chromium + Playwright available (SwiftShader, no GPU: ~15–25 fps for the draft)                                                                                                                                                                                                                                                              |
+| Cannot be verified here          | Real transparent window, click-through, GPU frame rate, installer. These need CI-built Windows installers tested by the user                                                                                                                                                                                                                                                     |
 
 ---
 
@@ -90,40 +90,56 @@ Versioned JSON, validated with a strict schema (zod or valibot) in `packages/cre
 {
   "schema": "fishbox.creature",
   "version": 1,
-  "id": "c_01J…",            // stable
+  "id": "c_01J…", // stable
   "name": "Lilac Glass",
-  "archetype": "jellyfish",   // jellyfish | manta | frillfish
+  "archetype": "jellyfish", // jellyfish | manta | frillfish
   "seed": 48213,
-  "style": "glass-jelly",     // candy-jelly | glass-jelly | vinyl-toy | glow-frill
+  "style": "glass-jelly", // candy-jelly | glass-jelly | vinyl-toy | glow-frill
   "parts": [
-    { "id": "bell", "type": "bell", "parent": null,
+    {
+      "id": "bell",
+      "type": "bell",
+      "parent": null,
       "params": { "radius": 1.0, "height": 0.82, "rimThickness": 0.12, "flare": 0.08 },
-      "material": "m_body", "visible": true, "locked": false },
-    { "id": "arms", "type": "oralArms", "parent": "bell",
-      "params": { "count": 6, "length": 2.4, "width": 0.15, "frill": 0.6 }, "material": "m_arms" }
+      "material": "m_body",
+      "visible": true,
+      "locked": false,
+    },
+    {
+      "id": "arms",
+      "type": "oralArms",
+      "parent": "bell",
+      "params": { "count": 6, "length": 2.4, "width": 0.15, "frill": 0.6 },
+      "material": "m_arms",
+    },
   ],
   "materials": {
-    "m_body": { "base": "#a78bfa", "deep": "#3b1d8f", "clarity": 0.7, "iridescence": 0.5,
-                "bubbles": { "density": 0.4, "size": [0.005, 0.03] } }
+    "m_body": {
+      "base": "#a78bfa",
+      "deep": "#3b1d8f",
+      "clarity": 0.7,
+      "iridescence": 0.5,
+      "bubbles": { "density": 0.4, "size": [0.005, 0.03] },
+    },
   },
-  "motion": { "pulsePeriod": 2.2, "pulseStrength": 0.36, "waveAmp": 0.24, "tiltMax": 0.45 }
+  "motion": { "pulsePeriod": 2.2, "pulseStrength": 0.36, "waveAmp": 0.24, "tiltMax": 0.45 },
 }
 ```
 
 ### Parameter ranges (V1)
 
-| Archetype | Part | Parameters (range) |
-| --- | --- | --- |
-| jellyfish | bell | radius 0.4–2, height 0.4–1.2 × radius, rimThickness 0–0.25, flare 0–0.2, canals 0–16 |
-| | tentacles | count 0–32, length 1–6, thickness 0.005–0.06 |
-| | oralArms | count 0–8, length 0.5–4, width 0.03–0.3, frill 0–1 |
-| manta | body | width 0.5–2, length 0.4–1.5, thickness 0.05–0.4 |
-| | wings (mirrored pair) | span 1–4, chord 0.4–1.5, sweep −10°–40°, tipCurl 0–1, thickness 0.02–0.2 |
-| | cephalicFins | length 0.1–0.6, curl 0–1 |
-| | tail | length 0.5–4, thickness 0.01–0.08, segments 8–64 |
-| frillfish | body | length 0.6–2.5, girth 0.2–0.8 |
-| | frills | rows 1–6, perRow 3–20, ruffle 0–1, veinDensity 0–1 |
-| | glowFilaments | count 0–200, length 0.05–0.4, bulbSize 0.01–0.05 |
+| Archetype | Part                  | Parameters (range)                                                                   |
+| --------- | --------------------- | ------------------------------------------------------------------------------------ |
+| jellyfish | bell                  | radius 0.4–2, height 0.4–1.2 × radius, rimThickness 0–0.25, flare 0–0.2, canals 0–16 |
+|           | tentacles             | count 0–32, length 1–6, thickness 0.005–0.06                                         |
+|           | oralArms              | count 0–8, length 0.5–4, width 0.03–0.3, frill 0–1                                   |
+| manta     | body                  | width 0.5–2, length 0.4–1.5, thickness 0.05–0.4                                      |
+|           | wings (mirrored pair) | span 1–4, chord 0.4–1.5, sweep −10°–40°, tipCurl 0–1, thickness 0.02–0.2             |
+|           | cephalicFins          | length 0.1–0.6, curl 0–1                                                             |
+|           | tail                  | length 0.5–4, thickness 0.01–0.08, segments 8–64                                     |
+| frillfish | body                  | length 0.6–2.5, girth 0.2–0.8                                                        |
+|           | frills                | rows 1–6, perRow 3–20, ruffle 0–1, veinDensity 0–1                                   |
+|           | glowFilaments         | count 0–200, length 0.05–0.4, bulbSize 0.01–0.05                                     |
 
 Validation clamps values to these ranges and rejects unknown keys. The app never silently drops data.
 
@@ -132,17 +148,20 @@ Validation clamps values to these ranges and rejects unknown keys. The app never
 ## 5. Rendering
 
 ### Material system
+
 - One "uber" `ShaderMaterial` per style family with feature flags (`#define`), sharing common GLSL (pulse functions, fresnel, iridescence, veins, spots).
 - Port the jelly shader from the draft as the baseline.
 - `MeshPhysicalMaterial` is acceptable only in Studio's opaque viewport, and for GLB export (section 10).
 
 ### Transparency on a transparent overlay (hard constraints learned from the draft)
+
 - The renderer uses `alpha: true, premultipliedAlpha: true`. Shaders output **premultiplied** color (`vec4(col * a, a)`). Otherwise edges halo over the desktop.
 - **No real transmission or refraction on the overlay:** there is no opaque background to sample. Fake it with a darker core, fresnel rims, bubble highlights, and iridescence.
 - Draw order per creature: bell back faces → inner organs → arms and tentacles → bell front faces. Across creatures, sort far to near every frame. `depthWrite: false` on translucent parts.
 - Glow uses additive blending, which on the overlay adds light to the desktop below. Cap the intensity so white desktops don't blow out.
 
 ### Performance budgets (targets; measure on the user's Windows machine)
+
 - Per creature: ≤ 40k triangles and ≤ 8 draw calls (merge strands; instance bubbles and bulbs).
 - FIshbox: 60 fps with 10 creatures on an integrated GPU. Drop to 30 fps when idle or on battery. Pause when a full-screen app is in front.
 - Never allocate per frame in the hot path (the draft still does; fix when porting).
@@ -180,7 +199,7 @@ This replaces v1 prompt sections 7–9 with a scope that can be finished:
 - **Styles:** the 4 styles from section 3, plus "save custom preset". The other 10 styles from v1 are planned and must not appear in the UI until implemented.
 - **Mirror** for paired parts (wings, fins). Duplicate and delete parts where the archetype allows.
 - Free transform gizmos come in a later milestone. Parameter-driven editing comes first.
-- **UI framework:** Svelte 5 for Studio's many panels (as v1 asked); FIshbox stays framework-free. This is a recommendation, pending the user's choice (section 15).
+- **UI framework:** Svelte 5 for Studio's many panels (decided by the user); FIshbox stays framework-free.
 - **Thai-friendly UI:** Thai labels, IBM Plex Sans Thai / Noto Sans Thai, no fixed-width text boxes.
 
 ---
@@ -192,8 +211,10 @@ This replaces v1 prompt sections 7–9 with a scope that can be finished:
 - **Creator:** a Thai or English description becomes a structured `CreatureDocument` (JSON schema sent as tool input), validated against section 4, then built. Show a preview with Accept / Retry / Discard.
 - **Editor:** an instruction becomes an allowlisted command list, for example:
   ```json
-  [{ "op": "scaleParam", "target": "wings", "param": "span", "factor": 1.3 },
-   { "op": "setMaterial", "target": "m_body", "field": "base", "value": "#7c3aed" }]
+  [
+    { "op": "scaleParam", "target": "wings", "param": "span", "factor": 1.3 },
+    { "op": "setMaterial", "target": "m_body", "field": "base", "value": "#7c3aed" }
+  ]
   ```
   Allowed ops: `setParam`, `scaleParam`, `setMaterial`, `setStyle`, `addPart`, `removePart`, `setVisibility`.
   - Each command validates its target and range; the user sees a diff preview and must confirm.
@@ -237,8 +258,7 @@ Every visual change goes through this loop before reaching the user:
 - Reply to the user in Thai. Report honestly what was tested and what was not, especially anything Windows-only.
 - Never ask the user to paste secrets into chat. Use the environment's credential mechanism.
 - No AI model names in code, comments, commit messages or PR text.
-- Work on feature branches and open draft PRs. Never push to a default branch directly, and never force-push someone else's work.
-  - This replaces v1's "ask before every push"; confirm with the user (section 15).
+- Work on feature branches and open draft PRs. Never push to a default branch directly, and never force-push someone else's work. (The user approved this policy; see section 15.)
 - No destructive repository operations without explicit approval.
 - Do not build empty placeholder panels. Planned features are labelled as planned or left out.
 
@@ -248,21 +268,21 @@ Every visual change goes through this loop before reaching the user:
 
 Status: ✅ done and verified · 🟡 partial · ⬜ not started
 
-| # | Milestone | Exit criteria | Status |
-| --- | --- | --- | --- |
-| D1 | Jellyfish draft (browser) | 3-round review passed; playable page + clip delivered | ✅ |
-| M0 | Monorepo foundation in FIshbox: pnpm workspaces, `packages/creature`, `apps/fishbox` (Tauri), CI, docs | `pnpm typecheck`, `pnpm test` and `cargo check` (Windows target) pass; CI produces an installer | ⬜ |
-| M1 | Port the draft into `packages/creature` + `packages/behavior`: schema v1, deterministic builder, jelly material, unit tests, no per-frame allocation | Same visual result as D1, reviewer PASS, tests green | ⬜ |
-| M2 | FIshbox overlay on Windows: transparent full screen, click-through except creatures, tray, settings JSON, pause rules | **User confirms on Windows**: swims smoothly and clicks pass through to the desktop | ⬜ |
-| M3 | Styles A–C + archetypes: glass jelly (bubbles, iridescence, thick rim), vinyl manta (spots, white rim, curled cephalic fins, flap), glow frill fish (frills, veins, bulbs) | Reviewer PASS per archetype against its reference image's look | ⬜ |
-| M4 | Studio vertical slice: viewport, parts tree, schema-driven inspector, reset, save/open JSON | Edit manta wing span, body width and tail length live; save, reopen, identical result | ⬜ |
-| M5 | Studio editing: undo/redo, mirror, duplicate/delete, lock/hide, custom style presets | Edits never corrupt unrelated parts (tests) | ⬜ |
-| M6 | Send creature Studio → FIshbox (shared roster file) | A creature made in Studio swims on the desktop | ⬜ |
-| M7 | AI creator (Rust provider, keyring, structured output, preview/accept) | A Thai prompt yields a valid document and real geometry | ⬜ |
-| M8 | AI editor (allowlisted commands, diff preview, undo) + library (SQLite, search, thumbnails) | "ทำปีกให้กว้างขึ้น 30%" changes the mesh and is undoable | ⬜ |
-| M9 | Export: GLB with baked materials + loss report; project backup/restore | Round-trip test passes; file opens in an external viewer | ⬜ |
-| M10 | Release: signed installer, docs, tested-hardware notes | Installed and verified on the user's Windows machine | ⬜ |
-| M11 | Genetics bridge (port Mochimon genetics; genes → schema params) | Deterministic inheritance tests; offspring renders | ⬜ (deferred) |
+| #   | Milestone                                                                                                                                                                  | Exit criteria                                                                                   | Status        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------- |
+| D1  | Jellyfish draft (browser)                                                                                                                                                  | 3-round review passed; playable page + clip delivered                                           | ✅            |
+| M0  | Monorepo foundation in FIshbox: pnpm workspaces, `packages/creature`, `apps/fishbox` (Tauri), CI, docs                                                                     | `pnpm typecheck`, `pnpm test` and `cargo check` (Windows target) pass; CI produces an installer | ⬜            |
+| M1  | Port the draft into `packages/creature` + `packages/behavior`: schema v1, deterministic builder, jelly material, unit tests, no per-frame allocation                       | Same visual result as D1, reviewer PASS, tests green                                            | ⬜            |
+| M2  | FIshbox overlay on Windows: transparent full screen, click-through except creatures, tray, settings JSON, pause rules                                                      | **User confirms on Windows**: swims smoothly and clicks pass through to the desktop             | ⬜            |
+| M3  | Styles A–C + archetypes: glass jelly (bubbles, iridescence, thick rim), vinyl manta (spots, white rim, curled cephalic fins, flap), glow frill fish (frills, veins, bulbs) | Reviewer PASS per archetype against its reference image's look                                  | ⬜            |
+| M4  | Studio vertical slice: viewport, parts tree, schema-driven inspector, reset, save/open JSON                                                                                | Edit manta wing span, body width and tail length live; save, reopen, identical result           | ⬜            |
+| M5  | Studio editing: undo/redo, mirror, duplicate/delete, lock/hide, custom style presets                                                                                       | Edits never corrupt unrelated parts (tests)                                                     | ⬜            |
+| M6  | Send creature Studio → FIshbox (shared roster file)                                                                                                                        | A creature made in Studio swims on the desktop                                                  | ⬜            |
+| M7  | AI creator (Rust provider, keyring, structured output, preview/accept)                                                                                                     | A Thai prompt yields a valid document and real geometry                                         | ⬜            |
+| M8  | AI editor (allowlisted commands, diff preview, undo) + library (SQLite, search, thumbnails)                                                                                | "ทำปีกให้กว้างขึ้น 30%" changes the mesh and is undoable                                             | ⬜            |
+| M9  | Export: GLB with baked materials + loss report; project backup/restore                                                                                                     | Round-trip test passes; file opens in an external viewer                                        | ⬜            |
+| M10 | Release: signed installer, docs, tested-hardware notes                                                                                                                     | Installed and verified on the user's Windows machine                                            | ⬜            |
+| M11 | Genetics bridge (port Mochimon genetics; genes → schema params)                                                                                                            | Deterministic inheritance tests; offspring renders                                              | ⬜ (deferred) |
 
 Implement one milestone at a time. After each one, report:
 
@@ -287,10 +307,16 @@ Implement one milestone at a time. After each one, report:
 
 ---
 
-## 15. Open questions for the user
+## 15. Decisions and open questions
 
-1. Should **Studio** live in this FIshbox repo as `apps/studio` (recommended, shares the engine), or in a separate repo?
-2. **Studio UI framework:** Svelte 5 as v1 asked (recommended for many panels), or plain TypeScript like legacy Mochimon (less to learn, fewer dependencies)?
-3. **Push policy:** may Claude push to feature branches and open draft PRs freely (current practice), or must it ask before every push (v1 rule)?
-4. **Next archetype after M2:** glass jelly, vinyl manta, or glow frill fish?
-5. Is an AI provider account available for M7? (Do not paste keys in chat. They go into the app's secure settings or the environment's credential store.)
+Decided by the user (2026-12-03):
+
+1. **Studio location:** in this repo, as `apps/studio`, sharing the engine.
+2. **Studio UI framework:** Svelte 5.
+3. **Push policy:** Claude may push to feature branches and open draft PRs on its own. Never push straight to the default branch.
+4. **Order:** M0–M2 first (the FIshbox overlay on Windows).
+
+Still open:
+
+5. **Next archetype after M2:** glass jelly, vinyl manta, or glow frill fish?
+6. Is an AI provider account available for M7? (Do not paste keys in chat. They go into the app's secure settings or the environment's credential store.)
