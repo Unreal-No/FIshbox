@@ -209,7 +209,7 @@ export class Manta {
     this.tail = 0;
     this.flapRate = 1.5 + Math.random() * 0.3; // rad/s → a slow, graceful beat
     this.u = {
-      uFlap: { value: 0 }, uFlapAmp: { value: 0.46 }, uTail: { value: 0 },
+      uFlap: { value: 0 }, uFlapAmp: { value: 0.36 }, uTail: { value: 0 },
       uTop: { value: new THREE.Color() }, uLight: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() },
       uSpots: { value: 1 }, uSeed: { value: Math.floor(Math.random() * 50) },
     };

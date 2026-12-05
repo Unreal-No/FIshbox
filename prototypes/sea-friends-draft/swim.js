@@ -61,7 +61,7 @@ export class Glider {
     const side = this.pos.x > 0 ? -1 : 1;
     const x = Math.random() < 0.8 ? side * (0.35 + Math.random() * 0.6) * mx : (Math.random() * 2 - 1) * mx;
     // keep to the middle band most of the time
-    this.goal.set(x, low + (0.2 + 0.65 * Math.random()) * Math.max(high - low, 0), -3 + Math.random() * 3);
+    this.goal.set(x, low + (0.2 + 0.65 * Math.random()) * Math.max(high - low, 0), -2.5 + Math.random() * 2.5);
     this.goalTimer = 9 + Math.random() * 8;
   }
 
@@ -83,8 +83,8 @@ export class Glider {
     if (this.pos.x < -mx) want.x += (-mx - this.pos.x) * 2;
     if (this.pos.y > high) want.y -= (this.pos.y - high) * 2;
     if (this.pos.y < low) want.y += (low - this.pos.y) * 2;
-    if (this.pos.z > 1) want.z -= 0.6;
-    if (this.pos.z < -4) want.z += 0.6;
+    if (this.pos.z > 0.5) want.z -= 0.8;
+    if (this.pos.z < -2.5) want.z += 0.8;
 
     // flee the pointer
     const p = env.pointer;
@@ -141,8 +141,10 @@ export class Glider {
     const speed = this.speed * speedMod * (1 + this.excite * 1.4);
     this.vel.copy(this.dir).multiplyScalar(THREE.MathUtils.lerp(this.vel.length(), speed, 1 - Math.exp(-dt * 1.5)));
     this.pos.addScaledVector(this.vel, dt);
-    this.pos.x = THREE.MathUtils.clamp(this.pos.x, -bounds.hw + this.radius * 0.4, bounds.hw - this.radius * 0.4);
-    this.pos.y = THREE.MathUtils.clamp(this.pos.y, (bounds.floor ?? -bounds.hh) + this.radius * this.floorMargin, bounds.hh - this.radius * 0.4);
+    this.pos.x = THREE.MathUtils.clamp(this.pos.x, -bounds.hw + this.radius * 0.7, bounds.hw - this.radius * 0.7);
+    this.pos.y = THREE.MathUtils.clamp(this.pos.y, (bounds.floor ?? -bounds.hh) + this.radius * this.floorMargin, bounds.hh - this.radius * 0.8);
+    // narrow depth band: on-screen size stays within ~0.87–1.05x
+    this.pos.z = THREE.MathUtils.clamp(this.pos.z, -3, 1);
 
     // bank into turns (screen-plane turn rate)
     const turnRate = (prevDir.x * this.dir.y - prevDir.y * this.dir.x) / Math.max(dt, 1e-4);
