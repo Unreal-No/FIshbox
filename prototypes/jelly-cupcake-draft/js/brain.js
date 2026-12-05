@@ -110,11 +110,17 @@ export function createBrain() {
   }
   function goHome() {
     if (J.state === 'home' || J.state === 'land') { kick(-1.1); return; }
+    // called during the launch crouch (before the pop): just settle back down
+    if (J.state === 'launch' && fromSeat && !popped) { J.crouch = 0; J.squashRest = 1; setState('home', 8 + Math.random() * 10); return; }
     J.homeCall = true; setState('return');
   }
+  let clock = 0, lastHappy = -9;
   function happy() {
-    spin.target += TAU; kick(-1.6); J.excite = 1;
-    if (J.state !== 'home' && J.state !== 'land' && J.state !== 'launch') {
+    // repeated clicks: one spin at most queued ahead, smaller squashes, no extra hops
+    const spam = clock - lastHappy < 0.4; lastHappy = clock;
+    spin.target = Math.min(spin.target + TAU, spin.a + TAU * 1.25);
+    kick(spam ? -0.6 : -1.6); J.excite = 1;
+    if (!spam && J.state !== 'home' && J.state !== 'land' && J.state !== 'launch') {
       if (!B.on || (B.t / B.dur > 0.6 && B.prevC < 0.06)) startBeat(0.9, 0.22, 0.9, 0.8); // a little joyful hop
     }
     events.push({ type: 'happy' });
@@ -188,6 +194,7 @@ export function createBrain() {
   }
 
   function step(dt, world) {
+    clock += dt;
     W = world;
     const S = world.size, E = world.energy;
     J.t += dt;
@@ -369,6 +376,7 @@ export function createBrain() {
     spin.v = springV(spin.a, spin.v, spin.target, 7.5, 0.62, dt); spin.a += spin.v * dt;
     if (spin.target >= TAU && Math.abs(spin.a - spin.target) < 0.002 && Math.abs(spin.v) < 0.01) { spin.a -= spin.target; spin.target = 0; }
     J.yaw = J.yawBase + spin.a;
+    J.spin = Math.abs(spin.target - spin.a) > 0.05 || Math.abs(spin.v) > 0.3 ? 1 : 0; // spinning now (face.js damps gaze)
 
     J.excite += (exciteGoal - J.excite) * (1 - Math.exp(-dt * (exciteGoal > J.excite ? 3 : 0.8)));
     J.curious += (curiousGoal - J.curious) * (1 - Math.exp(-dt * 2));

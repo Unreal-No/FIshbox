@@ -1,7 +1,7 @@
 // Review capture for agents: serves this draft, routes three.js to the local copy (the CDN is
 // blocked in the sandbox), steps the simulation deterministically and saves screenshots.
 // usage (from the repo root): node prototypes/jelly-cupcake-draft/tools/capture.cjs <outDir> [scenario]
-//   scenario: tour (default) | idle | close | cup | sleep   — see SCENARIOS below
+//   scenario: tour (default) | idle | close | cup | sleep | stress   — see SCENARIOS below
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('/opt/node-tools/node_modules/playwright')); }
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
@@ -27,6 +27,12 @@ const SCENARIOS = {
   idle: [0, 1, 2, 3, 4, 5].map((i) => [`idle-${i}`, 'jellyDraft.step(1)']),
   // left alone at home (auto off): drowsy, then asleep with the lids closed
   sleep: [['sleep-0', "document.getElementById('auto').click(); jellyDraft.step(1)"], ['sleep-12', 'jellyDraft.step(11)'], ['sleep-40', 'jellyDraft.step(28)']],
+  // stress: 25 rapid clicks on the swimming jelly, then 'home' pressed during the launch crouch
+  stress: [
+    ['st-spam', 'jellyDraft.launch(); jellyDraft.step(3); for (let i = 0; i < 25; i++) { jellyDraft.happy(); jellyDraft.step(0.05); }'],
+    ['st-after', 'jellyDraft.step(2)'],
+    ['st-crouch-home', 'jellyDraft.goHome(); jellyDraft.step(12); jellyDraft.launch(); jellyDraft.step(0.15); jellyDraft.goHome(); jellyDraft.step(1)'],
+  ],
   // cupcake close-ups: jelly at home, then the empty cupcake while the jelly is away
   cup: [['cup-home', 'jellyDraft.step(0.5)'], ['cup-away', 'jellyDraft.launch(); jellyDraft.step(3)'], ['cup-land', 'jellyDraft.goHome(); jellyDraft.step(12)']],
   // close-ups: camera follows the jelly through one swim pulse cycle (8 frames, 0.2 s apart)
@@ -59,7 +65,7 @@ server.listen(0, async () => {
     if (scenario === 'cup' || scenario === 'sleep') await p.evaluate(() => jellyDraft.closeup('cup'));
     await p.screenshot({ path: path.join(out, `${name}.png`) });
   }
-  const st = await p.evaluate(() => ({ state: jellyDraft.J.state, pos: jellyDraft.J.pos.toArray().map((v) => +v.toFixed(2)) }));
+  const st = await p.evaluate(() => ({ state: jellyDraft.J.state, pos: jellyDraft.J.pos.toArray().map((v) => +v.toFixed(2)), squash: +jellyDraft.J.squash.toFixed(3), yaw: +jellyDraft.J.yaw.toFixed(2) }));
   console.log(JSON.stringify({ ok: errs.length === 0, scenario, out, final: st, errors: errs.slice(0, 10) }));
   await b.close(); server.close();
 });

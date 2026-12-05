@@ -95,7 +95,7 @@ function resize() {
 }
 
 const statusEl = document.getElementById('status');
-let time = 0;
+let time = 0, lastBurst = -9;
 function step(dt) {
   time += dt;
   const events = brain.step(dt, world());
@@ -106,7 +106,7 @@ function step(dt) {
       for (let i = 0; i < n; i++) fx.bubble(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3 * S.size, -0.1 * S.size, 0.2)), S.size);
     }
     else if (e.type === 'crouch') cup.bump(0.4);
-    else if (e.type === 'happy') fx.burst(J.pos, S.size);
+    else if (e.type === 'happy') { if (time - lastBurst > 0.3) { fx.burst(J.pos, S.size); lastBurst = time; } }
     else if (e.type === 'eat') fx.eat(e.sugar);
     else if (e.type === 'cupBump') cup.bump(e.amount);
   }
@@ -130,6 +130,7 @@ function hit(e) {
 }
 const toWorld = (e) => new THREE.Vector3((e.clientX / innerWidth * 2 - 1) * env.hw, (1 - e.clientY / innerHeight * 2) * env.hh, 0);
 function dropSugar(p) {
+  if (fx.sugars.filter((s) => !s.eaten).length >= 12) return; // keep the screen tidy
   fx.dropSugar(p, S.size);
   if (J.state === 'home' || J.state === 'return' || J.state === 'land') brain.launch();
 }

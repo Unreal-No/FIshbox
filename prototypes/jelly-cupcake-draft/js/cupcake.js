@@ -16,7 +16,7 @@
 //   SEAT, softMaterial(src) unchanged.
 import * as THREE from 'three';
 
-export const SEAT = 0.87;
+export const SEAT = 0.9;
 
 export function softMaterial(src) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, roughness: 0.55, metalness: 0, envMapIntensity: 0.55 });
