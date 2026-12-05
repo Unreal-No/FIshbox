@@ -17,8 +17,10 @@ const VERT = /* glsl */ `
   uniform float uFlap, uFlapAmp, uTail;
   attribute float aSheet;
   attribute float aEdge;
+  attribute vec2 aWing;   // chord position v (0 lead .. 1 trail), chord length
   varying vec3 vN, vV, vLocal, vNl;
   varying float vSheet, vEdge;
+  varying vec2 vWing;
   void main(){
     vec3 p = position;
     vec3 n = normal;
@@ -38,7 +40,7 @@ const VERT = /* glsl */ `
       p.y += sin(uTail - L * 3.2) * 0.07 * L + sin(uFlap - 2.2) * 0.05 * L;
       p.z += sin(uTail * 0.7 - L * 2.1) * 0.05 * L;
     }
-    vSheet = aSheet; vEdge = aEdge; vLocal = position; vNl = n;
+    vSheet = aSheet; vEdge = aEdge; vLocal = position; vNl = n; vWing = aWing;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vN = normalize(normalMatrix * n); vV = normalize(-mv.xyz);
     gl_Position = projectionMatrix * mv;
@@ -50,6 +52,7 @@ const FRAG = /* glsl */ `
   uniform float uSpots, uPart, uSeed;
   varying vec3 vN, vV, vLocal, vNl;
   varying float vSheet, vEdge;
+  varying vec2 vWing;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main(){
     vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
@@ -66,17 +69,18 @@ const FRAG = /* glsl */ `
       // lighter, slightly lavender centre near the head; deep cobalt toward the tips
       vec3 top = mix(uLight, uTop, smoothstep(0.0, 0.45, s + clamp(0.45 - vLocal.x, 0.0, 1.0) * 0.35));
       if (uSpots > 0.5) {
-        vec2 q = vec2(abs(vLocal.z), vLocal.x) / 0.21;
+        vec2 q = vec2(abs(vLocal.z) / 0.2, vWing.x * vWing.y / 0.17);
         vec2 c = floor(q); vec2 fq = fract(q);
         float spot = 0.0;
+        float need = mix(0.8, 0.4, smoothstep(0.12, 0.45, s));
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
           vec2 g = vec2(float(i), float(j));
           vec2 id = c + g + uSeed;
-          vec2 o = vec2(hash(id), hash(id + 3.1)) * 0.6 + 0.2;
-          float present = step(0.42, hash(id + 7.7));
-          float r = 0.17 + 0.12 * hash(id + 9.2);
-          vec2 d = (g + o - fq) * vec2(1.0, 1.45);
-          spot = max(spot, present * (1.0 - smoothstep(r, r + 0.05, length(d))));
+          vec2 o = vec2(hash(id), hash(id + 3.1)) * 0.5 + 0.25;
+          float present = step(need, hash(id + 7.7));
+          float r = (0.14 + 0.1 * hash(id + 9.2)) * (0.85 + 0.55 * s);
+          vec2 d = (g + o - fq) * vec2(1.25, 1.0);
+          spot = max(spot, present * (1.0 - smoothstep(r - 0.02, r + 0.03, length(d))));
         }
         float mask = smoothstep(0.1, 0.24, s) * smoothstep(0.035, 0.07, vEdge);
         top = mix(top, uBelly, spot * mask);
@@ -87,16 +91,21 @@ const FRAG = /* glsl */ `
       base = mix(uBelly * 0.97, top, vSheet);
     } else if (uPart < 1.5) {
       // cephalic fins: coloured outside, pale inside
-      float inner = -vNl.z * sign(vLocal.z);
-      base = mix(uTop, uBelly, smoothstep(-0.1, 0.45, inner + max(-vNl.y, 0.0) * 0.4));
+      vec3 nl = normalize(vNl) * (gl_FrontFacing ? 1.0 : -1.0);
+      float inner = -nl.z * sign(vLocal.z) - nl.x * 0.3;
+      base = mix(uTop, uBelly, smoothstep(-0.05, 0.25, inner));
     } else if (uPart < 2.5) {
       base = vec3(0.02, 0.025, 0.05);
       spec = pow(nh, 90.0) * 1.6 + spec;
-    } else {
+    } else if (uPart < 3.5) {
       base = uTop;
+    } else {
+      base = uBelly;
     }
     float lit = mix(max(dif, 0.86), dif, vSheet * step(uPart, 0.5) + step(0.5, uPart));
-    vec3 col = base * lit + vec3(1.0) * spec + uLight * fres * 0.12;
+    spec *= mix(0.45, 1.0, max(vSheet, step(0.5, uPart)));
+    vec3 col = base * lit + vec3(1.0) * spec + uLight * fres * 0.06;
+    col = min(col, vec3(1.0));
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -105,13 +114,13 @@ function bodyGeometry() {
   const NU = 80, NV = 28;
   const parts = [];
   for (const sheet of [1, 0]) {
-    const pos = [], sheetA = [], edgeA = [], index = [];
+    const pos = [], sheetA = [], edgeA = [], wingA = [], index = [];
     for (let i = 0; i <= NU; i++) {
       const u = -1 + (2 * i) / NU;
       const s = Math.abs(u);
       const chord = (1 - Math.pow(s, 2.3)) * 1.3 + 0.04;
       const mid = -0.62 * Math.pow(s, 1.8); // swept-back crescent wings
-      const lead = mid + 0.45 * chord;
+      const lead = mid + 0.45 * chord - 0.05 * Math.exp(-Math.pow(s / 0.13, 2)); // mouth notch
       const trail = mid - 0.55 * chord;
       for (let j = 0; j <= NV; j++) {
         const v = j / NV;
@@ -119,13 +128,14 @@ function bodyGeometry() {
         const sv = Math.sin(Math.PI * v);
         const th =
           0.2 * Math.pow(1 - s, 2.2) * Math.pow(sv, 0.6) +
-          0.07 * Math.exp(-Math.pow(s / 0.2, 2)) * sv +
+          0.15 * Math.exp(-Math.pow(s / 0.24, 2)) * Math.pow(sv, 0.8) +
           0.012 * Math.pow(sv, 0.5);
         const camber = -0.1 * s * s + 0.03 * sv;
         const y = camber + (sheet ? th * 0.85 : -th * 0.45);
         pos.push(x, y, u * HALF_SPAN);
         sheetA.push(sheet);
         edgeA.push(Math.min(Math.min(v, 1 - v) * chord, (1 - s) * 0.9));
+        wingA.push(v, chord);
       }
     }
     const row = NV + 1;
@@ -139,6 +149,7 @@ function bodyGeometry() {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('aSheet', new THREE.Float32BufferAttribute(sheetA, 1));
     g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edgeA, 1));
+    g.setAttribute('aWing', new THREE.Float32BufferAttribute(wingA, 2));
     g.setIndex(index);
     g.computeVertexNormals();
     parts.push(g);
@@ -147,30 +158,61 @@ function bodyGeometry() {
 }
 
 function cephalicGeometry() {
+  // flat lobes: a strip that curls down and inward in front of the head, wide fore-aft
   const parts = [];
+  const N = 30;
   for (const z of [1, -1]) {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.5, 0.03, 0.3 * z),
-      new THREE.Vector3(0.7, 0.0, 0.34 * z),
-      new THREE.Vector3(0.8, -0.12, 0.3 * z),
-      new THREE.Vector3(0.75, -0.26, 0.2 * z),
-      new THREE.Vector3(0.63, -0.29, 0.14 * z),
+      new THREE.Vector3(0.56, 0.03, 0.29 * z),
+      new THREE.Vector3(0.66, -0.04, 0.35 * z),
+      new THREE.Vector3(0.72, -0.18, 0.32 * z),
+      new THREE.Vector3(0.71, -0.3, 0.22 * z),
+      new THREE.Vector3(0.65, -0.33, 0.13 * z),
     ]);
-    const g = new THREE.TubeGeometry(curve, 36, 0.064, 14, false);
+    const pos = [], index = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const c = curve.getPoint(u);
+      const w = 0.17 * (1 - 0.35 * u) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 6))) + 0.01;
+      pos.push(c.x + w * 0.5, c.y, c.z, c.x - w * 0.5, c.y + 0.02, c.z);
+    }
+    for (let i = 0; i < N; i++) {
+      const a = i * 2;
+      if (z > 0) index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      else index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(index);
+    g.computeVertexNormals();
     parts.push(g);
-    const cap = new THREE.SphereGeometry(0.064, 14, 10);
-    cap.translate(0.63, -0.29, 0.14 * z);
-    parts.push(cap);
   }
   return mergeGeometries(parts);
 }
 
 function eyeGeometry() {
-  const a = new THREE.SphereGeometry(0.05, 20, 14);
-  a.translate(0.5, 0.05, 0.34);
-  const b = a.clone();
-  b.translate(0, 0, -0.68);
-  return mergeGeometries([a, b]);
+  const parts = [];
+  for (const z of [1, -1]) {
+    const e = new THREE.SphereGeometry(0.048, 20, 14);
+    e.translate(0.47, 0.04, 0.35 * z);
+    parts.push(e);
+  }
+  return mergeGeometries(parts);
+}
+
+function whiteGeometry() {
+  const parts = [];
+  for (const z of [1, -1]) {
+    const ring = new THREE.SphereGeometry(0.066, 20, 14);
+    ring.scale(1, 1, 0.6);
+    ring.translate(0.47, 0.04, 0.33 * z);
+    parts.push(ring);
+  }
+  const mouth = new THREE.SphereGeometry(1, 24, 12);
+  mouth.scale(0.07, 0.04, 0.2);
+  mouth.translate(0.58, -0.07, 0);
+  parts.push(mouth);
+  return mergeGeometries(parts);
 }
 
 function tailGeometry() {
@@ -178,7 +220,7 @@ function tailGeometry() {
   const tail = new THREE.CylinderGeometry(0.004, 0.032, len, 8, 40, false);
   tail.rotateZ(Math.PI / 2); // +y end → -x
   tail.translate(-0.62 - len / 2, 0.01, 0);
-  const fin = new THREE.ConeGeometry(0.05, 0.2, 14);
+  const fin = new THREE.ConeGeometry(0.065, 0.26, 16);
   fin.rotateZ(-0.55);
   fin.translate(-0.48, 0.15, 0);
   // a tiny pectoral-like nub on each side of the tail root (the rear "ears" in the reference)
@@ -196,6 +238,7 @@ function geo() {
     GEO.body = bodyGeometry();
     GEO.cephalic = cephalicGeometry();
     GEO.eyes = eyeGeometry();
+    GEO.white = whiteGeometry();
     GEO.tail = tailGeometry();
   }
   return GEO;
@@ -227,6 +270,7 @@ export class Manta {
       new THREE.Mesh(g.cephalic, mk(1)),
       new THREE.Mesh(g.eyes, mk(2)),
       new THREE.Mesh(g.tail, mk(3)),
+      new THREE.Mesh(g.white, mk(4)),
     ];
     for (const m of this.meshes) { m.frustumCulled = false; this.group.add(m); }
     this.group.scale.setScalar(this.size);
