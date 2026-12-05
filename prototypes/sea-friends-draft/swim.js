@@ -24,7 +24,8 @@ export class Glider {
    */
   constructor(o, env) {
     Object.assign(this, { size: o.size, radius: o.radius, speed: o.speed, turn: o.turn, bank: o.bank });
-    this.maxPitch = o.maxPitch ?? 0.35; // fish swim level; no steep climbs or dives
+    this.maxPitch = o.maxPitch ?? 0.35;
+    this.maxRoll = o.maxRoll ?? 0.3; // fish swim level; no steep climbs or dives
     this.upHint = o.upHint.clone().normalize();
     const { bounds } = env;
     const low = (bounds.floor ?? -bounds.hh) + this.radius * 0.9;
@@ -91,9 +92,10 @@ export class Glider {
     // personal space
     for (const o of env.creatures) {
       if (o.swim === this) continue;
-      tmp.copy(this.pos).sub(o.pos);
+      const zone = o.avoidZone ? o.avoidZone() : { center: o.pos, r: o.radius };
+      tmp.copy(this.pos).sub(zone.center);
       tmp.z *= 0.4;
-      const r = (this.radius + o.radius) * 0.9;
+      const r = (this.radius + zone.r) * 0.95;
       const l = tmp.length();
       if (l < r && l > 1e-3) want.addScaledVector(tmp.divideScalar(l), ((r - l) / r) * 2.5);
     }
@@ -102,14 +104,16 @@ export class Glider {
     want.normalize();
 
     // turning around: go through depth (towards or away from the viewer) instead of reversing in place
+    let turnBoost = 1;
     if (this.dir.dot(want) < -0.3) {
       if (!this.uturn) this.uturn = this.pos.z < -1.5 ? 1 : Math.random() < 0.5 ? 1 : -1;
       want.z += this.uturn * 1.2;
       want.normalize();
+      turnBoost = 1.8;
     } else if (this.dir.dot(want) > 0.6) this.uturn = 0;
 
     prevDir.copy(this.dir);
-    this.dir.lerp(want, 1 - Math.exp(-dt * this.turn * (1 + this.excite))).normalize();
+    this.dir.lerp(want, 1 - Math.exp(-dt * this.turn * turnBoost * (1 + this.excite))).normalize();
     const lim = Math.sin(this.maxPitch);
     if (Math.abs(this.dir.y) > lim) {
       const h = Math.hypot(this.dir.x, this.dir.z) || 1;
@@ -125,7 +129,7 @@ export class Glider {
     // bank into turns (screen-plane turn rate)
     const turnRate = (prevDir.x * this.dir.y - prevDir.y * this.dir.x) / Math.max(dt, 1e-4);
     const yawRate = (prevDir.x * this.dir.z - prevDir.z * this.dir.x) / Math.max(dt, 1e-4);
-    const target = THREE.MathUtils.clamp(-(turnRate * 0.5 + yawRate) * this.bank, -0.7, 0.7);
+    const target = THREE.MathUtils.clamp(-(turnRate * 0.5 + yawRate) * this.bank, -this.maxRoll, this.maxRoll);
     this.roll += (target - this.roll) * (1 - Math.exp(-dt * 3));
     this.orient(dt);
   }

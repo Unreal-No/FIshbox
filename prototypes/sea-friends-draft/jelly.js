@@ -276,6 +276,8 @@ export class Jelly {
     local.clampLength(0, 0.3);
     this.u.uDrag.value.lerp(local, 1 - Math.exp(-dt * 3));
   }
+  /** Bell plus hanging tentacles, for others to keep clear of. */
+  avoidZone() { return { center: this.pos.clone().addScaledVector(this.up, -1.3 * this.size), r: 1.9 * this.size }; }
   setRenderSlot(slot) { this.meshes.forEach((m, k) => (m.renderOrder = slot * 10 + k)); }
   hitCircle() { return { center: this.pos.clone().addScaledVector(this.up, BELL_H * 0.4 * this.size), r: this.size * 1.3 }; }
   startle() { this.excite = 1.5; this.up.set(Math.random() - 0.5, 1, 0).normalize(); }

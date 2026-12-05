@@ -6,9 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Glider } from './swim.js';
 
 export const FISH_PRESETS = [
-  { id: 'pink', name: 'ชมพู', base: '#f2a2b6', core: '#ffd3b4', rim: '#c9b4ff', frill: '#8a9ff0', edge: '#e79bc9', bulb: '#fff1e6' },
-  { id: 'peach', name: 'พีช', base: '#ffb08c', core: '#ffe2bd', rim: '#ffc2dc', frill: '#f59d86', edge: '#f7b98e', bulb: '#fff6dc' },
-  { id: 'lavender', name: 'ลาเวนเดอร์', base: '#c3a3f0', core: '#f1d6ff', rim: '#97c3ff', frill: '#8ea8f5', edge: '#b99af0', bulb: '#f2f0ff' },
+  { id: 'pink', name: 'ชมพู', base: '#f2a2b6', core: '#ffd3b4', rim: '#c9b4ff', frill: '#c3cdfb', edge: '#e9a5d2', bulb: '#fff1e6' },
+  { id: 'peach', name: 'พีช', base: '#ffb08c', core: '#ffe2bd', rim: '#ffc2dc', frill: '#ffd0bd', edge: '#f2a183', bulb: '#fff6dc' },
+  { id: 'lavender', name: 'ลาเวนเดอร์', base: '#c3a3f0', core: '#f1d6ff', rim: '#97c3ff', frill: '#cdd6ff', edge: '#b495ee', bulb: '#f2f0ff' },
 ];
 
 const WAVE = /* glsl */ `
@@ -106,8 +106,9 @@ const FRILL_FRAG = /* glsl */ `
     float vein = (1.0 - smoothstep(0.0, 0.035, f)) * smoothstep(0.08, 0.35, vR);
     float fine = (1.0 - smoothstep(0.0, 0.03, abs(fract(vA * 21.0) - 0.5))) * 0.35 * vR;
     float edge = smoothstep(0.86, 1.0, vR);
-    vec3 col = mix(uFrill, uEdge, edge * 0.7 + vR * 0.25) + vec3(1.0) * (vein * 0.22 + fine * 0.1);
-    float a = 0.2 + 0.26 * vR + vein * 0.22 + fine * 0.08 + edge * 0.34;
+    vec3 col = mix(uFrill, uEdge, edge * 0.85 + vR * 0.2);
+    col = mix(col, uEdge * 0.85, vein * 0.55 + fine * 0.25);
+    float a = 0.13 + 0.2 * vR + vein * 0.3 + fine * 0.1 + edge * 0.42;
     if (uKind > 0.5) { col = mix(uEdge, vec3(1.0), 0.15); a = 0.55 + 0.25 * vR; }
     a = clamp(a, 0.0, 1.0);
     gl_FragColor = vec4(col * a, a);
@@ -124,13 +125,13 @@ const LINE_FRAG = /* glsl */ `
 `;
 const BULB_VERT = /* glsl */ `
   ${FAN}
-  uniform float uPx;
+  uniform float uPx, uScale;
   attribute float aSize;
   void main(){
     float r, a;
     vec4 mv = modelViewMatrix * vec4(fanPos(r, a), 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * uPx / -mv.z;
+    gl_PointSize = aSize * uScale * uPx / -mv.z;
   }
 `;
 const BULB_FRAG = /* glsl */ `
@@ -148,7 +149,8 @@ const BULB_FRAG = /* glsl */ `
   }
 `;
 
-const rOf = (t) => 0.34 * Math.pow(t, 0.45) * Math.pow(1 - t, 0.85) * 2.0;
+// round head, plump middle, a soft (not pointed) tail root
+const rOf = (t) => 0.32 * Math.pow(t, 0.45) * Math.pow(1 - t, 0.75) * 2.0 + 0.07 * Math.pow(t, 2.5);
 const xOf = (t) => 0.8 - 1.6 * t;
 
 function bodyGeometry() {
@@ -222,7 +224,7 @@ class FanBuilder {
       this.push(this.line, P, T, D, a, 1, seed, tA, dims, 0.001);
       this.push(this.line, P, T, D, a, 1, seed, tA, dims, ext);
       this.push(this.bulb, P, T, D, a, 1, seed, tA, dims, ext);
-      this.bulb.size.push(0.05 + Math.random() * 0.035);
+      this.bulb.size.push(0.11 + Math.random() * 0.06);
     }
   }
   /** A bulb on a short filament straight out of the body surface. */
@@ -234,7 +236,7 @@ class FanBuilder {
     this.push(this.line, P, T, D, 0.5, 0, seed, tA, dims, 0.001);
     this.push(this.line, P, T, D, 0.5, 0, seed, tA, dims, ext);
     this.push(this.bulb, P, T, D, 0.5, 0, seed, tA, dims, ext);
-    this.bulb.size.push(0.04 + Math.random() * 0.03);
+    this.bulb.size.push(0.08 + Math.random() * 0.05);
   }
   static geometry(src, indexed) {
     const g = new THREE.BufferGeometry();
@@ -316,7 +318,7 @@ export class FrillFish {
       uTime: { value: 0 }, uSwim: { value: 0 }, uAmp: { value: 0.09 },
       uBase: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uRim: { value: new THREE.Color() },
       uFrill: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() }, uBulb: { value: new THREE.Color() },
-      uGlow: { value: 1 }, uPx: { value: 600 },
+      uGlow: { value: 1 }, uPx: { value: 600 }, uScale: { value: 1 },
     };
     const mat = (vert, frag, extra = {}, opts = {}) =>
       new THREE.ShaderMaterial({
@@ -334,6 +336,7 @@ export class FrillFish {
     ];
     this.meshes.forEach((m, i) => { m.frustumCulled = false; m.renderOrder = i; this.group.add(m); });
     this.group.scale.setScalar(this.size);
+    this.u.uScale.value = this.size;
     env.scene.add(this.group);
     this.radius = 0.95 * this.size;
     this.swim = new Glider(
@@ -357,7 +360,7 @@ export class FrillFish {
     this.swimPhase += dt * (3.2 + speed * 2.2) * (1 + this.swim.excite);
     this.u.uSwim.value = this.swimPhase;
     this.u.uTime.value = t;
-    this.u.uAmp.value = 0.07 + 0.05 * Math.min(1, speed / 1.5) + this.swim.excite * 0.04;
+    this.u.uAmp.value = 0.15 + 0.07 * Math.min(1, speed / 1.5) + this.swim.excite * 0.05;
     this.swim.update(dt, t, this.env, 1 + 0.12 * Math.sin(this.swimPhase * 2.0));
     this.group.position.copy(this.swim.pos);
     this.group.quaternion.copy(this.swim.quaternion);

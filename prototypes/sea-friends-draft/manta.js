@@ -82,7 +82,7 @@ const FRAG = /* glsl */ `
         top = mix(top, uBelly, spot * mask);
       }
       // the white underside wraps up around the edge as a rim band
-      top = mix(uBelly, top, smoothstep(0.012, 0.045, vEdge));
+      top = mix(uBelly, top, smoothstep(0.02, 0.075, vEdge));
       base = mix(uBelly * 0.97, top, vSheet);
     } else if (uPart < 1.5) {
       // cephalic fins: coloured outside, pale inside
@@ -93,7 +93,8 @@ const FRAG = /* glsl */ `
     } else {
       base = uTop;
     }
-    vec3 col = base * dif + vec3(1.0) * spec + uLight * fres * 0.12;
+    float lit = mix(max(dif, 0.86), dif, vSheet * step(uPart, 0.5) + step(0.5, uPart));
+    vec3 col = base * lit + vec3(1.0) * spec + uLight * fres * 0.12;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -106,8 +107,8 @@ function bodyGeometry() {
     for (let i = 0; i <= NU; i++) {
       const u = -1 + (2 * i) / NU;
       const s = Math.abs(u);
-      const chord = (1 - Math.pow(s, 1.6)) * 1.25 + 0.03;
-      const mid = -0.5 * s * s; // swept-back crescent wings
+      const chord = (1 - Math.pow(s, 2.3)) * 1.3 + 0.04;
+      const mid = -0.62 * Math.pow(s, 1.8); // swept-back crescent wings
       const lead = mid + 0.45 * chord;
       const trail = mid - 0.55 * chord;
       for (let j = 0; j <= NV; j++) {
@@ -208,7 +209,7 @@ export class Manta {
     this.tail = 0;
     this.flapRate = 1.5 + Math.random() * 0.3; // rad/s → a slow, graceful beat
     this.u = {
-      uFlap: { value: 0 }, uFlapAmp: { value: 0.32 }, uTail: { value: 0 },
+      uFlap: { value: 0 }, uFlapAmp: { value: 0.46 }, uTail: { value: 0 },
       uTop: { value: new THREE.Color() }, uLight: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() },
       uSpots: { value: 1 }, uSeed: { value: Math.floor(Math.random() * 50) },
     };
@@ -231,8 +232,8 @@ export class Manta {
     this.radius = HALF_SPAN * this.size * 0.95;
     // dorsal side tilted ~40° toward the viewer so the spotted back reads on screen
     this.swim = new Glider(
-      { size: this.size, radius: this.radius, speed: 1.1 + Math.random() * 0.3, turn: 0.55, bank: 0.9, maxPitch: 0.4,
-        upHint: new THREE.Vector3(0, 0.77, 0.64), spawnX: env.spawnX?.() },
+      { size: this.size, radius: this.radius, speed: 1.1 + Math.random() * 0.3, turn: 0.55, bank: 0.5, maxRoll: 0.35, maxPitch: 0.4,
+        upHint: new THREE.Vector3(0, 0.88, 0.47), spawnX: env.spawnX?.() },
       env,
     );
     this.applyLook();
