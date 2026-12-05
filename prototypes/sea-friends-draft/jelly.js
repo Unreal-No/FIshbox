@@ -251,7 +251,14 @@ export class Jelly {
       if (dist < 2.6 * this.size + 0.8) { want.addScaledVector(away.normalize(), 2.5); this.excite = Math.max(this.excite, 0.6); }
     }
     for (const o of creatures) if (o !== this) {
-      const d = this.pos.clone().sub(o.pos); d.z *= 0.3; const r = 1.2 * (this.radius + o.radius);
+      // on-screen distance from my bell+tentacles to the other's (closest points of two segments, sampled)
+      const mine = this.avoidSegment(), theirs = o.avoidSegment ? o.avoidSegment() : { a: o.pos, b: o.pos, r: o.radius };
+      let best = Infinity; const d = new THREE.Vector3();
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+        const p = mine.a.clone().lerp(mine.b, i / 4), q = theirs.a.clone().lerp(theirs.b, j / 4);
+        const dd = p.sub(q).setZ(0); const l2 = dd.length(); if (l2 < best) { best = l2; d.copy(dd); }
+      }
+      d.setLength(best); const r = (mine.r + theirs.r) * 1.1;
       const l = d.length(); if (l < r && l > 1e-3) { d.multiplyScalar(1 / l); want.addScaledVector(d, (r - l) / r * 3); this.vel.addScaledVector(d, (r - l) / r * 1.6 * dt); this.goalTimer = Math.min(this.goalTimer, 1.5); }
     }
     want.normalize();

@@ -103,11 +103,11 @@ export class Glider {
       if (o.swim === this) continue;
       const zone = o.avoidSegment ? o.avoidSegment() : { a: o.pos, b: o.pos, r: o.radius };
       // closest point on the segment a-b
-      seg.copy(zone.b).sub(zone.a);
+      // judged on screen (x, y): in front of or behind still looks like overlap
+      seg.copy(zone.b).sub(zone.a).setZ(0);
       const len2 = seg.lengthSq();
-      const k = len2 > 1e-6 ? THREE.MathUtils.clamp(tmp.copy(this.pos).sub(zone.a).dot(seg) / len2, 0, 1) : 0;
-      tmp.copy(this.pos).sub(seg.multiplyScalar(k).add(zone.a));
-      tmp.z *= 0.15;
+      const k = len2 > 1e-6 ? THREE.MathUtils.clamp(tmp.copy(this.pos).sub(zone.a).setZ(0).dot(seg) / len2, 0, 1) : 0;
+      tmp.copy(this.pos).sub(seg.multiplyScalar(k).add(zone.a)).setZ(0);
       const r = (this.radius + zone.r) * 1.05;
       const l = tmp.length();
       if (l < r && l > 1e-3) {
