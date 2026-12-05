@@ -340,7 +340,7 @@ export class FrillFish {
     env.scene.add(this.group);
     this.radius = 0.95 * this.size;
     this.swim = new Glider(
-      { size: this.size, radius: this.radius, speed: 0.9 + Math.random() * 0.4, turn: 0.9, bank: 0.35, maxPitch: 0.3, maxDepthYaw: 0.3, uturnBoost: 6,
+      { size: this.size, radius: this.radius, speed: 0.9 + Math.random() * 0.4, turn: 0.9, bank: 0.35, maxPitch: 0.3, maxDepthYaw: 0.35, uturnRate: 10,
         upHint: new THREE.Vector3(0, 1, 0), spawnX: env.spawnX?.() },
       env,
     );

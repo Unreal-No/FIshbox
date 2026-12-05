@@ -233,7 +233,7 @@ export class Manta {
     // dorsal side tilted ~40° toward the viewer so the spotted back reads on screen
     this.swim = new Glider(
       { size: this.size, radius: this.radius, speed: 1.1 + Math.random() * 0.3, turn: 0.55, bank: 0.5, maxRoll: 0.35, maxPitch: 0.4,
-        upHint: new THREE.Vector3(0, 1, 0), viewTilt: 0.5, floorMargin: 1.0, uturnBoost: 2.2, spawnX: env.spawnX?.() },
+        upHint: new THREE.Vector3(0, 1, 0), viewTilt: 0.5, floorMargin: 1.0, uturnRate: 3.5, maxDepthYaw: 0.6, spawnX: env.spawnX?.() },
       env,
     );
     this.applyLook();

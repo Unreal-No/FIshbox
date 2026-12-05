@@ -31,7 +31,8 @@ export class Glider {
     this.maxRoll = o.maxRoll ?? 0.3;
     this.viewTilt = o.viewTilt ?? 0; // lean the back toward the viewer whatever the heading
     this.maxDepthYaw = o.maxDepthYaw ?? 1; // |dir.z| allowed outside U-turns
-    this.uturnBoost = o.uturnBoost ?? 1.8;
+    this.uturnRate = o.uturnRate ?? 4; // rad/s → a U-turn takes π / rate seconds
+    this.uturnYaw = 1;
     this.floorMargin = o.floorMargin ?? 0.9; // fish swim level; no steep climbs or dives
     this.upHint = o.upHint.clone().normalize();
     const { bounds } = env;
@@ -72,6 +73,7 @@ export class Glider {
     if (this.goalTimer <= 0 || this.goal.distanceTo(this.pos) < this.radius) this.pickGoal(bounds);
 
     want.copy(this.goal).sub(this.pos);
+    const goalBehind = (want.x * this.dir.x + want.z * this.dir.z) < -0.2 * Math.hypot(want.x, want.z) && Math.abs(want.x) > this.radius;
     want.y = THREE.MathUtils.clamp(want.y, -0.35 * Math.abs(want.x) - 0.3, 0.35 * Math.abs(want.x) + 0.3);
     want.normalize();
 
@@ -109,29 +111,49 @@ export class Glider {
       const r = (this.radius + zone.r) * 1.05;
       const l = tmp.length();
       if (l < r && l > 1e-3) {
-        want.addScaledVector(tmp.divideScalar(l), ((r - l) / r) * 4);
+        tmp.divideScalar(l);
+        want.addScaledVector(tmp, ((r - l) / r) * 4);
+        // also slide apart directly, so a creature that starts inside another gets out
+        this.pos.x += tmp.x * ((r - l) / r) * 3.2 * dt;
+        this.pos.y += tmp.y * ((r - l) / r) * 3.2 * dt;
         this.goalTimer = Math.min(this.goalTimer, 1);
       }
     }
+    // gentle pull toward the middle height so nobody camps at an edge
+    want.y += (((low + high) / 2 - this.pos.y) / Math.max(high - low, 1)) * 0.6;
     want.y = THREE.MathUtils.clamp(want.y, -0.6, 0.6);
     want.z = THREE.MathUtils.clamp(want.z, -0.5, 0.5);
     want.normalize();
 
-    // turning around: go through depth (towards or away from the viewer) instead of reversing in place
-    let turnBoost = 1;
-    if (this.dir.dot(want) < -0.3) {
-      if (!this.uturn) this.uturn = this.pos.z < -1.5 ? 1 : Math.random() < 0.5 ? 1 : -1;
-      want.z += this.uturn * 1.2;
-      want.normalize();
-      turnBoost = this.uturnBoost;
-    } else {
-      if (this.dir.dot(want) > 0.6) this.uturn = 0;
-      want.z = THREE.MathUtils.clamp(want.z, -this.maxDepthYaw, this.maxDepthYaw);
-      want.normalize();
+    // turning around: a timed yaw about the vertical axis (passes through depth briefly, never sticks)
+    this.uturnCooldown = Math.max(0, (this.uturnCooldown ?? 0) - dt);
+    const wallBehind = (this.pos.x > mx && this.dir.x > 0) || (this.pos.x < -mx && this.dir.x < 0);
+    if (!this.uturn && this.uturnCooldown <= 0 && (goalBehind || wallBehind)) {
+      this.uturn = this.pos.z < -1.5 ? 1 : this.pos.z > 0 ? -1 : Math.random() < 0.5 ? 1 : -1;
+      // sign of the yaw that swings the nose toward +z (viewer) when uturn = 1
+      this.uturnYaw = Math.sign(this.dir.x || 1) * this.uturn * -1;
     }
-
     prevDir.copy(this.dir);
-    this.dir.lerp(want, 1 - Math.exp(-dt * this.turn * turnBoost * (1 + this.excite))).normalize();
+    if (this.uturn) {
+      this.dir.applyAxisAngle(UP, this.uturnYaw * this.uturnRate * dt);
+      this.dir.y *= 0.9;
+      this.dir.normalize();
+      if (this.dir.dot(want) > 0.5 || Math.abs(this.dir.z) < 0.2 && this.dir.x * (want.x || 1) > 0) {
+        this.uturn = 0;
+        this.uturnCooldown = 2;
+      }
+    } else {
+      // outside a U-turn, never steer backward: drop the component of want that points behind
+      const back = Math.min(0, this.dir.dot(want));
+      if (back < 0) want.addScaledVector(this.dir, -back * 1.05).normalize();
+      this.dir.lerp(want, 1 - Math.exp(-dt * this.turn * (1 + this.excite))).normalize();
+      if (Math.abs(this.dir.z) > this.maxDepthYaw) {
+        const h = Math.hypot(this.dir.x, this.dir.y) || 1;
+        const z = Math.sign(this.dir.z) * this.maxDepthYaw;
+        const k = Math.sqrt(1 - z * z) / h;
+        this.dir.set(this.dir.x * k, this.dir.y * k, z);
+      }
+    }
     const lim = Math.sin(this.maxPitch);
     if (Math.abs(this.dir.y) > lim) {
       const h = Math.hypot(this.dir.x, this.dir.z) || 1;
