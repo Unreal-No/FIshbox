@@ -1,0 +1,173 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Forge viewer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/three/build/three.module.js",
+          "three/addons/": "/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from 'three'
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+
+      // Creature frame: forward +X, dorsal +Y, left flank +Z.
+      const VIEWS = {
+        side: { dir: [0, 0.08, 1], label: 'side' },
+        front: { dir: [1, 0.1, 0.02], label: 'front' },
+        top: { dir: [0.02, 1, 0.05], up: [1, 0, 0], label: 'top' },
+        '3q': { dir: [1, 0.45, 1], label: '3/4 front' },
+        back3q: { dir: [-1, 0.35, 1], label: '3/4 back' },
+        below: { dir: [0.3, -1, 0.8], label: 'below' },
+      }
+      const BACKGROUNDS = { dark: '#0b1a2e', light: '#e9e6f1', transparent: null }
+      const PRESETS = {
+        plain: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
+        // soft skin: velvety sheen tinted toward warm pink so it doesn't wash colours out
+        soft: () =>
+          new THREE.MeshPhysicalMaterial({
+            vertexColors: true,
+            roughness: 0.5,
+            sheen: 0.6,
+            sheenRoughness: 0.5,
+            sheenColor: new THREE.Color('#ffd0dc'),
+            clearcoat: 0.15,
+            clearcoatRoughness: 0.35,
+          }),
+        vinyl: () =>
+          new THREE.MeshPhysicalMaterial({
+            vertexColors: true,
+            roughness: 0.3,
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.2,
+          }),
+        jelly: () =>
+          new THREE.MeshPhysicalMaterial({
+            vertexColors: true,
+            roughness: 0.08,
+            transmission: 0.75,
+            thickness: 0.6,
+            ior: 1.33,
+            clearcoat: 1,
+            clearcoatRoughness: 0.05,
+            transparent: true,
+          }),
+      }
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      })
+      renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.toneMappingExposure = 1.05
+      renderer.outputColorSpace = THREE.SRGBColorSpace
+      document.body.appendChild(renderer.domElement)
+
+      async function loadImage(url) {
+        const img = new Image()
+        img.src = url
+        await img.decode()
+        return img
+      }
+
+      window.renderSheet = async ({
+        views = ['side', '3q', 'front', 'top'],
+        bgs = ['dark'],
+        preset = 'soft',
+        size = 420,
+        ref = null,
+        title = '',
+      }) => {
+        const gltf = await new GLTFLoader().loadAsync('/asset/model.glb')
+        const scene = new THREE.Scene()
+        const pmrem = new THREE.PMREMGenerator(renderer)
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+        const key = new THREE.DirectionalLight('#ffffff', 1.6)
+        key.position.set(-1.5, 3, 2)
+        const rim = new THREE.DirectionalLight('#cfe0ff', 1.2)
+        rim.position.set(1, 1, -3)
+        scene.add(key, rim, new THREE.HemisphereLight('#ffffff', '#445', 0.4))
+        const root = gltf.scene
+        root.traverse((o) => {
+          if (o.isMesh) {
+            const map = o.material.map
+            o.material = (PRESETS[preset] ?? PRESETS.soft)()
+            if (map) {
+              o.material.map = map
+              o.material.vertexColors = false
+            }
+          }
+        })
+        scene.add(root)
+        const box = new THREE.Box3().setFromObject(root)
+        const sphere = box.getBoundingSphere(new THREE.Sphere())
+        const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100)
+        const dist = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(15))) * 1.05
+
+        const label = 22
+        const refImg = ref ? await loadImage('/asset/ref') : null
+        const refW = refImg ? Math.round((size * refImg.width) / refImg.height) : 0
+        const W = refW + views.length * size,
+          H = bgs.length * (size + label) + (title ? 30 : 0)
+        const out = document.createElement('canvas')
+        out.width = W
+        out.height = H
+        const g = out.getContext('2d')
+        g.fillStyle = '#1b1b22'
+        g.fillRect(0, 0, W, H)
+        g.font = '14px sans-serif'
+        g.fillStyle = '#ddd'
+        const top = title ? 30 : 0
+        if (title) g.fillText(title, 8, 20)
+        renderer.setSize(size, size)
+        renderer.setPixelRatio(1)
+        bgs.forEach((bgName, row) => {
+          const bg = BACKGROUNDS[bgName]
+          renderer.setClearColor(bg ?? '#000000', bg ? 1 : 0)
+          const y = top + row * (size + label)
+          if (refImg) {
+            g.drawImage(refImg, 0, y + label, refW, size)
+            g.fillStyle = '#ddd'
+            g.fillText('reference', 6, y + 16)
+          }
+          views.forEach((name, col) => {
+            const v = VIEWS[name]
+            if (!v) throw new Error(`unknown view "${name}"`)
+            const d = new THREE.Vector3(...v.dir).normalize()
+            camera.position.copy(sphere.center).addScaledVector(d, dist)
+            camera.up.set(...(v.up ?? [0, 1, 0]))
+            camera.lookAt(sphere.center)
+            renderer.render(scene, camera)
+            const x = refW + col * size
+            if (!bg) {
+              g.fillStyle = '#777'
+              for (let cy = 0; cy < size; cy += 16)
+                for (let cx = 0; cx < size; cx += 16)
+                  if ((cx + cy) % 32 === 0) g.fillRect(x + cx, y + label + cy, 16, 16)
+            }
+            g.drawImage(renderer.domElement, x, y + label)
+            g.fillStyle = '#ddd'
+            g.fillText(`${v.label} · ${bgName}`, x + 6, y + 16)
+          })
+        })
+        return out.toDataURL('image/png')
+      }
+      window.viewerReady = true
+    </script>
+  </body>
+</html>

@@ -1,0 +1,209 @@
+{
+  "name": "frillfish-body",
+  "notes": "Body only (membranes are separate). Frame: forward +X, dorsal +Y, left flank +Z. Length ~2.",
+  "bounds": [
+    [-1.25, -0.62, -0.58],
+    [1.18, 0.62, 0.58]
+  ],
+  "resolution": 170,
+  "smooth": 2,
+  "colorSharpness": 45,
+  "material": {
+    "preset": "soft"
+  },
+  "parts": [
+    {
+      "id": "head",
+      "shape": "ellipsoid",
+      "center": [0.42, 0.04, 0],
+      "radii": [0.5, 0.42, 0.36],
+      "color": "#f19ab9",
+      "zone": "body"
+    },
+    {
+      "id": "forehead",
+      "shape": "ellipsoid",
+      "center": [0.42, 0.2, 0],
+      "radii": [0.4, 0.28, 0.3],
+      "blend": 0.16,
+      "color": "#f4a7c3",
+      "zone": "body"
+    },
+    {
+      "id": "trunk",
+      "shape": "tube",
+      "points": [
+        [0.35, 0.03, 0],
+        [-0.15, 0.02, 0],
+        [-0.62, 0.0, 0],
+        [-1.08, 0.0, 0]
+      ],
+      "radii": [0.4, 0.32, 0.16, 0.065],
+      "blend": 0.26,
+      "jointBlend": 0.08,
+      "color": "#ee93b3",
+      "zone": "body"
+    },
+    {
+      "id": "belly",
+      "shape": "ellipsoid",
+      "center": [0.12, -0.16, 0],
+      "radii": [0.48, 0.3, 0.3],
+      "blend": 0.2,
+      "color": "#ffe4da",
+      "zone": "belly"
+    },
+    {
+      "id": "cheek",
+      "shape": "ellipsoid",
+      "center": [0.6, -0.07, 0.21],
+      "radii": [0.19, 0.15, 0.1],
+      "mirror": true,
+      "blend": 0.12,
+      "color": "#f6a9c2",
+      "zone": "body"
+    },
+    {
+      "id": "snout",
+      "shape": "ellipsoid",
+      "center": [0.85, -0.03, 0],
+      "radii": [0.17, 0.16, 0.18],
+      "blend": 0.12,
+      "color": "#f3a3bf",
+      "zone": "body"
+    },
+    {
+      "id": "lower-lip",
+      "shape": "ellipsoid",
+      "center": [0.9, -0.13, 0],
+      "radii": [0.1, 0.045, 0.12],
+      "blend": 0.05,
+      "color": "#f3a2bd",
+      "zone": "lip"
+    },
+    {
+      "id": "mouth",
+      "shape": "tube",
+      "points": [
+        [0.92, -0.075, -0.12],
+        [1.0, -0.095, 0],
+        [0.92, -0.075, 0.12]
+      ],
+      "radii": [0.016, 0.02, 0.016],
+      "op": "sub",
+      "blend": 0.025,
+      "color": "#b0476f",
+      "zone": "mouth"
+    },
+    {
+      "id": "brow",
+      "shape": "ellipsoid",
+      "center": [0.66, 0.21, 0.23],
+      "radii": [0.12, 0.04, 0.07],
+      "mirror": true,
+      "blend": 0.07,
+      "color": "#f3a5c0",
+      "zone": "body"
+    },
+    {
+      "id": "eye-socket",
+      "shape": "sphere",
+      "center": [0.66, 0.12, 0.29],
+      "radius": 0.085,
+      "mirror": true,
+      "op": "sub",
+      "blend": 0.03
+    },
+    {
+      "id": "eye",
+      "shape": "sphere",
+      "center": [0.66, 0.12, 0.285],
+      "radius": 0.078,
+      "mirror": true,
+      "color": "#2b1239",
+      "zone": "eye",
+      "solid": true
+    },
+    {
+      "id": "gill",
+      "shape": "ellipsoid",
+      "center": [0.3, -0.02, 0.3],
+      "radii": [0.035, 0.24, 0.05],
+      "rotate": [0, 0, 8],
+      "mirror": true,
+      "blend": 0.09,
+      "color": "#ec90b0",
+      "zone": "body"
+    },
+    {
+      "id": "finger-1",
+      "shape": "roundCone",
+      "a": [0.32, -0.2, 0.3],
+      "b": [0.22, -0.4, 0.4],
+      "ra": 0.034,
+      "rb": 0.024,
+      "mirror": true,
+      "blend": 0.03,
+      "color": "#fde3ec",
+      "zone": "fin"
+    },
+    {
+      "id": "finger-2",
+      "shape": "roundCone",
+      "a": [0.3, -0.21, 0.3],
+      "b": [0.15, -0.38, 0.42],
+      "ra": 0.034,
+      "rb": 0.024,
+      "mirror": true,
+      "blend": 0.03,
+      "color": "#fde3ec",
+      "zone": "fin"
+    },
+    {
+      "id": "finger-3",
+      "shape": "roundCone",
+      "a": [0.28, -0.21, 0.3],
+      "b": [0.09, -0.34, 0.43],
+      "ra": 0.033,
+      "rb": 0.023,
+      "mirror": true,
+      "blend": 0.03,
+      "color": "#fde3ec",
+      "zone": "fin"
+    },
+    {
+      "id": "finger-4",
+      "shape": "roundCone",
+      "a": [0.26, -0.2, 0.29],
+      "b": [0.05, -0.28, 0.42],
+      "ra": 0.03,
+      "rb": 0.021,
+      "mirror": true,
+      "blend": 0.03,
+      "color": "#fde3ec",
+      "zone": "fin"
+    },
+    {
+      "id": "palm",
+      "shape": "ellipsoid",
+      "center": [0.27, -0.24, 0.33],
+      "radii": [0.09, 0.05, 0.05],
+      "rotate": [0, 0, -30],
+      "mirror": true,
+      "blend": 0.05,
+      "color": "#fde3ec",
+      "zone": "fin"
+    },
+    {
+      "id": "eye-shine",
+      "shape": "sphere",
+      "center": [0.69, 0.15, 0.33],
+      "radius": 0.018,
+      "mirror": true,
+      "blend": 0.0,
+      "color": "#ffffff",
+      "zone": "eye",
+      "solid": true
+    }
+  ]
+}
