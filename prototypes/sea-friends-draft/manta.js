@@ -173,7 +173,7 @@ function cephalicGeometry() {
     for (let i = 0; i <= N; i++) {
       const u = i / N;
       const c = curve.getPoint(u);
-      const w = 0.17 * (1 - 0.35 * u) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 6))) + 0.01;
+      const w = 0.22 * (1 - 0.3 * u) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 6))) + 0.01;
       pos.push(c.x + w * 0.5, c.y, c.z, c.x - w * 0.5, c.y + 0.02, c.z);
       sheetA.push(u, u); edgeA.push(1, 0); // along the lobe, front/back edge
     }

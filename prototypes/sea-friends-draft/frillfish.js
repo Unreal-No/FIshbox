@@ -226,10 +226,10 @@ const BULB_FRAG = /* glsl */ `
     float halo = exp(-d * d * 3.0) * 0.6 * uGlow;
     vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + vSeed));
     vec3 col = mix(mix(uBulb, uEdge, 0.3), vec3(1.0), core * (1.0 - smoothstep(0.0, 0.3, d)) + 0.2);
-    col = mix(col, mix(uBulb, irid, 0.35), ring * 0.6);
+    col = mix(col, mix(uBulb, irid, 0.2), ring * 0.4);
     col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.12, length(q - vec2(-0.08, 0.08)) * 2.0)) * 0.6;
     float a = clamp(core + ring * 0.85 + halo, 0.0, 1.0);
-    vec3 halocol = mix(uEdge, uBulb, 0.6);
+    vec3 halocol = mix(uEdge, uBulb, 0.85);
     col = mix(halocol, col, clamp(core + ring, 0.0, 1.0));
     gl_FragColor = vec4(col * a, a * (0.6 + 0.4 * max(core, ring)));
   }
@@ -351,9 +351,11 @@ function buildFins() {
   // frills wrapping the tail stalk all the way to the fan
   for (const z of [1, -1])
     for (let k = 0; k < 4; k++) {
-      const t = 0.68 + 0.075 * k;
-      fins.addFan({ P: surf(t, z * 1.57, 0.85), T: norm([0.2, 1, 0]), D: norm([-1, 0.15 * (k % 2 ? 1 : -1), z * 0.35]),
-        len: 0.2 + 0.03 * k, w0: 0.16, spread: 0.24, tA: t, bulbs: k === 3 ? 1 : 0 });
+      // loosely overlapping, irregular in place, size and angle
+      const t = 0.66 + 0.075 * k + (Math.random() - 0.5) * 0.05;
+      const ang = z * (1.57 + (Math.random() - 0.5) * 0.9);
+      fins.addFan({ P: surf(t, ang, 0.85), T: norm([0.2, 1, 0]), D: norm([-1, (Math.random() - 0.5) * 0.7, z * (0.25 + Math.random() * 0.25)]),
+        len: 0.16 + Math.random() * 0.12, w0: 0.12 + Math.random() * 0.08, spread: 0.2 + Math.random() * 0.1, tA: t, bulbs: k === 3 ? 1 : 0 });
     }
   // a few soft side frills behind the head (both sides)
   for (const z of [1, -1])
