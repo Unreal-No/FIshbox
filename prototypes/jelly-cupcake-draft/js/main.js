@@ -110,7 +110,7 @@ function step(dt) {
     else if (e.type === 'eat') fx.eat(e.sugar);
     else if (e.type === 'cupBump') cup.bump(e.amount);
   }
-  cup.update(dt, { jellyHome: J.state === 'home', time });
+  cup.update(dt, { jellyHome: J.state === 'home', time, jellyPos: J.pos });
   const extra = face.update(dt, { time, J, pointer, events, size: S.size, sugars: fx.sugars });
   jm.update({ time, pulse: J.pulse, phase: J.phase, lag: J.lag, squash: J.squash * extra.squash, yaw: J.yaw + extra.yaw, glide: J.glide ?? 0 });
   jelly.position.copy(J.pos);
