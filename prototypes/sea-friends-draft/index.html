@@ -1,0 +1,285 @@
+<meta charset="utf-8">
+<title>FIshbox Sea Friends</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500&display=swap">
+<style>
+/* layout: full-bleed transparent sea canvas over a swappable backdrop; one small glass dock floats bottom-left */
+:root {
+  --ink: #eaf4ff;
+  --muted: #a5bbd0;
+  --glass: rgba(10, 24, 40, 0.68);
+  --line: rgba(165, 210, 255, 0.22);
+  --accent: #8be6ff;
+  --deep: #061320;
+  --display: "Mitr", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--deep); color: var(--ink); font-family: var(--body); overflow: hidden; }
+
+/* ---- backdrops (the canvas itself stays transparent, like the real overlay) ---- */
+#backdrop { position: fixed; inset: 0; }
+#backdrop > div { position: absolute; inset: 0; }
+.bg-desk { background: radial-gradient(120% 90% at 20% 10%, #f6d9c4 0%, #e9c6d8 38%, #b9c4ea 70%, #8fa6d6 100%); }
+.bg-desk .win { position: absolute; background: rgba(255,255,255,0.86); border-radius: 10px; box-shadow: 0 18px 40px rgba(40,50,90,0.25); overflow: hidden; }
+.bg-desk .win i { display: block; height: 28px; background: rgba(230,234,245,0.95); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.bg-desk .win b { display: block; height: 9px; margin: 14px 18px 0; border-radius: 5px; background: #d9deea; }
+.bg-desk .win b:nth-child(odd) { width: 62%; }
+.bg-desk .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: rgba(250,250,255,0.72); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; gap: 10px; }
+.bg-desk .bar span { width: 28px; height: 28px; border-radius: 8px; background: #c8d1e8; }
+.bg-desk .bar span:first-child { background: #8aa4dd; }
+.bg-sea { background: radial-gradient(90% 70% at 50% 0%, #12406a 0%, #0a2340 45%, #040c18 100%); }
+.bg-grey { background: #e6e8ec; }
+
+canvas#sea { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* ---- control dock ---- */
+.dock {
+  position: fixed;
+  max-height: calc(100vh - 90px); overflow-y: auto;
+  left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 62px);
+  width: min(300px, calc(100vw - 32px));
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px;
+  backdrop-filter: blur(14px) saturate(1.2);
+  padding: 14px 16px 16px; display: grid; gap: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+}
+.dock header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dock h1 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 18px; letter-spacing: 0.01em; }
+.dock h1 small { font-family: var(--body); font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.dock label, .dock .lbl { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+.row { display: grid; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: rgba(139,230,255,0.14); }
+.chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.tiny { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 0; }
+.ghost { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+#show { position: fixed; left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); border: 1px solid var(--line); background: var(--glass); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); color: var(--muted); pointer-events: none; }
+.sp { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sp h2 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+.sp h2 span { font-family: var(--body); font-size: 12px; color: var(--muted); font-weight: 400; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink); cursor: pointer; }
+</style>
+
+<div id="backdrop">
+  <div class="bg-desk" id="bg-desk" hidden>
+    <div class="win" style="left:8%;top:9%;width:38%;height:44%"><i></i><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="win" style="left:52%;top:22%;width:36%;height:52%"><i></i><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="bar"><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  <div class="bg-sea" id="bg-sea"></div>
+  <div class="bg-grey" id="bg-grey" hidden></div>
+</div>
+<div id="loading">กำลังปล่อยสัตว์ทะเล…</div>
+<canvas id="sea" aria-label="กระเบนราหู ปลาครีบระบาย และแมงกะพรุนว่ายบนหน้าจอ"></canvas>
+
+<section class="dock" id="dock" aria-label="ตั้งค่าตู้">
+  <header>
+    <h1>FIshbox<small>แบบร่าง 2 · เพื่อนใต้ทะเล</small></h1>
+    <button class="ghost" id="hide" type="button">ซ่อน</button>
+  </header>
+
+  <div class="sp">
+    <h2>กระเบนราหูไวนิล <span id="mantaCountVal">2 ตัว</span></h2>
+    <input id="mantaCount" type="range" min="0" max="4" value="2" aria-label="จำนวนกระเบนราหู">
+    <div class="chips" id="mantaColors"></div>
+    <label class="toggle" for="mantaSpots"><input id="mantaSpots" type="checkbox" checked> ลายจุดขาว</label>
+  </div>
+
+  <div class="sp">
+    <h2>ปลาครีบระบายเรืองแสง <span id="fishCountVal">3 ตัว</span></h2>
+    <input id="fishCount" type="range" min="0" max="6" value="3" aria-label="จำนวนปลาครีบระบาย">
+    <div class="chips" id="fishColors"></div>
+    <label for="fishGlow"><span>แสงเรืองแสง</span><span id="fishGlowVal">100%</span></label>
+    <input id="fishGlow" type="range" min="0" max="150" value="100">
+  </div>
+
+  <div class="sp">
+    <h2>แมงกะพรุนวุ้น <span id="jellyCountVal">3 ตัว</span></h2>
+    <input id="jellyCount" type="range" min="0" max="8" value="3" aria-label="จำนวนแมงกะพรุน">
+    <div class="chips" id="jellyColors"></div>
+    <label for="clarity"><span>ความใส</span><span id="clarityVal">70%</span></label>
+    <input id="clarity" type="range" min="0" max="100" value="70">
+  </div>
+
+  <div class="sp">
+    <span class="lbl">ฉากหลัง (ตัวแอปจริงโปร่งใส เห็นเดสก์ท็อป)</span>
+    <div class="chips" id="bgs">
+      <button class="chip" type="button" data-bg="sea" aria-pressed="true">ทะเลลึก</button>
+      <button class="chip" type="button" data-bg="desk" aria-pressed="false">เดสก์ท็อปจำลอง</button>
+      <button class="chip" type="button" data-bg="grey" aria-pressed="false">เทาอ่อน</button>
+    </div>
+    <p class="tiny">เลื่อนเมาส์เข้าใกล้ พวกมันจะหลบ · คลิกตัวไหน ตัวนั้นจะตกใจรีบว่ายหนี</p>
+  </div>
+</section>
+<button id="show" type="button" hidden>แสดงแผง</button>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { Jelly, JELLY_PRESETS } from './jelly.js';
+import { Manta, MANTA_PRESETS } from './manta.js';
+import { FrillFish, FISH_PRESETS } from './frillfish.js';
+
+const canvas = document.getElementById('sea');
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const FOV = 35, CAM_Z = 20;
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+camera.position.set(0, 0, CAM_Z);
+
+const state = {
+  bg: 'sea',
+  jelly: { count: 3, color: 'mix', clarity: 0.7 },
+  manta: { count: 2, color: 'mix', spots: true },
+  fish: { count: 3, color: 'mix', glow: 1 },
+};
+const env = {
+  scene, camera, state,
+  bounds: { hw: 8, hh: 6, floor: undefined },
+  pointer: { active: false, world: new THREE.Vector3() },
+  creatures: [],
+  spawnX: null,
+};
+let spawnSlot = 0;
+env.spawnX = () => {
+  // golden-ratio stepping spreads new arrivals across the width
+  spawnSlot = (spawnSlot + 0.618) % 1;
+  return (spawnSlot * 2 - 1) * env.bounds.hw * 0.8;
+};
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  env.bounds.hh = CAM_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  env.bounds.hw = env.bounds.hh * camera.aspect;
+  const taskbarPx = state.bg === 'desk' ? 46 : 0;
+  env.bounds.floor = -env.bounds.hh + (taskbarPx / innerHeight) * 2 * env.bounds.hh;
+  const px = (innerHeight * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+  for (const c of env.creatures) c.setPixelScale?.(px);
+}
+addEventListener('resize', resize); resize();
+
+const KINDS = { jelly: Jelly, manta: Manta, fish: FrillFish };
+const nextIndex = { jelly: 0, manta: 0, fish: 0 };
+function setCount(kind, n) {
+  const mine = env.creatures.filter((c) => c.kind === kind);
+  for (let i = mine.length; i < n; i++) {
+    const c = new KINDS[kind](env, nextIndex[kind]++);
+    env.creatures.push(c);
+  }
+  for (let i = mine.length - 1; i >= n; i--) {
+    mine[i].dispose();
+    env.creatures.splice(env.creatures.indexOf(mine[i]), 1);
+  }
+  resize();
+}
+function relook(kind) { env.creatures.filter((c) => c.kind === kind).forEach((c) => c.applyLook()); }
+
+/* ---------- pointer ---------- */
+function toWorld(e) {
+  env.pointer.world.set((e.clientX / innerWidth * 2 - 1) * env.bounds.hw, (1 - e.clientY / innerHeight * 2) * env.bounds.hh, 0);
+}
+canvas.addEventListener('pointermove', (e) => { env.pointer.active = true; toWorld(e); });
+canvas.addEventListener('pointerleave', () => { env.pointer.active = false; });
+const tmp = new THREE.Vector3();
+function screenCircle(c) {
+  const h = c.hitCircle();
+  const depth = CAM_Z - h.center.z;
+  tmp.copy(h.center).project(camera);
+  return { x: (tmp.x + 1) / 2 * innerWidth, y: (1 - tmp.y) / 2 * innerHeight, r: h.r * (CAM_Z / depth) / (2 * env.bounds.hh) * innerHeight };
+}
+canvas.addEventListener('pointerdown', (e) => {
+  for (const c of env.creatures) {
+    const s = screenCircle(c);
+    if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.r) c.startle();
+  }
+});
+
+/* ---------- UI ---------- */
+function chips(boxId, presets, kind, swatch) {
+  const box = document.getElementById(boxId);
+  const opts = [{ id: 'mix', name: 'คละสี', sw: `conic-gradient(${presets.map(swatch).join(',')},${swatch(presets[0])})` }, ...presets.map((p) => ({ id: p.id, name: p.name, sw: swatch(p) }))];
+  for (const o of opts) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.id = `${kind}-color-${o.id}`; b.dataset.color = o.id;
+    b.setAttribute('aria-pressed', String(o.id === state[kind].color));
+    b.innerHTML = `<span class="dot" style="background:${o.sw}"></span>${o.name}`;
+    b.addEventListener('click', () => {
+      state[kind].color = o.id;
+      box.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.color === o.id)));
+      relook(kind);
+    });
+    box.appendChild(b);
+  }
+}
+chips('mantaColors', MANTA_PRESETS, 'manta', (p) => p.top);
+chips('fishColors', FISH_PRESETS, 'fish', (p) => p.base);
+chips('jellyColors', JELLY_PRESETS, 'jelly', (p) => p.color);
+
+function slider(id, label, fmt, onChange) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { document.getElementById(label).textContent = fmt(+el.value); onChange(+el.value); });
+}
+slider('mantaCount', 'mantaCountVal', (v) => `${v} ตัว`, (v) => { state.manta.count = v; setCount('manta', v); });
+slider('fishCount', 'fishCountVal', (v) => `${v} ตัว`, (v) => { state.fish.count = v; setCount('fish', v); });
+slider('jellyCount', 'jellyCountVal', (v) => `${v} ตัว`, (v) => { state.jelly.count = v; setCount('jelly', v); });
+slider('clarity', 'clarityVal', (v) => `${v}%`, (v) => { state.jelly.clarity = v / 100; relook('jelly'); });
+slider('fishGlow', 'fishGlowVal', (v) => `${v}%`, (v) => { state.fish.glow = v / 100; relook('fish'); });
+document.getElementById('mantaSpots').addEventListener('change', (e) => { state.manta.spots = e.target.checked; relook('manta'); });
+
+function setBg(bg) {
+  state.bg = bg;
+  document.querySelectorAll('#bgs .chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.bg === bg)));
+  for (const id of ['desk', 'sea', 'grey']) document.getElementById('bg-' + id).hidden = id !== bg;
+  resize();
+}
+document.querySelectorAll('#bgs .chip').forEach((b) => b.addEventListener('click', () => setBg(b.dataset.bg)));
+const dock = document.getElementById('dock'), show = document.getElementById('show');
+document.getElementById('hide').addEventListener('click', () => { dock.hidden = true; show.hidden = false; });
+show.addEventListener('click', () => { dock.hidden = false; show.hidden = true; });
+
+/* ---------- loop ---------- */
+let t = 0, raf = 0;
+const clock = new THREE.Clock();
+function simulate(dt) {
+  t += dt;
+  for (const c of env.creatures) c.update(dt, t);
+}
+function draw() {
+  const order = [...env.creatures].sort((a, b) => a.pos.z - b.pos.z);
+  order.forEach((c, i) => c.setRenderSlot?.(i));
+  renderer.render(scene, camera);
+}
+function frame() {
+  simulate(Math.min(clock.getDelta(), 1 / 20));
+  draw();
+  raf = requestAnimationFrame(frame);
+}
+setCount('manta', state.manta.count);
+setCount('fish', state.fish.count);
+setCount('jelly', state.jelly.count);
+document.getElementById('loading').remove();
+window.__sea = {
+  env, state, setBg,
+  stop() { cancelAnimationFrame(raf); },
+  step(n) { for (let i = 0; i < n; i++) simulate(1 / 30); draw(); },
+  setCount,
+};
+raf = requestAnimationFrame(frame);
+</script>

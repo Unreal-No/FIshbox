@@ -1,0 +1,145 @@
+// Horizontal swimmers (manta, fish): roam between goals across the screen, U-turn through depth
+// instead of flipping, bank into turns, flee the pointer, keep personal space.
+import * as THREE from 'three';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const tmp = new THREE.Vector3();
+const want = new THREE.Vector3();
+const prevDir = new THREE.Vector3();
+const basis = new THREE.Matrix4();
+const qTarget = new THREE.Quaternion();
+const fwd = new THREE.Vector3();
+const upv = new THREE.Vector3();
+const side = new THREE.Vector3();
+
+export class Glider {
+  /**
+   * @param {object} o
+   * @param {number} o.size     world scale of the model
+   * @param {number} o.radius   personal-space radius (world)
+   * @param {number} o.speed    cruise speed (world units / s)
+   * @param {number} o.turn     turn responsiveness
+   * @param {number} o.bank     how much it rolls into turns
+   * @param {THREE.Vector3} o.upHint  where the dorsal side should point (normalized)
+   */
+  constructor(o, env) {
+    Object.assign(this, { size: o.size, radius: o.radius, speed: o.speed, turn: o.turn, bank: o.bank });
+    this.maxPitch = o.maxPitch ?? 0.35; // fish swim level; no steep climbs or dives
+    this.upHint = o.upHint.clone().normalize();
+    const { bounds } = env;
+    const low = (bounds.floor ?? -bounds.hh) + this.radius * 0.9;
+    const high = bounds.hh - this.radius * 0.7;
+    this.pos = new THREE.Vector3(
+      o.spawnX ?? (Math.random() * 2 - 1) * bounds.hw * 0.7,
+      low + Math.random() * Math.max(high - low, 0),
+      -2.5 + Math.random() * 2.5,
+    );
+    this.dir = new THREE.Vector3(Math.random() < 0.5 ? -1 : 1, 0, 0);
+    this.vel = this.dir.clone().multiplyScalar(this.speed);
+    this.goal = new THREE.Vector3();
+    this.goalTimer = 0;
+    this.excite = 0;
+    this.roll = 0;
+    this.uturn = 0; // -1/1 while turning around through depth
+    this.quaternion = new THREE.Quaternion();
+    this.orient(1, true);
+  }
+
+  pickGoal(bounds) {
+    const mx = bounds.hw - this.radius;
+    const low = (bounds.floor ?? -bounds.hh) + this.radius * 0.9;
+    const high = bounds.hh - this.radius * 0.7;
+    // prefer crossing the screen: aim for the far side most of the time
+    const side = this.pos.x > 0 ? -1 : 1;
+    const x = Math.random() < 0.8 ? side * (0.35 + Math.random() * 0.6) * mx : (Math.random() * 2 - 1) * mx;
+    // keep to the middle band most of the time
+    this.goal.set(x, low + (0.2 + 0.65 * Math.random()) * Math.max(high - low, 0), -3 + Math.random() * 3);
+    this.goalTimer = 9 + Math.random() * 8;
+  }
+
+  update(dt, t, env, speedMod = 1) {
+    const { bounds } = env;
+    this.excite = Math.max(0, this.excite - dt * 0.5);
+    this.goalTimer -= dt;
+    if (this.goalTimer <= 0 || this.goal.distanceTo(this.pos) < this.radius) this.pickGoal(bounds);
+
+    want.copy(this.goal).sub(this.pos);
+    want.y = THREE.MathUtils.clamp(want.y, -0.35 * Math.abs(want.x) - 0.3, 0.35 * Math.abs(want.x) + 0.3);
+    want.normalize();
+
+    // soft walls
+    const mx = bounds.hw - this.radius * 0.8;
+    const low = (bounds.floor ?? -bounds.hh) + this.radius * 0.8;
+    const high = bounds.hh - this.radius * 0.6;
+    if (this.pos.x > mx) want.x -= (this.pos.x - mx) * 2;
+    if (this.pos.x < -mx) want.x += (-mx - this.pos.x) * 2;
+    if (this.pos.y > high) want.y -= (this.pos.y - high) * 2;
+    if (this.pos.y < low) want.y += (low - this.pos.y) * 2;
+    if (this.pos.z > 1) want.z -= 0.6;
+    if (this.pos.z < -4) want.z += 0.6;
+
+    // flee the pointer
+    const p = env.pointer;
+    if (p.active) {
+      tmp.set(this.pos.x - p.world.x, this.pos.y - p.world.y, 0);
+      const d = tmp.length();
+      if (d < this.radius + 1.2 && d > 1e-4) {
+        want.addScaledVector(tmp.divideScalar(d), 2.2);
+        this.excite = Math.max(this.excite, 0.6);
+      }
+    }
+    // personal space
+    for (const o of env.creatures) {
+      if (o.swim === this) continue;
+      tmp.copy(this.pos).sub(o.pos);
+      tmp.z *= 0.4;
+      const r = (this.radius + o.radius) * 0.9;
+      const l = tmp.length();
+      if (l < r && l > 1e-3) want.addScaledVector(tmp.divideScalar(l), ((r - l) / r) * 2.5);
+    }
+    want.y = THREE.MathUtils.clamp(want.y, -0.6, 0.6);
+    want.z = THREE.MathUtils.clamp(want.z, -0.5, 0.5);
+    want.normalize();
+
+    // turning around: go through depth (towards or away from the viewer) instead of reversing in place
+    if (this.dir.dot(want) < -0.3) {
+      if (!this.uturn) this.uturn = this.pos.z < -1.5 ? 1 : Math.random() < 0.5 ? 1 : -1;
+      want.z += this.uturn * 1.2;
+      want.normalize();
+    } else if (this.dir.dot(want) > 0.6) this.uturn = 0;
+
+    prevDir.copy(this.dir);
+    this.dir.lerp(want, 1 - Math.exp(-dt * this.turn * (1 + this.excite))).normalize();
+    const lim = Math.sin(this.maxPitch);
+    if (Math.abs(this.dir.y) > lim) {
+      const h = Math.hypot(this.dir.x, this.dir.z) || 1;
+      const k = Math.sqrt(1 - lim * lim) / h;
+      this.dir.set(this.dir.x * k, Math.sign(this.dir.y) * lim, this.dir.z * k);
+    }
+    const speed = this.speed * speedMod * (1 + this.excite * 1.4);
+    this.vel.copy(this.dir).multiplyScalar(THREE.MathUtils.lerp(this.vel.length(), speed, 1 - Math.exp(-dt * 1.5)));
+    this.pos.addScaledVector(this.vel, dt);
+    this.pos.x = THREE.MathUtils.clamp(this.pos.x, -bounds.hw + this.radius * 0.4, bounds.hw - this.radius * 0.4);
+    this.pos.y = THREE.MathUtils.clamp(this.pos.y, (bounds.floor ?? -bounds.hh) + this.radius * 0.5, bounds.hh - this.radius * 0.4);
+
+    // bank into turns (screen-plane turn rate)
+    const turnRate = (prevDir.x * this.dir.y - prevDir.y * this.dir.x) / Math.max(dt, 1e-4);
+    const yawRate = (prevDir.x * this.dir.z - prevDir.z * this.dir.x) / Math.max(dt, 1e-4);
+    const target = THREE.MathUtils.clamp(-(turnRate * 0.5 + yawRate) * this.bank, -0.7, 0.7);
+    this.roll += (target - this.roll) * (1 - Math.exp(-dt * 3));
+    this.orient(dt);
+  }
+
+  orient(dt, snap = false) {
+    fwd.copy(this.dir);
+    upv.copy(this.upHint).addScaledVector(fwd, -fwd.dot(this.upHint));
+    if (upv.lengthSq() < 1e-6) upv.copy(UP);
+    upv.normalize().applyAxisAngle(fwd, this.roll);
+    side.crossVectors(fwd, upv);
+    basis.makeBasis(fwd, upv, side);
+    qTarget.setFromRotationMatrix(basis);
+    if (snap) this.quaternion.copy(qTarget);
+    else this.quaternion.slerp(qTarget, 1 - Math.exp(-dt * 6));
+  }
+
+}
