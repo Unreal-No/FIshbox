@@ -6,9 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Glider } from './swim.js';
 
 export const MANTA_PRESETS = [
-  { id: 'cobalt', name: 'น้ำเงิน', top: '#1d5bd8', light: '#7aa6f2', belly: '#eef3ff' },
-  { id: 'violet', name: 'ม่วง', top: '#5a3cd2', light: '#a28cf4', belly: '#f3f0ff' },
-  { id: 'teal', name: 'เขียวทะเล', top: '#0c8c84', light: '#62d3c4', belly: '#eefcf9' },
+  { id: 'cobalt', name: 'น้ำเงิน', top: '#2463d8', light: '#a3b8f6', belly: '#f2f5ff' },
+  { id: 'violet', name: 'ม่วง', top: '#6347d6', light: '#bba9f7', belly: '#f6f3ff' },
+  { id: 'teal', name: 'เขียวทะเล', top: '#17958c', light: '#8fe0d4', belly: '#f0fcfa' },
 ];
 
 const HALF_SPAN = 1.6;
@@ -55,10 +55,10 @@ const FRAG = /* glsl */ `
     vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
     vec3 v = normalize(vV);
     vec3 L = normalize(vec3(-0.35, 0.85, 0.55));
-    float dif = 0.58 + 0.42 * dot(n, L);
+    float dif = 0.66 + 0.34 * (dot(n, L) * 0.5 + 0.5) + 0.12 * max(dot(n, normalize(vec3(0.4, -0.2, 0.8))), 0.0);
     vec3 h = normalize(L + v);
     float nh = max(dot(n, h), 0.0);
-    float spec = pow(nh, 60.0) * 0.5 + pow(nh, 9.0) * 0.1;
+    float spec = pow(nh, 70.0) * 0.45 + pow(nh, 7.0) * 0.14;
     float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
     vec3 base;
     if (uPart < 0.5) {
@@ -82,11 +82,13 @@ const FRAG = /* glsl */ `
         top = mix(top, uBelly, spot * mask);
       }
       // the white underside wraps up around the edge as a rim band
-      top = mix(uBelly, top, smoothstep(0.02, 0.075, vEdge));
+      float mouth = exp(-pow(s / 0.13, 2.0)) * step(0.0, vLocal.x);
+      top = mix(uBelly, top, smoothstep(0.02, 0.075 + 0.1 * mouth, vEdge));
       base = mix(uBelly * 0.97, top, vSheet);
     } else if (uPart < 1.5) {
       // cephalic fins: coloured outside, pale inside
-      base = mix(uBelly, uTop, smoothstep(-0.3, 0.4, vNl.y + vNl.x * 0.3));
+      float inner = -vNl.z * sign(vLocal.z);
+      base = mix(uTop, uBelly, smoothstep(-0.1, 0.45, inner + max(-vNl.y, 0.0) * 0.4));
     } else if (uPart < 2.5) {
       base = vec3(0.02, 0.025, 0.05);
       spec = pow(nh, 90.0) * 1.6 + spec;
@@ -154,9 +156,9 @@ function cephalicGeometry() {
       new THREE.Vector3(0.75, -0.26, 0.2 * z),
       new THREE.Vector3(0.63, -0.29, 0.14 * z),
     ]);
-    const g = new THREE.TubeGeometry(curve, 28, 0.052, 12, false);
+    const g = new THREE.TubeGeometry(curve, 36, 0.064, 14, false);
     parts.push(g);
-    const cap = new THREE.SphereGeometry(0.052, 12, 8);
+    const cap = new THREE.SphereGeometry(0.064, 14, 10);
     cap.translate(0.63, -0.29, 0.14 * z);
     parts.push(cap);
   }
@@ -164,7 +166,7 @@ function cephalicGeometry() {
 }
 
 function eyeGeometry() {
-  const a = new THREE.SphereGeometry(0.042, 16, 12);
+  const a = new THREE.SphereGeometry(0.05, 20, 14);
   a.translate(0.5, 0.05, 0.34);
   const b = a.clone();
   b.translate(0, 0, -0.68);
