@@ -1,0 +1,16 @@
+{
+  "name": "@fishbox/forge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sculpting and review tool for AI agents: SDF specs -> GLB models -> review sheets",
+  "bin": {
+    "forge": "src/cli.mjs"
+  },
+  "scripts": {
+    "typecheck": "node --check src/cli.mjs && node --check src/sdf.mjs && node --check src/mesh.mjs && node --check src/glb.mjs && node --check src/render.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

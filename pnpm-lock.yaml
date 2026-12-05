@@ -69,6 +69,12 @@ importers:
         specifier: ^0.187.0
         version: 0.187.0
 
+  tools/forge:
+    dependencies:
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+
 packages:
 
   '@dimforge/rapier3d-compat@0.12.0':
