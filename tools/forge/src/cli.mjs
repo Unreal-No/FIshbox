@@ -6,6 +6,8 @@
 //   forge render <spec.json|model.glb> -o sheet.png [--views side,3q,front,top] [--bg dark,light]
 //                [--preset soft|vinyl|jelly|plain] [--size 420] [--ref reference.jpg]
 //   forge stats  <spec.json>
+//   forge image  <picture.jpg|png> -o out.glb [--thickness 0.55] [--back 1] [--open 2]
+//                [--threshold auto] [--res 220] [--sheet review.png --views front,side,3q,top]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, extname, basename } from 'node:path'
 import { meshSpec } from './mesh.mjs'
@@ -71,6 +73,56 @@ async function main() {
         bytes: glb.length,
         ...mesh.stats,
         zones: mesh.zoneNames,
+      }),
+    )
+    return
+  }
+  if (cmd === 'image') {
+    if (!a.o) throw new Error('image needs -o out.glb')
+    const { imageToMesh, maskPng } = await import('./image.mjs')
+    const num = (v) => (v === undefined ? undefined : Number(v))
+    const userMask = a.mask
+      ? (await import('./image.mjs')).decodeImage(readFileSync(a.mask))
+      : undefined
+    const mesh = await imageToMesh(readFileSync(input), {
+      mask: userMask,
+      cutout: a.cutout,
+      thickness: num(a.thickness),
+      back: num(a.back),
+      threshold: num(a.threshold),
+      open: num(a.open),
+      resolution: num(a.res),
+      size: num(a.size),
+    })
+    const glb = writeGlb(mesh, { name: basename(input), material: { preset: a.preset ?? 'soft' } })
+    save(a.o, glb)
+    const maskOut = a.o.replace(/\.glb$/i, '') + '.mask.png'
+    save(maskOut, maskPng(mesh.mask))
+    let sheet = null
+    if (a.sheet) {
+      const { renderSheet } = await import('./render.mjs')
+      sheet = a.sheet
+      save(
+        sheet,
+        await renderSheet(glb, {
+          views: (a.views ?? 'front,side,3q,top').split(','),
+          bgs: (a.bg ?? 'dark,light').split(','),
+          preset: a.preset ?? 'soft',
+          size: Number(a.sheetSize ?? 380),
+          ref: input,
+          title: `image -> 3D: ${basename(input)}`,
+        }),
+      )
+    }
+    console.log(
+      JSON.stringify({
+        ok: true,
+        cmd,
+        out: a.o,
+        mask: maskOut,
+        sheet,
+        bytes: glb.length,
+        ...mesh.stats,
       }),
     )
     return

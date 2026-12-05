@@ -38,8 +38,29 @@ const EDGE = [
 export function meshSpec(spec) {
   const t0 = Date.now()
   const { field, parts } = compile(spec)
-  const [[x0, y0, z0], [x1, y1, z1]] = spec.bounds
-  const res = spec.resolution ?? 128
+  const base = meshField({
+    field,
+    bounds: spec.bounds,
+    resolution: spec.resolution,
+    smooth: spec.smooth,
+  })
+  const { positions, vcount, step } = base
+  return {
+    ...base,
+    ...paintParts(spec, parts, positions, vcount, step),
+    stats: { ...base.stats, ms: Date.now() - t0 },
+  }
+}
+
+/**
+ * Marching cubes for any signed field (negative inside): welded, smoothed, gradient normals,
+ * outward winding. Used by sculpt specs and by image → 3D.
+ */
+export function meshField({ field, bounds, resolution, smooth }) {
+  const t0 = Date.now()
+  const spec = { smooth }
+  const [[x0, y0, z0], [x1, y1, z1]] = bounds
+  const res = resolution ?? 128
   const longest = Math.max(x1 - x0, y1 - y0, z1 - z0)
   const step = longest / res
   const nx = Math.ceil((x1 - x0) / step) + 1,
@@ -167,6 +188,17 @@ export function meshSpec(spec) {
     }
   }
 
+  return {
+    positions,
+    normals,
+    indices,
+    vcount,
+    step,
+    stats: meshStats(positions, vcount, indices, [nx, ny, nz], t0, clipped),
+  }
+}
+
+function paintParts(spec, parts, positions, vcount, step) {
   // colours: blend part colours by closeness to each part's surface; zone = closest coloured part's zone
   const colored = parts.filter((p) => p.color)
   const rgb = colored.map((p) => hexToRgb(p.color))
@@ -215,6 +247,10 @@ export function meshSpec(spec) {
     }
   }
 
+  return { colors, zones, zoneNames }
+}
+
+function meshStats(positions, vcount, indices, grid, t0, clipped) {
   let minX = Infinity,
     minY = Infinity,
     minZ = Infinity,
@@ -230,23 +266,15 @@ export function meshSpec(spec) {
     maxZ = Math.max(maxZ, positions[3 * v + 2])
   }
   return {
-    positions,
-    normals,
-    colors,
-    zones,
-    zoneNames,
-    indices,
-    stats: {
-      vertices: vcount,
-      triangles: indices.length / 3,
-      grid: [nx, ny, nz],
-      ms: Date.now() - t0,
-      bbox: [
-        [minX, minY, minZ],
-        [maxX, maxY, maxZ],
-      ].map((v) => v.map((n) => +n.toFixed(3))),
-      clippedByBounds: clipped,
-    },
+    vertices: vcount,
+    triangles: indices.length / 3,
+    grid,
+    ms: Date.now() - t0,
+    bbox: [
+      [minX, minY, minZ],
+      [maxX, maxY, maxZ],
+    ].map((v) => v.map((n) => +n.toFixed(3))),
+    clippedByBounds: clipped,
   }
 }
 

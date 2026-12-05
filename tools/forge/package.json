@@ -11,6 +11,9 @@
     "typecheck": "node --check src/cli.mjs && node --check src/sdf.mjs && node --check src/mesh.mjs && node --check src/glb.mjs && node --check src/render.mjs"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0",
+    "onnxruntime-node": "1.31.1"
   }
 }

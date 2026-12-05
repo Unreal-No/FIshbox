@@ -82,4 +82,30 @@ The optional fields are:
 
 - Fins and membranes that are thinner than about 2 grid cells disappear. Keep them as separate parametric meshes, like the fans in `prototypes/sea-friends-draft/frillfish.js`. Forge is for the solid body.
 - The viewer's `jelly` preset needs an opaque background to refract. The transparent desktop overlay cannot do real refraction (see `docs/MASTER_SPEC.md` §5).
-- There is no texture painting. Colour comes from vertex colours blended between parts, and from zones for the shader.
+- Sculpt specs have no texture painting. Colour comes from vertex colours blended between parts, and from zones for the shader. Textures only come from `image` (below).
+
+## Image → 3D (`image`)
+
+Turns one picture of a creature into a textured `.glb`: cut out the subject, inflate the silhouette into a rounded body, and project the picture onto it.
+
+```bash
+node tools/forge/src/cli.mjs image docs/reference/ref-glow-frill-fish.jpg -o out/fish.glb \
+     --thickness 0.6 --sheet out/fish.png --views side,3q,back3q,top --bg dark
+```
+
+Outputs: the `.glb` (with `TEXCOORD_0` and an embedded PNG texture), `<out>.mask.png` (the cut-out, white on black: **always look at it first**), and the optional review sheet with the source picture on the left.
+
+| Option         | Meaning                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `--cutout`     | `ai` (default: U²-Net salient-object model, CPU) or `colour` (background-colour model, no AI) |
+| `--mask m.png` | your own mask (non-black = subject); overrides `--cutout`                                     |
+| `--thickness`  | body depth relative to local width (0.3 flat manta … 0.9 round jelly; default 0.55)           |
+| `--back`       | depth of the back half relative to the front (default 1)                                      |
+| `--threshold`  | cut-out threshold (AI: 0.5; colour: automatic from the border)                                |
+| `--open`       | colour path only: erosion radius that removes thin filaments (default 2)                      |
+| `--res`        | marching-cubes cells along the longest side (default 220)                                     |
+| `--preset`     | material written into the GLB and used for the sheet (default `soft`)                         |
+
+The AI model (`u2net.onnx`, ~176 MB) downloads once to `~/.cache/fishbox-forge/` (set `FORGE_MODEL_DIR` to move it). Never commit it.
+
+Limits: it looks right from the picture's own angle; the back is the same picture mirrored; the top view shows a lens shape, not real anatomy; lights and glow in the picture are baked into the texture; thin filaments (tentacle tips, glow stalks) are lost or turn into lumps. Use it for a quick textured body, and sculpt a spec when you need real 3D form.
