@@ -11,6 +11,9 @@ const qTarget = new THREE.Quaternion();
 const fwd = new THREE.Vector3();
 const upv = new THREE.Vector3();
 const side = new THREE.Vector3();
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const qTilt = new THREE.Quaternion();
+const seg = new THREE.Vector3();
 
 export class Glider {
   /**
@@ -25,7 +28,11 @@ export class Glider {
   constructor(o, env) {
     Object.assign(this, { size: o.size, radius: o.radius, speed: o.speed, turn: o.turn, bank: o.bank });
     this.maxPitch = o.maxPitch ?? 0.35;
-    this.maxRoll = o.maxRoll ?? 0.3; // fish swim level; no steep climbs or dives
+    this.maxRoll = o.maxRoll ?? 0.3;
+    this.viewTilt = o.viewTilt ?? 0; // lean the back toward the viewer whatever the heading
+    this.maxDepthYaw = o.maxDepthYaw ?? 1; // |dir.z| allowed outside U-turns
+    this.uturnBoost = o.uturnBoost ?? 1.8;
+    this.floorMargin = o.floorMargin ?? 0.9; // fish swim level; no steep climbs or dives
     this.upHint = o.upHint.clone().normalize();
     const { bounds } = env;
     const low = (bounds.floor ?? -bounds.hh) + this.radius * 0.9;
@@ -70,7 +77,7 @@ export class Glider {
 
     // soft walls
     const mx = bounds.hw - this.radius * 0.8;
-    const low = (bounds.floor ?? -bounds.hh) + this.radius * 0.8;
+    const low = (bounds.floor ?? -bounds.hh) + this.radius * (this.floorMargin + 0.2);
     const high = bounds.hh - this.radius * 0.6;
     if (this.pos.x > mx) want.x -= (this.pos.x - mx) * 2;
     if (this.pos.x < -mx) want.x += (-mx - this.pos.x) * 2;
@@ -92,12 +99,19 @@ export class Glider {
     // personal space
     for (const o of env.creatures) {
       if (o.swim === this) continue;
-      const zone = o.avoidZone ? o.avoidZone() : { center: o.pos, r: o.radius };
-      tmp.copy(this.pos).sub(zone.center);
-      tmp.z *= 0.4;
-      const r = (this.radius + zone.r) * 0.95;
+      const zone = o.avoidSegment ? o.avoidSegment() : { a: o.pos, b: o.pos, r: o.radius };
+      // closest point on the segment a-b
+      seg.copy(zone.b).sub(zone.a);
+      const len2 = seg.lengthSq();
+      const k = len2 > 1e-6 ? THREE.MathUtils.clamp(tmp.copy(this.pos).sub(zone.a).dot(seg) / len2, 0, 1) : 0;
+      tmp.copy(this.pos).sub(seg.multiplyScalar(k).add(zone.a));
+      tmp.z *= 0.15;
+      const r = (this.radius + zone.r) * 1.05;
       const l = tmp.length();
-      if (l < r && l > 1e-3) want.addScaledVector(tmp.divideScalar(l), ((r - l) / r) * 2.5);
+      if (l < r && l > 1e-3) {
+        want.addScaledVector(tmp.divideScalar(l), ((r - l) / r) * 4);
+        this.goalTimer = Math.min(this.goalTimer, 1);
+      }
     }
     want.y = THREE.MathUtils.clamp(want.y, -0.6, 0.6);
     want.z = THREE.MathUtils.clamp(want.z, -0.5, 0.5);
@@ -109,8 +123,12 @@ export class Glider {
       if (!this.uturn) this.uturn = this.pos.z < -1.5 ? 1 : Math.random() < 0.5 ? 1 : -1;
       want.z += this.uturn * 1.2;
       want.normalize();
-      turnBoost = 1.8;
-    } else if (this.dir.dot(want) > 0.6) this.uturn = 0;
+      turnBoost = this.uturnBoost;
+    } else {
+      if (this.dir.dot(want) > 0.6) this.uturn = 0;
+      want.z = THREE.MathUtils.clamp(want.z, -this.maxDepthYaw, this.maxDepthYaw);
+      want.normalize();
+    }
 
     prevDir.copy(this.dir);
     this.dir.lerp(want, 1 - Math.exp(-dt * this.turn * turnBoost * (1 + this.excite))).normalize();
@@ -124,7 +142,7 @@ export class Glider {
     this.vel.copy(this.dir).multiplyScalar(THREE.MathUtils.lerp(this.vel.length(), speed, 1 - Math.exp(-dt * 1.5)));
     this.pos.addScaledVector(this.vel, dt);
     this.pos.x = THREE.MathUtils.clamp(this.pos.x, -bounds.hw + this.radius * 0.4, bounds.hw - this.radius * 0.4);
-    this.pos.y = THREE.MathUtils.clamp(this.pos.y, (bounds.floor ?? -bounds.hh) + this.radius * 0.5, bounds.hh - this.radius * 0.4);
+    this.pos.y = THREE.MathUtils.clamp(this.pos.y, (bounds.floor ?? -bounds.hh) + this.radius * this.floorMargin, bounds.hh - this.radius * 0.4);
 
     // bank into turns (screen-plane turn rate)
     const turnRate = (prevDir.x * this.dir.y - prevDir.y * this.dir.x) / Math.max(dt, 1e-4);
@@ -142,6 +160,7 @@ export class Glider {
     side.crossVectors(fwd, upv);
     basis.makeBasis(fwd, upv, side);
     qTarget.setFromRotationMatrix(basis);
+    if (this.viewTilt) qTarget.premultiply(qTilt.setFromAxisAngle(X_AXIS, this.viewTilt));
     if (snap) this.quaternion.copy(qTarget);
     else this.quaternion.slerp(qTarget, 1 - Math.exp(-dt * 6));
   }

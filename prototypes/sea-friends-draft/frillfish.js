@@ -6,8 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Glider } from './swim.js';
 
 export const FISH_PRESETS = [
-  { id: 'pink', name: 'ชมพู', base: '#f2a2b6', core: '#ffd3b4', rim: '#c9b4ff', frill: '#c3cdfb', edge: '#e9a5d2', bulb: '#fff1e6' },
-  { id: 'peach', name: 'พีช', base: '#ffb08c', core: '#ffe2bd', rim: '#ffc2dc', frill: '#ffd0bd', edge: '#f2a183', bulb: '#fff6dc' },
+  { id: 'pink', name: 'ชมพู', base: '#f6a8c6', core: '#ffd8cc', rim: '#c9b4ff', frill: '#c3cdfb', edge: '#e9a5d2', bulb: '#fff1e6' },
+  { id: 'peach', name: 'พีช', base: '#ffaea6', core: '#ffe2cf', rim: '#ffc2dc', frill: '#ffd0bd', edge: '#f2a183', bulb: '#fff6dc' },
   { id: 'lavender', name: 'ลาเวนเดอร์', base: '#c3a3f0', core: '#f1d6ff', rim: '#97c3ff', frill: '#cdd6ff', edge: '#b495ee', bulb: '#f2f0ff' },
 ];
 
@@ -16,7 +16,7 @@ const WAVE = /* glsl */ `
   // lateral S-wave: grows toward the tail, travels backward
   float bodyWave(float t){
     float tc = clamp(t, 0.0, 1.4);
-    return uAmp * pow(tc, 1.6) * sin(uSwim - t * 4.0) + 0.03 * sin(uSwim + 1.4) * (1.0 - clamp(t, 0.0, 1.0));
+    return uAmp * pow(tc, 1.4) * sin(uSwim - t * 5.0) + 0.05 * sin(uSwim + 1.4) * (1.0 - clamp(t, 0.0, 1.0));
   }
 `;
 
@@ -340,7 +340,7 @@ export class FrillFish {
     env.scene.add(this.group);
     this.radius = 0.95 * this.size;
     this.swim = new Glider(
-      { size: this.size, radius: this.radius, speed: 0.9 + Math.random() * 0.4, turn: 0.9, bank: 0.35, maxPitch: 0.3,
+      { size: this.size, radius: this.radius, speed: 0.9 + Math.random() * 0.4, turn: 0.9, bank: 0.35, maxPitch: 0.3, maxDepthYaw: 0.3, uturnBoost: 3,
         upHint: new THREE.Vector3(0, 1, 0), spawnX: env.spawnX?.() },
       env,
     );
@@ -349,7 +349,9 @@ export class FrillFish {
   get pos() { return this.swim.pos; }
   applyLook() {
     const s = this.env.state.fish;
-    const p = s.color === 'mix' ? FISH_PRESETS[this.presetIndex % FISH_PRESETS.length] : FISH_PRESETS.find((x) => x.id === s.color);
+    const MIX = ['pink', 'lavender', 'pink', 'peach'];
+    const id = s.color === 'mix' ? MIX[this.presetIndex % MIX.length] : s.color;
+    const p = FISH_PRESETS.find((x) => x.id === id);
     this.u.uBase.value.set(p.base); this.u.uCore.value.set(p.core); this.u.uRim.value.set(p.rim);
     this.u.uFrill.value.set(p.frill); this.u.uEdge.value.set(p.edge); this.u.uBulb.value.set(p.bulb);
     this.u.uGlow.value = s.glow;
@@ -360,7 +362,7 @@ export class FrillFish {
     this.swimPhase += dt * (3.2 + speed * 2.2) * (1 + this.swim.excite);
     this.u.uSwim.value = this.swimPhase;
     this.u.uTime.value = t;
-    this.u.uAmp.value = 0.15 + 0.07 * Math.min(1, speed / 1.5) + this.swim.excite * 0.05;
+    this.u.uAmp.value = 0.22 + 0.08 * Math.min(1, speed / 1.5) + this.swim.excite * 0.06;
     this.swim.update(dt, t, this.env, 1 + 0.12 * Math.sin(this.swimPhase * 2.0));
     this.group.position.copy(this.swim.pos);
     this.group.quaternion.copy(this.swim.quaternion);
