@@ -61,7 +61,7 @@ const FRAG = /* glsl */ `
     float dif = 0.66 + 0.34 * (dot(n, L) * 0.5 + 0.5) + 0.12 * max(dot(n, normalize(vec3(0.4, -0.2, 0.8))), 0.0);
     vec3 h = normalize(L + v);
     float nh = max(dot(n, h), 0.0);
-    float spec = pow(nh, 70.0) * 0.45 + pow(nh, 7.0) * 0.14;
+    float spec = min(pow(nh, 70.0) * 0.4 + pow(nh, 7.0) * 0.12, 0.45);
     float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
     vec3 base;
     if (uPart < 0.5) {
@@ -91,9 +91,9 @@ const FRAG = /* glsl */ `
       base = mix(uBelly * 0.97, top, vSheet);
     } else if (uPart < 1.5) {
       // cephalic fins: coloured outside, pale inside
-      vec3 nl = normalize(vNl) * (gl_FrontFacing ? 1.0 : -1.0);
-      float inner = -nl.z * sign(vLocal.z) - nl.x * 0.3;
-      base = mix(uTop, uBelly, smoothstep(-0.05, 0.25, inner));
+      // same pattern on both lobes from any angle: blue back edge, white front edge and curled tip
+      float white = max(smoothstep(0.35, 0.6, vEdge), smoothstep(0.55, 0.8, vSheet));
+      base = mix(uTop, uBelly, white);
     } else if (uPart < 2.5) {
       base = vec3(0.02, 0.025, 0.05);
       spec = pow(nh, 90.0) * 1.6 + spec;
@@ -102,10 +102,10 @@ const FRAG = /* glsl */ `
     } else {
       base = uBelly;
     }
-    float lit = mix(max(dif, 0.86), dif, vSheet * step(uPart, 0.5) + step(0.5, uPart));
+    float lit = mix(clamp(dif, 0.78, 0.9), dif, vSheet * step(uPart, 0.5) + step(0.5, uPart));
     spec *= mix(0.45, 1.0, max(vSheet, step(0.5, uPart)));
     vec3 col = base * lit + vec3(1.0) * spec + uLight * fres * 0.06;
-    col = min(col, vec3(1.0));
+    col = min(col, vec3(0.97));
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -120,7 +120,7 @@ function bodyGeometry() {
       const s = Math.abs(u);
       const chord = (1 - Math.pow(s, 2.3)) * 1.3 + 0.04;
       const mid = -0.62 * Math.pow(s, 1.8); // swept-back crescent wings
-      const lead = mid + 0.45 * chord - 0.05 * Math.exp(-Math.pow(s / 0.13, 2)); // mouth notch
+      const lead = mid + 0.45 * chord - 0.09 * Math.exp(-Math.pow(s / 0.12, 2)); // mouth notch
       const trail = mid - 0.55 * chord;
       for (let j = 0; j <= NV; j++) {
         const v = j / NV;
@@ -163,18 +163,19 @@ function cephalicGeometry() {
   const N = 30;
   for (const z of [1, -1]) {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.56, 0.03, 0.29 * z),
-      new THREE.Vector3(0.66, -0.04, 0.35 * z),
-      new THREE.Vector3(0.72, -0.18, 0.32 * z),
-      new THREE.Vector3(0.71, -0.3, 0.22 * z),
-      new THREE.Vector3(0.65, -0.33, 0.13 * z),
+      new THREE.Vector3(0.55, 0.03, 0.29 * z),
+      new THREE.Vector3(0.7, -0.01, 0.33 * z),
+      new THREE.Vector3(0.79, -0.14, 0.28 * z),
+      new THREE.Vector3(0.76, -0.27, 0.16 * z),
+      new THREE.Vector3(0.67, -0.28, 0.08 * z),
     ]);
-    const pos = [], index = [];
+    const pos = [], index = [], sheetA = [], edgeA = [];
     for (let i = 0; i <= N; i++) {
       const u = i / N;
       const c = curve.getPoint(u);
       const w = 0.17 * (1 - 0.35 * u) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 6))) + 0.01;
       pos.push(c.x + w * 0.5, c.y, c.z, c.x - w * 0.5, c.y + 0.02, c.z);
+      sheetA.push(u, u); edgeA.push(1, 0); // along the lobe, front/back edge
     }
     for (let i = 0; i < N; i++) {
       const a = i * 2;
@@ -183,6 +184,8 @@ function cephalicGeometry() {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aSheet', new THREE.Float32BufferAttribute(sheetA, 1));
+    g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edgeA, 1));
     g.setIndex(index);
     g.computeVertexNormals();
     parts.push(g);
@@ -208,10 +211,6 @@ function whiteGeometry() {
     ring.translate(0.47, 0.04, 0.33 * z);
     parts.push(ring);
   }
-  const mouth = new THREE.SphereGeometry(1, 24, 12);
-  mouth.scale(0.07, 0.04, 0.2);
-  mouth.translate(0.58, -0.07, 0);
-  parts.push(mouth);
   return mergeGeometries(parts);
 }
 

@@ -8,11 +8,11 @@ import { Glider } from './swim.js';
 
 export const FISH_PRESETS = [
   { id: 'pink', name: 'ชมพู', base: '#f8bfd4', belly: '#fff0ea', core: '#ffc6a6', rim: '#d5c4ff',
-    root: '#f9c9dc', frill: '#dcd8fb', edge: '#d98cc4', bulb: '#fff3ea' },
+    root: '#fcd3e3', frill: '#f3e6f7', edge: '#e08fc4', bulb: '#fff3ea' },
   { id: 'peach', name: 'พีช', base: '#ffc3b6', belly: '#fff5ea', core: '#ffd09a', rim: '#ffc9e4',
-    root: '#ffcbbd', frill: '#ffe2d8', edge: '#e79a83', bulb: '#fff7e2' },
+    root: '#ffd6c9', frill: '#fff0ea', edge: '#ec9a84', bulb: '#fff7e2' },
   { id: 'lavender', name: 'ลาเวนเดอร์', base: '#d6bdf6', belly: '#f8efff', core: '#f6c6ea', rim: '#9fc6ff',
-    root: '#e2cbf9', frill: '#d6dcff', edge: '#a58ae6', bulb: '#f4f1ff' },
+    root: '#ead6fb', frill: '#ece9ff', edge: '#ae90ec', bulb: '#f4f1ff' },
 ];
 
 const X0 = 0.9, LEN = 2.0;
@@ -50,10 +50,11 @@ const BODY_VERT = /* glsl */ `
   ${WAVE}
   attribute float aT;
   varying vec3 vN, vV, vNl, vLp;
+  varying float vT;
   void main(){
     vec3 p = position;
     p.z += bodyWave(aT);
-    vNl = normal; vLp = position;
+    vNl = normal; vLp = position; vT = aT;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
     gl_Position = projectionMatrix * mv;
@@ -63,6 +64,7 @@ const BODY_FRAG = /* glsl */ `
   ${WAVE}
   uniform vec3 uBase, uBelly, uCore, uRim;
   varying vec3 vN, vV, vNl, vLp;
+  varying float vT;
   void main(){
     vec3 n = normalize(vN), v = normalize(vV);
     vec3 L = normalize(vec3(-0.4, 0.75, 0.55)), F = normalize(vec3(0.5, -0.6, 0.35));
@@ -75,16 +77,18 @@ const BODY_FRAG = /* glsl */ `
     albedo *= 0.98 + 0.04 * vnoise(vLp * 7.0);
     // light scattering through the thin, plump body: a warm glow toward the edges
     float sss = pow(clamp(dot(v, -L) * 0.5 + 0.5, 0.0, 1.0), 2.0) * 0.22 + pow(1.0 - ndv, 1.5) * 0.22;
-    vec3 col = albedo * (wrap * 0.7 + fill + 0.3) + uCore * sss * 1.3;
+    vec3 col = albedo * (wrap * 0.55 + fill + 0.42) + uCore * sss * 1.3;
+    // light glowing through the thin belly and tail
+    col += uCore * (0.12 + 0.3 * belly + 0.35 * smoothstep(0.45, 1.0, vT)) * (0.6 + 0.4 * ndv);
     col += uCore * pow(ndv, 2.0) * 0.18;           // warm glow from inside
     col = mix(col, uRim, fres * 0.5);
     vec3 h = normalize(L + v);
     float nh = max(dot(n, h), 0.0);
-    col += vec3(1.0) * (pow(nh, 10.0) * 0.12 + pow(nh, 90.0) * 0.32);
+    col += vec3(1.0) * (pow(nh, 8.0) * 0.07 + pow(nh, 60.0) * 0.1);
     // small mouth crease at the front of the head
     float mouth = smoothstep(0.76, 0.86, vLp.x) * (1.0 - smoothstep(0.0, 0.02, abs(vLp.y - (vLp.x - 0.88) * 0.4 + 0.0))) * smoothstep(0.04, 0.12, abs(vLp.z) + 0.05);
     col = mix(col, uBase * 0.55, mouth * 0.7);
-    float a = 1.0 - pow(1.0 - ndv, 4.0) * 0.35;       // translucent edges
+    float a = 1.0 - pow(1.0 - ndv, 3.0) * 0.45;       // translucent edges
     gl_FragColor = vec4(col * a, a);
   }
 `;
@@ -133,6 +137,7 @@ const FAN = /* glsl */ `
       vec3 E = normalize(D + T * across * 0.6 + N * 0.4 * sin(seed * 31.0));
       float bend = sin(seed * 23.0) * 2.5;
       p += E * aExt + N * (0.03 * sin(uTime * 2.2 + seed * 17.0) * 4.0 + bend) * aExt * aExt * 2.0 + vec3(0.0, -0.3, 0.0) * aExt * aExt;
+      p += cross(E, N) * sin(aExt * 38.0 + seed * 12.0 + uTime * 1.5) * 0.018 * smoothstep(0.0, 0.05, aExt);   // curls
     }
     p.z += bodyWave(tA + reach * len * 0.35 + aExt * 0.5);
     return p;
@@ -176,7 +181,7 @@ const FRILL_FRAG = /* glsl */ `
     vec3 col = base * lit + vec3(1.0) * spec;
     col = mix(col, vec3(1.0), vein * 0.35 + fine * 0.15);   // pale veins
     col = mix(col, uEdge, edge * 0.55 + side * 0.25);       // soft coloured rim keeps the shape on light desktops
-    float a = 0.16 + 0.2 * vR + fres * 0.2 + vein * 0.12 + fine * 0.04 + edge * 0.4 + side * 0.15;
+    float a = 0.24 + 0.24 * vR + fres * 0.18 + vein * 0.1 + fine * 0.04 + edge * 0.42 + side * 0.15;
     a *= smoothstep(0.0, 0.12, vR);
     if (uHand > 0.5) {
       float finger = 1.0 - smoothstep(0.18, 0.42, abs(fract(vA * 4.0) - 0.5) * (0.4 + 1.6 * vR));
@@ -216,11 +221,11 @@ const BULB_FRAG = /* glsl */ `
     float d = length(q) * 2.0;
     if (d > 1.0) discard;
     // pearl: bright core, a thin iridescent ring, soft halo, tiny highlight
-    float core = 1.0 - smoothstep(0.2, 0.38, d);
-    float ring = smoothstep(0.3, 0.4, d) * (1.0 - smoothstep(0.4, 0.55, d));
+    float core = 1.0 - smoothstep(0.34, 0.5, d);
+    float ring = smoothstep(0.42, 0.5, d) * (1.0 - smoothstep(0.5, 0.62, d));
     float halo = exp(-d * d * 3.0) * 0.6 * uGlow;
     vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + vSeed));
-    vec3 col = mix(uBulb, vec3(1.0), core);
+    vec3 col = mix(mix(uBulb, uEdge, 0.3), vec3(1.0), core * (1.0 - smoothstep(0.0, 0.3, d)) + 0.2);
     col = mix(col, mix(uBulb, irid, 0.35), ring * 0.6);
     col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.12, length(q - vec2(-0.08, 0.08)) * 2.0)) * 0.6;
     float a = clamp(core + ring * 0.85 + halo, 0.0, 1.0);
@@ -302,8 +307,8 @@ class FanBuilder {
   /** A fine curved stalk (3 segments) ending in a pearl bulb. */
   stalk(P, T, D, a, r, seed, tA, dims, range) {
     const ext = range[0] + Math.random() * (range[1] - range[0]);
-    const steps = [0.001, ext / 3, (2 * ext) / 3, ext];
-    for (let s = 0; s < 3; s++) {
+    const steps = [0.001, ext / 6, (2 * ext) / 6, (3 * ext) / 6, (4 * ext) / 6, (5 * ext) / 6, ext];
+    for (let s = 0; s < 6; s++) {
       this.push(this.line, P, T, D, a, r, seed, tA, dims, steps[s]);
       this.push(this.line, P, T, D, a, r, seed, tA, dims, steps[s + 1]);
     }
@@ -343,6 +348,13 @@ function buildFins() {
     fins.addFan({ P: surf(t, Math.PI, 0.88), T: [1, 0, 0], D: norm([-1.0 - 0.1 * k, -1, 0]),
       len: 0.2 + 0.16 * Math.sin(Math.PI * (k + 1) / 9), w0: 0.15, spread: 0.3, tA: t, bulbs: k % 3 === 2 ? 1 : 0 });
   }
+  // frills wrapping the tail stalk all the way to the fan
+  for (const z of [1, -1])
+    for (let k = 0; k < 4; k++) {
+      const t = 0.68 + 0.075 * k;
+      fins.addFan({ P: surf(t, z * 1.57, 0.85), T: norm([0.2, 1, 0]), D: norm([-1, 0.15 * (k % 2 ? 1 : -1), z * 0.35]),
+        len: 0.2 + 0.03 * k, w0: 0.16, spread: 0.24, tA: t, bulbs: k === 3 ? 1 : 0 });
+    }
   // a few soft side frills behind the head (both sides)
   for (const z of [1, -1])
     for (let k = 0; k < 3; k++) {
