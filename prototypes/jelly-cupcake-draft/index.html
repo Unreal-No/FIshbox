@@ -1,0 +1,455 @@
+<meta charset="utf-8">
+<title>Jelly Cupcake</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500&display=swap">
+<style>
+/* layout: full-bleed transparent canvas over a swappable backdrop (default: mock desktop); one glass dock bottom-left */
+:root {
+  --ink: #eaf4ff;
+  --muted: #a5bbd0;
+  --glass: rgba(10, 24, 40, 0.7);
+  --line: rgba(165, 210, 255, 0.22);
+  --accent: #8be6ff;
+  --deep: #061320;
+  --display: "Mitr", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--deep); color: var(--ink); font-family: var(--body); overflow: hidden; }
+
+#backdrop { position: fixed; inset: 0; }
+#backdrop > div { position: absolute; inset: 0; }
+.bg-desk { background: radial-gradient(120% 90% at 20% 10%, #f6d9c4 0%, #e9c6d8 38%, #b9c4ea 70%, #8fa6d6 100%); }
+.bg-desk .win { position: absolute; background: rgba(255,255,255,0.86); border-radius: 10px; box-shadow: 0 18px 40px rgba(40,50,90,0.25); overflow: hidden; }
+.bg-desk .win i { display: block; height: 28px; background: rgba(230,234,245,0.95); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.bg-desk .win b { display: block; height: 9px; margin: 14px 18px 0; border-radius: 5px; background: #d9deea; }
+.bg-desk .win b:nth-child(odd) { width: 62%; }
+.bg-desk .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: rgba(250,250,255,0.72); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; gap: 10px; }
+.bg-desk .bar span { width: 28px; height: 28px; border-radius: 8px; background: #c8d1e8; }
+.bg-desk .bar span:first-child { background: #8aa4dd; }
+.bg-sea { background: radial-gradient(90% 70% at 50% 0%, #12406a 0%, #0a2340 45%, #040c18 100%); }
+.bg-sea::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(#0000, #02060c88); }
+.bg-grey { background: #e6e8ec; }
+
+canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
+canvas#stage.hot { cursor: pointer; }
+
+.dock {
+  position: fixed; max-height: calc(100vh - 90px); overflow-y: auto;
+  left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 62px);
+  width: min(300px, calc(100vw - 32px));
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px;
+  backdrop-filter: blur(14px) saturate(1.2);
+  padding: 14px 16px 16px; display: grid; gap: 12px; box-sizing: border-box;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+}
+.dock header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dock h1 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 18px; }
+.dock h1 small { font-family: var(--body); font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.dock label, .dock .lbl { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+.sp { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.status { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 14px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.btn { border: 1px solid var(--line); background: rgba(139,230,255,0.1); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.btn:hover { background: rgba(139,230,255,0.2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: rgba(139,230,255,0.18); border-color: var(--accent); }
+.ghost { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink); cursor: pointer; }
+.tiny { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+#show { position: fixed; left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); border: 1px solid var(--line); background: var(--glass); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); color: #3b4a6a; pointer-events: none; }
+</style>
+
+<div id="backdrop">
+  <div class="bg-desk" id="bg-desk">
+    <div class="win" style="left:8%;top:9%;width:38%;height:44%"><i></i><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="win" style="left:52%;top:18%;width:34%;height:46%"><i></i><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="bar"><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  <div class="bg-sea" id="bg-sea" hidden></div>
+  <div class="bg-grey" id="bg-grey" hidden></div>
+</div>
+<div id="loading">กำลังอบคัพเค้ก…</div>
+<canvas id="stage" aria-label="แมงกะพรุนตัวจิ๋วอาศัยในคัพเค้ก ลอยออกมาว่ายเล่นบนหน้าจอ"></canvas>
+
+<section class="dock" id="dock" aria-label="ตั้งค่า">
+  <header>
+    <h1>FIshbox<small>แบบร่าง 3 · แมงกะพรุนคัพเค้ก</small></h1>
+    <button class="ghost" id="hide" type="button">ซ่อน</button>
+  </header>
+  <div class="status" aria-live="polite"><i></i><span id="status">นั่งอยู่บ้าน</span></div>
+  <div class="btns">
+    <button class="btn" id="go" type="button">ไปว่ายเล่น</button>
+    <button class="btn" id="home" type="button">เรียกกลับบ้าน</button>
+  </div>
+  <label class="toggle" for="auto"><input id="auto" type="checkbox" checked> ออกไปเล่นเองเป็นพัก ๆ</label>
+  <div class="sp">
+    <label for="size"><span>ขนาด</span><span id="sizeVal">140%</span></label>
+    <input id="size" type="range" min="70" max="220" value="140">
+    <label for="energy"><span>ความซน</span><span id="energyVal">100%</span></label>
+    <input id="energy" type="range" min="40" max="180" value="100">
+  </div>
+  <div class="sp">
+    <span class="lbl">ฉากหลัง (แอปจริงโปร่งใส เห็นเดสก์ท็อป)</span>
+    <div class="chips" id="bgs">
+      <button class="chip" type="button" data-bg="desk" aria-pressed="true">เดสก์ท็อปจำลอง</button>
+      <button class="chip" type="button" data-bg="sea" aria-pressed="false">ทะเลลึก</button>
+      <button class="chip" type="button" data-bg="grey" aria-pressed="false">เทาอ่อน</button>
+    </div>
+    <p class="tiny">คลิกที่ว่างเพื่อโยนเม็ดน้ำตาล แมงกะพรุนจะไล่ไปกิน · คลิกแมงกะพรุนให้มันดีใจ · คลิกคัพเค้กเพื่อเรียกกลับบ้าน</p>
+  </div>
+</section>
+<button id="show" type="button" hidden>แสดงแผง</button>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight('#fff6ee', 1.3); key.position.set(-3, 6, 8);
+scene.add(key, new THREE.HemisphereLight('#ffffff', '#8aa0c8', 0.6));
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+camera.position.set(0, 0, 20);
+const env = { hw: 1, hh: 1, barH: 46 };
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  env.hh = Math.tan(THREE.MathUtils.degToRad(15)) * 20; env.hw = env.hh * camera.aspect;
+  placeHome();
+}
+const pxToWorldY = (px) => env.hh - (px / innerHeight) * 2 * env.hh;
+
+/* ---------- settings ---------- */
+const S = { size: 1.4, energy: 1, auto: true };
+
+/* ---------- models ---------- */
+const loader = new GLTFLoader();
+const [jellyGltf, cupGltf] = await Promise.all([loader.loadAsync('media/jelly.glb'), loader.loadAsync('media/cup.glb')]);
+document.getElementById('loading').remove();
+
+function softMaterial(src) {
+  const m = new THREE.MeshStandardMaterial({ map: src.map, roughness: 0.55, metalness: 0, envMapIntensity: 0.55 });
+  m.emissiveMap = src.map; m.emissive = new THREE.Color('#ffffff'); m.emissiveIntensity = 0.28; // keep the pastel paint bright
+  return m;
+}
+const meshOf = (g) => { let m; g.scene.traverse((o) => { if (o.isMesh) m = o; }); return m; };
+
+// cupcake (home): the GLB plus a cream mound that closes the hole the jelly leaves
+const cup = new THREE.Group();
+const cupMesh = meshOf(cupGltf); cupMesh.material = softMaterial(cupMesh.material);
+cup.add(cupMesh);
+const cream = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshStandardMaterial({ color: '#f6f1ea', roughness: 0.75, envMapIntensity: 0.5, emissive: '#f6f1ea', emissiveIntensity: 0.12 }));
+cream.scale.set(0.5, 0.2, 0.5); cream.position.set(0, 0.6, 0);
+const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 16, 48), cream.material);
+swirl.rotation.x = Math.PI / 2; swirl.position.set(0, 0.74, 0); swirl.scale.set(1, 1, 0.8);
+const dollop = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 16), cream.material);
+dollop.position.set(0, 0.84, 0); dollop.scale.set(1, 0.85, 1);
+cup.add(cream, swirl, dollop);
+// soft contact shadow
+const shadowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(20,30,60,0.38)'); gr.addColorStop(1, 'rgba(20,30,60,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+})();
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005; shadow.scale.set(1, 0.7, 1);
+cup.add(shadow);
+scene.add(cup);
+const JELLY_SEAT = 0.87; // jelly's local origin sits this high above the cupcake base (model units)
+
+// jelly: bell pulse + tentacle sway in the vertex shader
+const jelly = new THREE.Group();
+const jellyMesh = meshOf(jellyGltf);
+const jm = softMaterial(jellyMesh.material); jm.side = THREE.DoubleSide;
+const U = { uTime: { value: 0 }, uPulse: { value: 0 }, uLag: { value: new THREE.Vector2() }, uSquash: { value: 1 } };
+jm.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = 'uniform float uTime, uPulse, uSquash; uniform vec2 uLag;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+    vec3 transformed = position;
+    float h = position.y;
+    float bell = smoothstep(-0.08, 0.2, h);
+    // contraction: the bell narrows and lengthens; the rim narrows most
+    float rim = 1.0 - smoothstep(0.0, 0.55, h);
+    transformed.xz *= 1.0 - uPulse * bell * (0.06 + 0.1 * rim);
+    transformed.y += uPulse * 0.07 * bell * smoothstep(0.0, 0.6, h);
+    // tentacles: 0 at the rim, 1 at the tips
+    float t = smoothstep(0.03, -0.2, h);
+    float t2 = t * t;
+    transformed.x += t2 * (sin(uTime * 2.6 + h * 16.0 + position.z * 7.0) * 0.035 - uLag.x * 0.12);
+    transformed.z += t2 * (cos(uTime * 2.2 + h * 13.0 + position.x * 7.0) * 0.035);
+    transformed.y += t * (uPulse * 0.05 - uLag.y * 0.04);
+    transformed.xz *= 1.0 + t * uPulse * 0.12; // tips flare as the bell squeezes
+    transformed.y *= uSquash;
+    transformed.xz *= inversesqrt(uSquash);
+  `);
+};
+jellyMesh.material = jm;
+jelly.add(jellyMesh);
+jelly.rotation.order = 'ZYX';
+scene.add(jelly);
+
+/* ---------- bubbles ---------- */
+const bubbleTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(26, 24, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, 'rgba(210,245,255,0.35)'); gr.addColorStop(0.85, 'rgba(170,230,255,0.25)'); gr.addColorStop(1, 'rgba(170,230,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill(); return new THREE.CanvasTexture(c);
+})();
+const bubbles = [];
+function bubble(p) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex, transparent: true, depthWrite: false }));
+  s.position.copy(p); const r = (0.05 + Math.random() * 0.07) * S.size; s.scale.set(r, r, r);
+  scene.add(s); bubbles.push({ s, age: 0, life: 2.2 + Math.random(), ph: Math.random() * 6 });
+}
+
+/* ---------- sugar stars ---------- */
+const SUGAR = ['#ffb3c7', '#ffe08a', '#b9f3d0', '#c9b8ff', '#9fe7ff'];
+const sugars = [];
+const sugarGeo = new THREE.OctahedronGeometry(0.075, 0);
+function dropSugar(p) {
+  const col = SUGAR[Math.floor(Math.random() * SUGAR.length)];
+  const m = new THREE.Mesh(sugarGeo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.5, roughness: 0.35 }));
+  m.position.copy(p); m.scale.setScalar(S.size); scene.add(m);
+  sugars.push({ m, t: 0, ph: Math.random() * 6 });
+  if (J.state === 'home' || J.state === 'return' || J.state === 'land') launch();
+}
+
+/* ---------- jelly state ---------- */
+const J = {
+  state: 'home', t: 0, stateDur: 8,
+  pos: new THREE.Vector3(), vel: new THREE.Vector3(),
+  tilt: 0, yaw: 0, phase: 0, cPrev: 0,
+  squash: 1, squashV: 0, spin: 0, homeCall: false, target: new THREE.Vector3(), targetT: 0,
+};
+const home = new THREE.Vector3();
+let cupSquash = 1, cupSquashV = 0;
+function placeHome() {
+  home.set(env.hw - 2.0 * S.size - 0.6, pxToWorldY(innerHeight - env.barH) + 0.02, 0);
+  cup.position.copy(home); cup.scale.setScalar(S.size);
+  jelly.scale.setScalar(S.size);
+}
+const seat = () => new THREE.Vector3(home.x, home.y + JELLY_SEAT * S.size * cupSquash, 0);
+const LABEL = { home: 'นั่งอยู่บ้าน', launch: 'กระโดดออกจากบ้าน', swim: 'ว่ายเล่น', chase: 'ไล่จับเม็ดน้ำตาล', return: 'กำลังว่ายกลับบ้าน', land: 'ลงนั่งที่บ้าน' };
+const statusEl = document.getElementById('status');
+function setState(s, dur = 0) {
+  J.state = s; J.t = 0; J.stateDur = dur;
+  statusEl.textContent = LABEL[s] ?? s;
+}
+function kick(amount) { J.squashV += amount; }
+function launch() {
+  J.homeCall = false;
+  if (J.state !== 'home' && J.state !== 'land') { if (J.state === 'return') setState('swim', 20 + Math.random() * 15); return; }
+  setState('launch'); J.vel.set(-0.6, 3.2, 0).multiplyScalar(S.size); kick(-2.2);
+  cupSquashV -= 1.6; J.phase = 0.0;
+}
+function goHome() { if (J.state === 'home' || J.state === 'land') { kick(-1.6); return; } J.homeCall = true; setState('return'); }
+function happy() { J.spin = 1; kick(-2.5); for (let i = 0; i < 4; i++) bubble(J.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.2, 0.3))); }
+
+function newWander() {
+  const m = 1.2 * S.size;
+  J.target.set(THREE.MathUtils.randFloat(-env.hw + m, env.hw - m), THREE.MathUtils.randFloat(-env.hh * 0.25, env.hh - m), 0);
+  J.targetT = 0;
+}
+
+// pulse curve: quick squeeze, slow relax
+function pulseCurve(p) {
+  if (p < 0.24) { const x = p / 0.24; return x * x * (3 - 2 * x); }
+  const x = (p - 0.24) / 0.76; return 1 - x * x * (3 - 2 * x);
+}
+
+/* ---------- step ---------- */
+const tmp = new THREE.Vector3();
+let time = 0;
+function step(dt) {
+  time += dt; J.t += dt; U.uTime.value = time;
+  const E = S.energy;
+
+  // springs
+  J.squashV += (-(J.squash - 1) * 60 - J.squashV * 7) * dt; J.squash += J.squashV * dt;
+  cupSquashV += (-(cupSquash - 1) * 70 - cupSquashV * 8) * dt; cupSquash += cupSquashV * dt;
+  cup.scale.set(S.size / Math.sqrt(cupSquash), S.size * cupSquash, S.size / Math.sqrt(cupSquash));
+
+  let period = 1.5 / E, amp = 1, thrust = 1.0 * E;
+  let desiredTilt = 0, desiredYaw = 0;
+
+  if (J.state === 'home') {
+    period = 3.4; amp = 0.3; thrust = 0;
+    J.pos.copy(seat()); J.vel.set(0, 0, 0);
+    J.tilt *= Math.exp(-dt * 6); J.yaw *= Math.exp(-dt * 4);
+    if (S.auto && J.t > J.stateDur) launch();
+  } else if (J.state === 'land') {
+    period = 3.4; amp = 0.3; thrust = 0;
+    const k = Math.min(1, J.t / 0.9), e = k * k * (3 - 2 * k);
+    J.pos.lerpVectors(J.landFrom, seat(), e); J.vel.set(0, 0, 0);
+    J.tilt *= Math.exp(-dt * 6); J.yaw *= Math.exp(-dt * 5);
+    if (k >= 1) { J.homeCall = false; kick(-2.0); cupSquashV -= 1.2; setState('home', 8 + Math.random() * 10); }
+  } else {
+    // pick where to go
+    let goal;
+    const sugar = sugars.filter((s) => !s.eaten).sort((a, b) => a.m.position.distanceTo(J.pos) - b.m.position.distanceTo(J.pos))[0];
+    if (J.state === 'launch') { if (J.t > 0.7) { setState('swim', 22 + Math.random() * 16); newWander(); } }
+    if (sugar && J.state !== 'launch' && !J.homeCall) { if (J.state !== 'chase') setState('chase'); goal = sugar.m.position; }
+    else if (J.state === 'chase') { setState('swim', 14 + Math.random() * 10); newWander(); }
+    if (J.state === 'swim') {
+      J.targetT += dt;
+      if (J.pos.distanceTo(J.target) < 0.8 * S.size || J.targetT > 7) newWander();
+      goal = J.target;
+      if (S.auto && J.t > J.stateDur) setState('return');
+    }
+    if (J.state === 'return') {
+      goal = tmp.copy(seat()).add(new THREE.Vector3(0, 0.5 * S.size, 0));
+      if (J.pos.distanceTo(goal) < 0.35 * S.size) { J.landFrom = J.pos.clone(); setState('land'); }
+    }
+    if (J.state === 'chase') { period *= 0.8; thrust *= 1.25; }
+
+    if (goal) {
+      const d = tmp.copy(goal).sub(J.pos); const dist = d.length(); d.normalize();
+      if (d.y > -0.35) desiredTilt = THREE.MathUtils.clamp(Math.atan2(-d.x, Math.max(0.25, d.y)), -1.0, 1.0);
+      else { // goal below: relax and sink toward it, bell leaning a little
+        desiredTilt = THREE.MathUtils.clamp(-d.x * 0.6, -0.6, 0.6); thrust *= 0.1;
+        J.vel.addScaledVector(d, (J.state === 'chase' ? 2.4 : 1.2) * S.size * dt);
+      }
+      if (dist < 1.0 * S.size) thrust *= 0.6 + 0.4 * dist / S.size;
+    }
+    J.tilt += (desiredTilt - J.tilt) * (1 - Math.exp(-dt * 1.6));
+    desiredYaw = THREE.MathUtils.clamp(J.vel.x * 0.35 / S.size, -0.55, 0.55);
+    J.yaw += (desiredYaw - J.yaw) * (1 - Math.exp(-dt * 2));
+
+    // physics: thrust along the bell axis while the bell squeezes; drag; slow sink
+    J.vel.multiplyScalar(Math.exp(-dt * 1.25));
+    J.vel.y -= 0.18 * S.size * dt;
+    J.pos.addScaledVector(J.vel, dt);
+    // keep on screen (soft walls), above the taskbar
+    const m = 0.7 * S.size, floor = home.y + 0.4 * S.size;
+    if (J.pos.x < -env.hw + m) J.vel.x += (-env.hw + m - J.pos.x) * 8 * dt;
+    if (J.pos.x > env.hw - m) J.vel.x -= (J.pos.x - env.hw + m) * 8 * dt;
+    if (J.pos.y > env.hh - m) J.vel.y -= (J.pos.y - env.hh + m) * 8 * dt;
+    if (J.pos.y < floor) J.vel.y += (floor - J.pos.y) * 8 * dt;
+  }
+
+  // pulse
+  J.phase = (J.phase + dt / period) % 1;
+  const c = pulseCurve(J.phase) * amp;
+  const dc = Math.max(0, c - J.cPrev); J.cPrev = c;
+  if (thrust > 0) {
+    const axis = tmp.set(-Math.sin(J.tilt), Math.cos(J.tilt), 0);
+    J.vel.addScaledVector(axis, dc * 1.9 * thrust * S.size);
+    if (dc > 0 && J.phase > 0.2 && J.phase < 0.2 + dt / period + 1e-6 && Math.random() < 0.85)
+      bubble(J.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3 * S.size, -0.1 * S.size, 0.2)));
+  }
+  U.uPulse.value = c;
+
+  // tentacle lag: velocity in the jelly's local frame
+  const cs = Math.cos(-J.tilt), sn = Math.sin(-J.tilt);
+  const lx = THREE.MathUtils.clamp((J.vel.x * cs - J.vel.y * sn) / S.size, -1.2, 1.2), ly = THREE.MathUtils.clamp((J.vel.x * sn + J.vel.y * cs) / S.size, -1.2, 1.2);
+  U.uLag.value.x += (lx - U.uLag.value.x) * (1 - Math.exp(-dt * 3));
+  U.uLag.value.y += (ly - U.uLag.value.y) * (1 - Math.exp(-dt * 3));
+  U.uSquash.value = J.squash;
+
+  // happy spin
+  let spinYaw = 0;
+  if (J.spin > 0) { J.spin = Math.max(0, J.spin - dt / 0.9); const k = 1 - J.spin; spinYaw = Math.PI * 2 * k * k * (3 - 2 * k); }
+  jelly.position.copy(J.pos);
+  jelly.rotation.set(0, J.yaw + spinYaw, J.tilt);
+  jelly.scale.setScalar(S.size);
+
+  // sugar: drift down, get eaten
+  for (const s of sugars) {
+    s.t += dt;
+    s.m.rotation.set(s.t * 1.3, s.t * 0.9, 0);
+    if (s.eaten) { s.m.scale.multiplyScalar(Math.exp(-dt * 12)); continue; }
+    s.m.position.y = Math.max(home.y + 0.5 * S.size, s.m.position.y - 0.12 * S.size * dt);
+    s.m.position.x += Math.sin(s.t * 1.7 + s.ph) * 0.12 * S.size * dt;
+    if (s.m.position.distanceTo(J.pos) < 0.5 * S.size && J.state === 'chase') { s.eaten = true; s.gone = time + 0.4; happy(); }
+  }
+  for (let i = sugars.length - 1; i >= 0; i--) if (sugars[i].eaten && time > sugars[i].gone) { scene.remove(sugars[i].m); sugars.splice(i, 1); }
+
+  // bubbles
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i]; b.age += dt;
+    b.s.position.y += 0.45 * S.size * dt; b.s.position.x += Math.sin(b.age * 3 + b.ph) * 0.1 * S.size * dt;
+    b.s.material.opacity = Math.min(1, b.age * 4) * (1 - b.age / b.life);
+    if (b.age > b.life) { scene.remove(b.s); b.s.material.dispose(); bubbles.splice(i, 1); }
+  }
+}
+
+/* ---------- input ---------- */
+const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+function hit(e) {
+  ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+  ray.setFromCamera(ndc, camera);
+  if (ray.intersectObject(jelly, true).length) return 'jelly';
+  if (ray.intersectObject(cup, true).length) return 'cup';
+  return null;
+}
+function toWorld(e) { return new THREE.Vector3((e.clientX / innerWidth * 2 - 1) * env.hw, (1 - e.clientY / innerHeight * 2) * env.hh, 0); }
+let hoverCheck = 0;
+canvas.addEventListener('pointermove', (e) => {
+  if (performance.now() - hoverCheck < 80) return; hoverCheck = performance.now();
+  canvas.classList.toggle('hot', !!hit(e));
+});
+canvas.addEventListener('pointerdown', (e) => {
+  const h = hit(e);
+  if (h === 'jelly') { if (J.state === 'home') launch(); else happy(); }
+  else if (h === 'cup') { cupSquashV -= 2; goHome(); }
+  else dropSugar(toWorld(e));
+});
+
+/* ---------- dock ---------- */
+const $ = (id) => document.getElementById(id);
+$('go').onclick = () => launch();
+$('home').onclick = () => goHome();
+$('auto').onchange = (e) => { S.auto = e.target.checked; };
+$('size').oninput = (e) => { S.size = e.target.value / 100; $('sizeVal').textContent = e.target.value + '%'; placeHome(); };
+$('energy').oninput = (e) => { S.energy = e.target.value / 100; $('energyVal').textContent = e.target.value + '%'; };
+$('bgs').onclick = (e) => {
+  const b = e.target.closest('[data-bg]'); if (!b) return;
+  for (const c of $('bgs').children) c.setAttribute('aria-pressed', String(c === b));
+  for (const k of ['desk', 'sea', 'grey']) $('bg-' + k).hidden = k !== b.dataset.bg;
+};
+$('hide').onclick = () => { $('dock').hidden = true; $('show').hidden = false; };
+$('show').onclick = () => { $('dock').hidden = false; $('show').hidden = true; };
+
+/* ---------- loop ---------- */
+addEventListener('resize', resize);
+resize();
+setState('home', 3.5);
+J.pos.copy(seat());
+let last = performance.now();
+const manual = new URLSearchParams(location.search).has('manual');
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!manual) step(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// for automated review: advance the simulation deterministically
+window.jellyDraft = { step: (sec, fps = 60) => { for (let i = 0; i < sec * fps; i++) step(1 / fps); renderer.render(scene, camera); }, J, launch, goHome, happy, dropSugar: (x, y) => dropSugar(new THREE.Vector3(x, y, 0)), env };
+</script>
