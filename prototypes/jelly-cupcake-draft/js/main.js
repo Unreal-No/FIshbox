@@ -71,7 +71,7 @@ jelly.add(jellyMesh);
 scene.add(jelly);
 
 const fx = makeFx(scene);
-const face = makeFace(jelly, jellyMesh);
+const face = makeFace(jelly, jellyMesh, { deformPoint: (p, out) => jm.deformPoint(p, out) });
 const brain = createBrain();
 const J = brain.J;
 const pointer = { active: false, pos: new THREE.Vector3() };
@@ -111,7 +111,7 @@ function step(dt) {
     else if (e.type === 'cupBump') cup.bump(e.amount);
   }
   cup.update(dt, { jellyHome: J.state === 'home', time });
-  const extra = face.update(dt, { time, J, pointer, events, size: S.size });
+  const extra = face.update(dt, { time, J, pointer, events, size: S.size, sugars: fx.sugars });
   jm.update({ time, pulse: J.pulse, phase: J.phase, lag: J.lag, squash: J.squash * extra.squash, yaw: J.yaw + extra.yaw, glide: J.glide ?? 0 });
   jelly.position.copy(J.pos);
   jelly.rotation.set(0, J.yaw + extra.yaw, J.tilt + extra.tilt);
