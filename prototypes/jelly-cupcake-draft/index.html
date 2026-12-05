@@ -150,7 +150,7 @@ const S = { size: 1.4, energy: 1, auto: true };
 
 /* ---------- models ---------- */
 const loader = new GLTFLoader();
-const [jellyGltf, cupGltf] = await Promise.all([loader.loadAsync('media/jelly.glb'), loader.loadAsync('media/cup.glb')]);
+const [jellyGltf, cupGltf] = await Promise.all([loader.loadAsync('media/jelly.gltf.json'), loader.loadAsync('media/cup.gltf.json')]);
 document.getElementById('loading').remove();
 
 function softMaterial(src) {
