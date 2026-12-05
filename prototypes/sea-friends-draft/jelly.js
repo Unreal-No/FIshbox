@@ -285,7 +285,7 @@ export class Jelly {
   }
   /** Bell plus hanging tentacles, for others to keep clear of. */
   avoidSegment() {
-    return { a: this.pos.clone().addScaledVector(this.up, 0.4 * this.size), b: this.pos.clone().addScaledVector(this.up, -3.4 * this.size), r: 1.1 * this.size };
+    return { a: this.pos.clone().addScaledVector(this.up, 0.4 * this.size), b: this.pos.clone().addScaledVector(this.up, -3.4 * this.size), r: 1.45 * this.size };
   }
   setRenderSlot(slot) { this.meshes.forEach((m, k) => (m.renderOrder = slot * 10 + k)); }
   hitCircle() { return { center: this.pos.clone().addScaledVector(this.up, BELL_H * 0.4 * this.size), r: this.size * 1.3 }; }
