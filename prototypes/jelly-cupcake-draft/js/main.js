@@ -101,14 +101,18 @@ function step(dt) {
   const events = brain.step(dt, world());
   for (const e of events) {
     if (e.type === 'state') statusEl.textContent = LABEL[e.state] ?? e.state;
-    else if (e.type === 'pulse' && Math.random() < 0.85) fx.bubble(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3 * S.size, -0.1 * S.size, 0.2)), S.size);
+    else if (e.type === 'pulse') {
+      const n = Math.random() < 0.85 ? Math.max(1, Math.round((e.strength ?? 1) * 1.5)) : 0;
+      for (let i = 0; i < n; i++) fx.bubble(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3 * S.size, -0.1 * S.size, 0.2)), S.size);
+    }
+    else if (e.type === 'crouch') cup.bump(0.4);
     else if (e.type === 'happy') fx.burst(J.pos, S.size);
     else if (e.type === 'eat') fx.eat(e.sugar);
     else if (e.type === 'cupBump') cup.bump(e.amount);
   }
   cup.update(dt, { jellyHome: J.state === 'home', time });
   const extra = face.update(dt, { time, J, pointer, events, size: S.size });
-  jm.update({ time, pulse: J.pulse, phase: J.phase, lag: J.lag, squash: J.squash * extra.squash });
+  jm.update({ time, pulse: J.pulse, phase: J.phase, lag: J.lag, squash: J.squash * extra.squash, yaw: J.yaw + extra.yaw, glide: J.glide ?? 0 });
   jelly.position.copy(J.pos);
   jelly.rotation.set(0, J.yaw + extra.yaw, J.tilt + extra.tilt);
   jelly.scale.setScalar(S.size);
