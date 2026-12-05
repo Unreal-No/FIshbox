@@ -115,6 +115,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
+<script>
+  addEventListener('error', (e) => { const l = document.getElementById('loading'); if (l) l.textContent = 'โหลดไม่สำเร็จ: ' + (e.message || e.target?.src || 'ไม่ทราบสาเหตุ'); }, true);
+  setTimeout(() => { const l = document.getElementById('loading'); if (l && l.textContent.startsWith('กำลัง')) l.textContent = 'ยังโหลดไม่เสร็จ… (ไลบรารี 3D หรือโมเดลอาจถูกบล็อก)'; }, 15000);
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -150,7 +154,30 @@ const S = { size: 1.4, energy: 1, auto: true };
 
 /* ---------- models ---------- */
 const loader = new GLTFLoader();
-const [jellyGltf, cupGltf] = await Promise.all([loader.loadAsync('media/jelly.gltf.json'), loader.loadAsync('media/cup.gltf.json')]);
+// models ship as glTF JSON with the geometry as base64 (artifacts serve neither .glb nor data: fetches):
+// rebuild a GLB in memory and hand it to the loader; the texture loads from media/
+async function loadPart(name) {
+  const res = await fetch(`media/${name}.gltf.json`);
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  const j = await res.json();
+  const raw = atob(j.extras.binBase64); delete j.extras.binBase64;
+  const bin = new Uint8Array((raw.length + 3) & ~3);
+  for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+  let json = new TextEncoder().encode(JSON.stringify(j));
+  const jl = (json.length + 3) & ~3, pad = new Uint8Array(jl).fill(0x20); pad.set(json); json = pad;
+  const glb = new ArrayBuffer(12 + 8 + jl + 8 + bin.length), dv = new DataView(glb), u8 = new Uint8Array(glb);
+  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.byteLength, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4e4f534a, true); u8.set(json, 20);
+  dv.setUint32(20 + jl, bin.length, true); dv.setUint32(24 + jl, 0x004e4942, true); u8.set(bin, 28 + jl);
+  return loader.parseAsync(glb, new URL('media/', location.href).href);
+}
+let jellyGltf, cupGltf;
+try {
+  [jellyGltf, cupGltf] = await Promise.all([loadPart('jelly'), loadPart('cup')]);
+} catch (e) {
+  document.getElementById('loading').textContent = 'โหลดโมเดลไม่สำเร็จ: ' + (e?.message ?? e);
+  throw e;
+}
 document.getElementById('loading').remove();
 
 function softMaterial(src) {
