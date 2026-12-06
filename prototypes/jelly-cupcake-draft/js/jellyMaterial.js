@@ -16,7 +16,13 @@
 // Mesh repair: the supplied tentacles have ragged open edges (sawtooth slivers, ~1200 boundary
 //   vertices). On the first draw the geometry is analysed once (welded topology, boundary rings) and
 //   a per-vertex smoothing offset is written into a small float texture read by gl_VertexID; the
-//   shader applies it before deforming. The geometry itself is not modified.
+//   shader applies it before deforming. The geometry itself is not modified. Inner/back-facing
+//   surfaces and the repaired edges get a soft light-aqua tint so open sides never read as dark holes.
+//
+// Colour: the room light pushes this pale paint far past 1.0, and the tone mapper bleaches it (the
+//   back of the bell, painted almost white, went flat white). The shader fills the back with the
+//   bell's own aqua gradient, compresses luminance above a knee (firmer on the back) and restores
+//   some saturation there. The painted face (eyes, mouth, cheeks) is excluded from all of this.
 import * as THREE from 'three';
 
 const TW = 128;            // width of the per-vertex data texture
@@ -38,32 +44,42 @@ function makeVertexData(g) {
     if (a > b) [a, b] = [b, a];
     const k = a * nw + b; E.set(k, (E.get(k) || 0) + 1);
   }
-  const nb = Array.from({ length: nw }, () => []);
-  const ring = new Uint8Array(nw).fill(255);
+  const nb = Array.from({ length: nw }, () => []), bnb = Array.from({ length: nw }, () => []);
+  const RINGS = 5, ring = new Uint8Array(nw).fill(255);
   for (const [k, c] of E) {
     const a = Math.floor(k / nw), b = k % nw;
     nb[a].push(b); nb[b].push(a);
-    if (c === 1) ring[a] = ring[b] = 0; // open edge
+    if (c === 1) { ring[a] = ring[b] = 0; bnb[a].push(b); bnb[b].push(a); } // open edge
   }
-  for (let r = 1; r < 4; r++) for (let v = 0; v < nw; v++) if (ring[v] === r - 1) for (const u of nb[v]) if (ring[u] > r) ring[u] = r;
+  for (let r = 1; r <= RINGS; r++) for (let v = 0; v < nw; v++) if (ring[v] === r - 1) for (const u of nb[v]) if (ring[u] > r) ring[u] = r;
   const P = new Float32Array(nw * 3);
   for (let i = 0; i < n; i++) { P[W[i] * 3] = pos.getX(i); P[W[i] * 3 + 1] = pos.getY(i); P[W[i] * 3 + 2] = pos.getZ(i); }
-  // Laplacian relaxation, strongest on the open edge, fading over 3 rings: pulls the sawtooth slivers in
-  const WT = [0.6, 0.35, 0.15, 0.05], Q = P.slice(), T = new Float32Array(nw * 3);
-  for (let it = 0; it < 25; it++) {
+  // Relaxation, strongest on the open edge and fading over RINGS rings. Edge vertices move toward a mix
+  // of their neighbours along the edge (straightens notches and sawtooth) and all their neighbours
+  // (pulls slivers in); the thin outer tentacles (far from the axis) get a stronger pull.
+  const WT = [0.6, 0.4, 0.25, 0.14, 0.07, 0.03], Q = P.slice(), T = new Float32Array(nw * 3);
+  const wv = new Float32Array(nw);
+  for (let v = 0; v < nw; v++) if (ring[v] <= RINGS) {
+    const r = Math.hypot(P[v * 3], P[v * 3 + 2]), out = Math.min(1, Math.max(0, (r - 0.3) / 0.12));
+    wv[v] = Math.min(0.85, WT[ring[v]] * (1 + 0.5 * out));
+  }
+  const avg = (list, k) => { let s = 0; for (const u of list) s += Q[u * 3 + k]; return s / list.length; };
+  for (let it = 0; it < 50; it++) {
     for (let v = 0; v < nw; v++) {
-      if (ring[v] > 3) continue;
-      let x = 0, y = 0, z = 0; for (const u of nb[v]) { x += Q[u * 3]; y += Q[u * 3 + 1]; z += Q[u * 3 + 2]; }
-      const c = nb[v].length, w = WT[ring[v]];
-      for (let k = 0; k < 3; k++) T[v * 3 + k] = Q[v * 3 + k] + w * ([x, y, z][k] / c - Q[v * 3 + k]);
+      if (ring[v] > RINGS) continue;
+      const edge = ring[v] === 0 && bnb[v].length === 2;
+      for (let k = 0; k < 3; k++) {
+        const target = edge ? 0.6 * avg(bnb[v], k) + 0.4 * avg(nb[v], k) : avg(nb[v], k);
+        T[v * 3 + k] = Q[v * 3 + k] + wv[v] * (target - Q[v * 3 + k]);
+      }
     }
-    for (let v = 0; v < nw; v++) if (ring[v] <= 3) for (let k = 0; k < 3; k++) Q[v * 3 + k] = T[v * 3 + k];
+    for (let v = 0; v < nw; v++) if (ring[v] <= RINGS) for (let k = 0; k < 3; k++) Q[v * 3 + k] = T[v * 3 + k];
   }
   const H = Math.ceil(n / TW), d = new Float32Array(TW * H * 4);
   for (let i = 0; i < n; i++) {
     const v = W[i];
     for (let k = 0; k < 3; k++) d[i * 4 + k] = Q[v * 3 + k] - P[v * 3 + k];
-    d[i * 4 + 3] = ring[v] > 3 ? 0 : 1 - ring[v] / 4; // closeness to a (repaired) open edge
+    d[i * 4 + 3] = ring[v] > RINGS ? 0 : 1 - ring[v] / (RINGS + 1); // closeness to a (repaired) open edge
   }
   const tex = new THREE.DataTexture(d, TW, H, THREE.RGBAFormat, THREE.FloatType);
   tex.needsUpdate = true;
@@ -77,6 +93,7 @@ uniform vec4 uHA[${HN}]; // bell spring, tentacle spring, lag.y, -
 uniform vec4 uHB[${HN}]; // lag along local x, lag along local z
 uniform highp sampler2D uVtx;
 varying vec4 vJelly;     // x: tentacle (0 root .. 1 tip), y: face mask, z: crown mask, w: inner hollow
+varying vec3 vJelly2;    // x: closeness to a repaired open edge, y: rest height on the bell (0 rim .. 1 crown), z: back side (0 front .. 1 back)
 vec4 jHA(float d) { float k = clamp(d / ${HDT.toFixed(4)}, 0.0, ${(HN - 1).toFixed(1)} - 0.001); int i = int(k); return mix(uHA[i], uHA[i + 1], fract(k)); }
 vec4 jHB(float d) { float k = clamp(d / ${HDT.toFixed(4)}, 0.0, ${(HN - 1).toFixed(1)} - 0.001); int i = int(k); return mix(uHB[i], uHB[i + 1], fract(k)); }
 vec3 jellyDeform(vec3 p) {
@@ -139,6 +156,7 @@ const VERT_NORMAL = /* glsl */`
     float r = length(jBase.xz);
     float front = r > 1e-4 ? jBase.z / r : 0.0;
     float face = smoothstep(0.45, 0.75, front) * smoothstep(0.08, 0.14, jBase.y) * (1.0 - smoothstep(0.38, 0.46, jBase.y));
+    vJelly2 = vec3(jFix.w, clamp(jBase.y / 0.63, 0.0, 1.0), smoothstep(0.15, -0.6, front));
     vJelly = vec4(
       smoothstep(0.025, -0.19, jBase.y),
       face,
@@ -151,19 +169,34 @@ const VERT_NORMAL = /* glsl */`
 `;
 
 const FRAG_HEAD = /* glsl */`
-uniform vec3 uRimColor, uTipColor, uInnerColor, uSheenColor;
-uniform float uRim, uSheen;
+uniform vec3 uRimColor, uTipColor, uInnerColor, uSheenColor, uFillLow, uFillHigh;
+uniform float uRim, uSheen, uFill, uKnee, uKneeSpan, uBackSat;
 varying vec4 vJelly; // x: tentacle (0 root .. 1 tip), y: face mask, z: crown mask, w: inner hollow
+varying vec3 vJelly2; // x: closeness to a repaired open edge, y: rest height on the bell (0 rim .. 1 crown), z: back side
 `;
 
 const FRAG_COLOR = /* glsl */`
   #include <map_fragment>
+  vec3 jTex = diffuseColor.rgb;
+  // the paint leaves the back of the bell almost white: fill near-white, unsaturated texels (never the
+  // face) with the bell's own soft aqua gradient so the jelly reads as one piece from every side
+  {
+    float mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+    float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+    float white = smoothstep(mix(0.38, 0.25, vJelly2.z), mix(0.62, 0.5, vJelly2.z), mn) * (1.0 - smoothstep(0.16, mix(0.36, 0.5, vJelly2.z), mx - mn));
+    float w = uFill * (1.0 - vJelly.y) * (1.0 - smoothstep(0.1, 0.5, vJelly.x)) * max(0.4 * white, vJelly2.z * mix(0.7, 1.0, white));
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(uFillLow, uFillHigh, smoothstep(0.1, 0.95, vJelly2.y)), w);
+  }
   // tentacle tips: lighter, thinner-looking
   float jTip = smoothstep(0.3, 1.0, vJelly.x);
   diffuseColor.rgb = mix(diffuseColor.rgb, uTipColor, 0.3 * jTip);
-  // inside of the bell, seen through the opening: a cooler, slightly deeper tint
-  float jIn = gl_FrontFacing ? 0.0 : vJelly.w;
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uInnerColor, 0.7 * jIn);
+  // seen from inside (the hollow under the bell, the open sides of the tentacles): a soft, even aqua
+  // instead of an unlit dark surface
+  float jIn = gl_FrontFacing ? 0.0 : max(vJelly.w, smoothstep(0.0, 0.25, vJelly.x));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * uInnerColor, uInnerColor, 0.5), 0.7 * jIn);
+  // the (repaired) torn edges of the tentacles read as thin, light membrane edges
+  float jEdge = smoothstep(0.35, 0.9, vJelly2.x) * smoothstep(0.0, 0.2, vJelly.x);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uTipColor, 0.45 * jEdge);
 `;
 
 const FRAG_LIGHT = /* glsl */`
@@ -173,21 +206,36 @@ const FRAG_LIGHT = /* glsl */`
     float keep = 1.0 - 0.85 * vJelly.y; // the painted face stays as painted
     // body depth: a slightly deeper aqua band just inside the silhouette ...
     float band = smoothstep(0.15, 0.75, 1.0 - ndv) * keep;
-    outgoingLight *= mix(vec3(1.0), vec3(0.82, 0.94, 1.0), band * (1.0 - 0.5 * jTip));
+    outgoingLight *= mix(vec3(1.0), vec3(0.84, 0.95, 1.0), band * (1.0 - 0.5 * jTip));
     // ... and soft light glowing through the very edge (a subsurface cue)
     float fr = pow(1.0 - ndv, 3.0);
-    outgoingLight += uRimColor * fr * uRim * keep * (0.8 + 0.5 * vJelly.x);
-    // a little extra light in the thin tips and the inner skirt
-    outgoingLight += uRimColor * (0.07 * jTip + 0.05 * jIn);
-    // a broad, soft sheen on the crown (the jelly-candy gloss), from the key light
+    outgoingLight += uRimColor * fr * uRim * keep * (0.7 + 0.6 * vJelly.x);
+    // a little extra light in the thin tips, the inner surfaces and the membrane edges
+    outgoingLight += uRimColor * (0.06 * jTip + 0.1 * jIn + 0.06 * jEdge);
+    // a soft sheen on the crown (the jelly-candy gloss), only where the key light reaches
     #if NUM_DIR_LIGHTS > 0
       vec3 jL = directionalLights[0].direction;
     #else
       vec3 jL = normalize(vec3(-0.35, 0.75, 0.55));
     #endif
     float nh = max(dot(normal, normalize(jL + jV)), 0.0);
-    float sheen = 0.8 * pow(nh, 70.0) + 0.2 * pow(nh, 10.0);
+    float sheen = (0.8 * pow(nh, 70.0) + 0.08 * pow(nh, 10.0)) * smoothstep(0.0, 0.3, dot(normal, jL));
     outgoingLight += uSheenColor * sheen * uSheen * vJelly.z * (gl_FrontFacing ? 1.0 : 0.0);
+  }
+  {
+    // soft highlight compression: this pale paint under the room light runs far past 1.0 and the tone
+    // mapper bleaches it to flat white (worst on the back of the bell). Compress luminance (keeping the
+    // hue) above a knee; the face's own colours (pink, white highlights) are left exactly as they are.
+    float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+    float knee = mix(uKnee, 0.6, vJelly2.z), span = mix(uKneeSpan, 0.35, vJelly2.z); // firmer on the back
+    if (L > knee) {
+      float Lc = knee + (L - knee) / (1.0 + (L - knee) / span);
+      float protect = vJelly.y * (1.0 - smoothstep(0.04, 0.18, jTex.b - jTex.r));
+      outgoingLight = mix(outgoingLight * (Lc / L), outgoingLight, protect);
+    }
+    // the tone mapper also drains colour from bright pastels: give the back of the bell some back
+    float Ls = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+    outgoingLight = max(vec3(0.0), Ls + (outgoingLight - Ls) * (1.0 + uBackSat * vJelly2.z * (1.0 - vJelly.y)));
   }
   #include <opaque_fragment>
 `;
@@ -206,7 +254,9 @@ export function makeJellyMaterial(src) {
     uTipColor: { value: new THREE.Color('#e2f8ff') },  // tentacle tips
     uInnerColor: { value: new THREE.Color('#b9e6f6') }, // inside of the bell
     uSheenColor: { value: new THREE.Color('#fffaf4') },
-    uRim: { value: 0.5 }, uSheen: { value: 0.9 },
+    uFillLow: { value: new THREE.Color('#5bbde3') },  // back-of-bell fill: lower bell ...
+    uFillHigh: { value: new THREE.Color('#98d6f2') }, // ... to crown
+    uRim: { value: 0.35 }, uSheen: { value: 0.9 }, uFill: { value: 1.0 }, uKnee: { value: 0.85 }, uKneeSpan: { value: 0.5 }, uBackSat: { value: 0.45 },
   };
   U.uVtx.value.needsUpdate = true;
   m.userData.jellyUniforms = U; // look knobs (colours/strengths), for tuning from the console
@@ -225,22 +275,32 @@ export function makeJellyMaterial(src) {
     sh.fragmentShader = FRAG_HEAD + sh.fragmentShader
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance = mix(totalEmissiveRadiance, uTipColor * ${m.emissiveIntensity.toFixed(3)}, 0.3 * jTip);`)
+        // the glow follows the adjusted paint (fill, tips, inner tint); identical to the texture on the face
+        totalEmissiveRadiance = emissive * diffuseColor.rgb;`)
       .replace('#include <opaque_fragment>', FRAG_LIGHT);
   };
 
   /* ---------- driver: springs + history ---------- */
-  const st = { t: null, s: 0, sv: 0, f: 0, fv: 0, rec: [] };
+  const st = { t: null, s: 0, sv: 0, f: 0, fv: 0 };
   const BELL_W = 2 * Math.PI * 2.1, BELL_Z = 0.42; // bell spring: soft, ~15 % overshoot
   const TENT_W = 2 * Math.PI * 3.0, TENT_Z = 0.16; // tentacle spring: rings 2-3 times = flutter
+  // history ring buffer (no per-frame allocation): records of [time, bell, tentacle, lag.y, lag x, lag z]
+  const RW = 6, CAP = 256, rec = new Float64Array(CAP * RW), smp = new Float64Array(RW);
+  let head = 0, count = 0; // head = index of the oldest record
+  const at = (i) => ((head + i) % CAP) * RW; // offset of the i-th oldest record
   function sampleAt(time) {
-    const R = st.rec;
-    if (time >= R[R.length - 1][0]) return R[R.length - 1];
-    for (let i = R.length - 1; i > 0; i--) {
-      const a = R[i - 1], b = R[i];
-      if (time >= a[0]) { const k = (time - a[0]) / Math.max(1e-6, b[0] - a[0]); return a.map((v, j) => v + (b[j] - v) * k); }
+    let lo = at(count - 1);
+    if (time >= rec[lo]) { for (let j = 0; j < RW; j++) smp[j] = rec[lo + j]; return smp; }
+    for (let i = count - 1; i > 0; i--) {
+      const a = at(i - 1), b = at(i);
+      if (time >= rec[a]) {
+        const k = (time - rec[a]) / Math.max(1e-6, rec[b] - rec[a]);
+        for (let j = 0; j < RW; j++) smp[j] = rec[a + j] + (rec[b + j] - rec[a + j]) * k;
+        return smp;
+      }
     }
-    return R[0];
+    lo = at(0); for (let j = 0; j < RW; j++) smp[j] = rec[lo + j];
+    return smp;
   }
   return {
     material: m,
@@ -251,7 +311,7 @@ export function makeJellyMaterial(src) {
      */
     update(d) {
       const time = d.time;
-      if (st.t === null || time < st.t || time - st.t > 1) { st.t = time; st.s = st.f = d.pulse; st.sv = st.fv = 0; st.rec = []; }
+      if (st.t === null || time < st.t || time - st.t > 1) { st.t = time; st.s = st.f = d.pulse; st.sv = st.fv = 0; count = 0; }
       let dt = Math.min(0.1, time - st.t); st.t = time;
       const nSub = Math.max(1, Math.ceil(dt / (1 / 240))); dt /= nSub;
       for (let i = 0; i < nSub; i++) {
@@ -259,8 +319,10 @@ export function makeJellyMaterial(src) {
         st.fv += (TENT_W * TENT_W * (d.pulse - st.f) - 2 * TENT_Z * TENT_W * st.fv) * dt; st.f += st.fv * dt;
       }
       const yaw = d.yaw ?? 0, lx = d.lag?.x ?? 0, ly = d.lag?.y ?? 0;
-      st.rec.push([time, st.s, st.f, ly, lx * Math.cos(yaw), lx * Math.sin(yaw)]);
-      while (st.rec.length > 2 && st.rec[1][0] < time - HN * HDT - 0.1) st.rec.shift();
+      if (count === CAP) { head = (head + 1) % CAP; count--; }
+      const o = at(count++);
+      rec[o] = time; rec[o + 1] = st.s; rec[o + 2] = st.f; rec[o + 3] = ly; rec[o + 4] = lx * Math.cos(yaw); rec[o + 5] = lx * Math.sin(yaw);
+      while (count > 2 && rec[at(1)] < time - HN * HDT - 0.1) { head = (head + 1) % CAP; count--; }
       for (let k = 0; k < HN; k++) {
         const r = sampleAt(time - k * HDT);
         U.uHA.value[k].set(r[1], r[2], r[3], 0);
