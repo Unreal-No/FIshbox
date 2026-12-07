@@ -1,0 +1,162 @@
+{
+ "name": "betta-body",
+ "notes": "Ribbon-candy betta: a plump, rounded body (head + trunk + belly + peduncle). Eyes, mouth, blush and every fin are separate meshes (rig.js). Frame: snout +X, up +Y, left flank +Z. Origin = middle of the trunk. Tail fin root at (-0.34, 0.01, 0). Zones: body, belly, tail (the peduncle bends in the shader).",
+ "bounds": [
+  [
+   -0.46,
+   -0.27,
+   -0.22
+  ],
+  [
+   0.43,
+   0.29,
+   0.22
+  ]
+ ],
+ "resolution": 74,
+ "smooth": 2,
+ "colorSharpness": 14,
+ "material": {
+  "preset": "soft"
+ },
+ "parts": [
+  {
+   "id": "trunk",
+   "shape": "ellipsoid",
+   "center": [
+    0.0,
+    0.0,
+    0
+   ],
+   "radii": [
+    0.25,
+    0.175,
+    0.14
+   ],
+   "color": "#d7a2f7",
+   "zone": "body"
+  },
+  {
+   "id": "head",
+   "shape": "ellipsoid",
+   "center": [
+    0.15,
+    0.02,
+    0
+   ],
+   "radii": [
+    0.185,
+    0.17,
+    0.152
+   ],
+   "blend": 0.14,
+   "color": "#ffa8d4",
+   "zone": "body"
+  },
+  {
+   "id": "brow",
+   "shape": "ellipsoid",
+   "center": [
+    0.12,
+    0.1,
+    0
+   ],
+   "radii": [
+    0.13,
+    0.09,
+    0.12
+   ],
+   "blend": 0.1,
+   "color": "#eaa2ec",
+   "zone": "body"
+  },
+  {
+   "id": "cheek",
+   "shape": "ellipsoid",
+   "center": [
+    0.2,
+    -0.045,
+    0.075
+   ],
+   "radii": [
+    0.09,
+    0.08,
+    0.075
+   ],
+   "blend": 0.09,
+   "mirror": true,
+   "color": "#ffb0d2",
+   "zone": "body"
+  },
+  {
+   "id": "snout",
+   "shape": "ellipsoid",
+   "center": [
+    0.29,
+    -0.005,
+    0
+   ],
+   "radii": [
+    0.075,
+    0.075,
+    0.085
+   ],
+   "blend": 0.08,
+   "color": "#ffbcd8",
+   "zone": "body"
+  },
+  {
+   "id": "belly",
+   "shape": "ellipsoid",
+   "center": [
+    0.04,
+    -0.075,
+    0
+   ],
+   "radii": [
+    0.2,
+    0.11,
+    0.125
+   ],
+   "blend": 0.1,
+   "color": "#ffd3e4",
+   "zone": "belly"
+  },
+  {
+   "id": "back",
+   "shape": "ellipsoid",
+   "center": [
+    -0.06,
+    0.08,
+    0
+   ],
+   "radii": [
+    0.2,
+    0.1,
+    0.11
+   ],
+   "blend": 0.1,
+   "color": "#bd98ff",
+   "zone": "body"
+  },
+  {
+   "id": "peduncle",
+   "shape": "roundCone",
+   "a": [
+    -0.16,
+    0.0,
+    0
+   ],
+   "b": [
+    -0.33,
+    0.01,
+    0
+   ],
+   "ra": 0.115,
+   "rb": 0.055,
+   "blend": 0.1,
+   "color": "#f59fd6",
+   "zone": "tail"
+  }
+ ]
+}

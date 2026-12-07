@@ -1,0 +1,21 @@
+{
+  "name": "shark-body",
+  "notes": "Gummy shark, body + chunky gummy fins in one piece. Frame: forward +X, dorsal +Y, left flank +Z, model units (snout x~0.55, tail tip x~-0.85). The face (eyes, lids, mouth, blush) is painted by sharkMaterial.js on the eye bulges and snout sculpted here; keep FACE there in sync.",
+  "bounds": [[-0.95, -0.4, -0.46], [0.66, 0.56, 0.46]],
+  "resolution": 118,
+  "smooth": 2,
+  "colorSharpness": 30,
+  "parts": [
+    { "id": "head", "shape": "ellipsoid", "center": [0.2, 0.0, 0], "radii": [0.34, 0.25, 0.235], "color": "#62b6ee", "zone": "body" },
+    { "id": "trunk", "shape": "tube", "points": [[0.15, 0.01, 0], [-0.12, 0.02, 0], [-0.34, 0.03, 0], [-0.5, 0.04, 0]], "radii": [0.24, 0.205, 0.13, 0.065], "jointBlend": 0.12, "blend": 0.16, "color": "#5aafec", "zone": "body" },
+    { "id": "back", "shape": "ellipsoid", "center": [0.0, 0.1, 0], "radii": [0.42, 0.15, 0.17], "blend": 0.14, "color": "#4a9fe6", "zone": "body" },
+    { "id": "belly", "shape": "ellipsoid", "center": [0.12, -0.1, 0], "radii": [0.42, 0.14, 0.2], "blend": 0.12, "color": "#dcf0ff", "zone": "belly" },
+    { "id": "cheek", "shape": "ellipsoid", "center": [0.3, -0.06, 0.1], "radii": [0.16, 0.12, 0.12], "blend": 0.1, "mirror": true, "color": "#74c0f1", "zone": "body" },
+    { "id": "eyeBulge", "shape": "sphere", "center": [0.44, 0.08, 0.1], "radius": 0.09, "blend": 0.05, "mirror": true, "color": "#66b8ee", "zone": "eye" },
+    { "id": "dorsal", "shape": "ellipsoid", "center": [-0.09, 0.3, 0], "radii": [0.18, 0.14, 0.05], "rotate": [0, 0, -38], "blend": 0.07, "color": "#4596e2", "zone": "fin" },
+    { "id": "pectoral", "shape": "ellipsoid", "center": [0.07, -0.17, 0.2], "radii": [0.18, 0.042, 0.1], "rotate": [-28, 28, -25], "blend": 0.05, "mirror": true, "color": "#4f9fe6", "zone": "fin" },
+    { "id": "pelvic", "shape": "ellipsoid", "center": [-0.3, -0.07, 0.07], "radii": [0.06, 0.025, 0.04], "rotate": [-20, 20, -30], "blend": 0.04, "mirror": true, "color": "#4f9fe6", "zone": "fin" },
+    { "id": "tailUp", "shape": "ellipsoid", "center": [-0.67, 0.16, 0], "radii": [0.22, 0.065, 0.042], "rotate": [0, 0, -55], "blend": 0.05, "color": "#4595e2", "zone": "fin" },
+    { "id": "tailLow", "shape": "ellipsoid", "center": [-0.63, -0.07, 0], "radii": [0.15, 0.055, 0.04], "rotate": [0, 0, 48], "blend": 0.05, "color": "#4595e2", "zone": "fin" }
+  ]
+}

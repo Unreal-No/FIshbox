@@ -24,7 +24,7 @@ scene.add(key, new THREE.HemisphereLight('#ffffff', '#8aa0c8', 0.6));
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 camera.position.set(0, 0, 20);
 const env = { hw: 1, hh: 1, barH: 46 };
-const S = { size: 1.2, energy: 1, auto: true };
+const S = { size: 1, energy: 1, auto: true };
 const pointer = { active: false, pos: new THREE.Vector3() };
 const fx = makeFx(scene);
 
@@ -52,13 +52,17 @@ document.getElementById('loading').remove();
 const pxToWorldY = (px) => env.hh - (px / innerHeight) * 2 * env.hh;
 function placeHomes() {
   const y = pxToWorldY(innerHeight - env.barH) + 0.02;
+  const on = loaded.filter((L) => L.enabled);
+  // the row of homes must fit the screen: shrink everything a little when many creatures are on
+  const need = on.reduce((a, L) => a + (L.def.homeWidth ?? 1.4) + 0.4, 0);
+  const fit = Math.min(1, (2 * env.hw - 1.2) / (need * S.size));
+  const size = S.size * fit;
   let x = env.hw - 0.6;
-  for (const L of loaded) {
-    if (!L.enabled) continue;
-    const w = (L.def.homeWidth ?? 1.4) * S.size;
-    x -= w / 2 + 0.4 * S.size;
+  for (const L of on) {
+    const w = (L.def.homeWidth ?? 1.4) * size;
+    x -= w / 2 + 0.4 * size;
     L.home.set(x, y, 0);
-    L.c.setHome(L.home, S.size);
+    L.c.setHome(L.home, size);
     x -= w / 2;
   }
 }
