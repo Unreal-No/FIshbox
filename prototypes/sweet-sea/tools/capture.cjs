@@ -2,7 +2,8 @@
 // blocked in the sandbox), steps the simulation deterministically and saves screenshots.
 // usage (from the repo root):
 //   node prototypes/sweet-sea/tools/capture.cjs <outDir> <scenario> [creatureId] [--all]
-// By default only <creatureId> is loaded (?only=); add --all to load the whole tank.
+// By default only <creatureId> is loaded (?only=); add --all to load the whole tank, and
+// --bg=<mode> to start on a backdrop.js world (e.g. --bg=deep).
 // Scenarios (see SCENARIOS): tour, close, home, idle, sugar, stress, dark, all
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('/opt/node-tools/node_modules/playwright')); }
@@ -12,6 +13,7 @@ const THREE_DIR = [path.resolve(__dirname, '../../../tools/forge/node_modules/th
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const all = process.argv.includes('--all');
+const bg = (process.argv.find((a) => a.startsWith('--bg=')) ?? '').slice(5); // e.g. --bg=deep (a backdrop.js mode)
 const out = path.resolve(args[0] ?? 'capture-out');
 const scenario = args[1] ?? 'tour';
 const id = args[2] ?? 'jelly';
@@ -68,7 +70,7 @@ server.listen(0, async () => {
     const rel = r.request().url().replace(/^.*three@[^/]+\//, '');
     r.fulfill({ path: path.join(THREE_DIR, rel), contentType: 'application/javascript' });
   });
-  await p.goto(`http://localhost:${port}/?manual${all ? '' : '&only=' + id}`);
+  await p.goto(`http://localhost:${port}/?manual${all ? '' : '&only=' + id}${bg ? '&bg=' + bg : ''}`);
   try {
     await p.waitForFunction(() => window.sea, null, { timeout: 90000 });
   } catch (e) {

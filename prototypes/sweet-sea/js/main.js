@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeFx } from './fx.js';
 import { loadModel, meshOf } from './load.js';
+import { makeBackdrop } from './backdrop.js';
 import { CREATURES } from '../creatures/index.js';
 
 const canvas = document.getElementById('stage');
@@ -27,6 +28,7 @@ const env = { hw: 1, hh: 1, barH: 46 };
 const S = { size: 1, energy: 1, auto: true };
 const pointer = { active: false, pos: new THREE.Vector3() };
 const fx = makeFx(scene);
+const backdrop = makeBackdrop({ THREE, scene, renderer, camera });
 
 /* ---------- creatures ---------- */
 const params = new URLSearchParams(location.search);
@@ -85,6 +87,7 @@ function world() {
 function step(dt) {
   time += dt;
   const w = world();
+  backdrop.update(dt, { time, hw: env.hw, hh: env.hh, floorY: w.floorY, pointer });
   for (const L of loaded) if (L.enabled) L.c.update(dt, w);
   fx.update(dt, { size: S.size, floorY: w.floorY + 0.5 * S.size, time });
   renderRoster();
@@ -148,11 +151,20 @@ $('home').onclick = () => loaded.forEach((L) => L.enabled && L.c.actions.home())
 $('auto').onchange = (e) => { S.auto = e.target.checked; };
 $('size').oninput = (e) => { S.size = e.target.value / 100; $('sizeVal').textContent = e.target.value + '%'; placeHomes(); };
 $('energy').oninput = (e) => { S.energy = e.target.value / 100; $('energyVal').textContent = e.target.value + '%'; };
-$('bgs').onclick = (e) => {
-  const b = e.target.closest('[data-bg]'); if (!b) return;
-  for (const c of $('bgs').children) c.setAttribute('aria-pressed', String(c === b));
-  for (const k of ['desk', 'sea', 'grey']) $('bg-' + k).hidden = k !== b.dataset.bg;
-};
+// background chips: CSS backdrops (desk, sea, grey) plus any painted worlds from backdrop.js
+for (const m of backdrop.modes) {
+  const b = Object.assign(document.createElement('button'), { className: 'chip', type: 'button', textContent: m.label });
+  b.dataset.bg = m.id; b.dataset.world = '1'; b.setAttribute('aria-pressed', 'false');
+  $('bgs').append(b);
+}
+function setBackground(id) {
+  for (const c of $('bgs').children) c.setAttribute('aria-pressed', String(c.dataset.bg === id));
+  const world = backdrop.modes.some((m) => m.id === id);
+  for (const k of ['desk', 'sea', 'grey']) $('bg-' + k).hidden = world || k !== id;
+  backdrop.setMode(world ? id : 'none');
+}
+$('bgs').onclick = (e) => { const b = e.target.closest('[data-bg]'); if (b) setBackground(b.dataset.bg); };
+if (params.get('bg')) setBackground(params.get('bg'));
 $('hide').onclick = () => { $('dock').hidden = true; $('show').hidden = false; };
 $('show').onclick = () => { $('dock').hidden = false; $('show').hidden = true; };
 
@@ -186,5 +198,5 @@ window.sea = {
   closeup: (id, part = 'creature') => { closeup = id ? { id, part } : null; renderer.render(scene, viewCamera()); },
   dropSugar: (x, y) => dropSugar(new THREE.Vector3(x, y, 0)),
   pointer: (x, y) => { pointer.active = x !== undefined; if (pointer.active) pointer.pos.set(x, y, 0); },
-  env, scene, camera, renderer, S,
+  env, scene, camera, renderer, S, backdrop, setBackground,
 };
