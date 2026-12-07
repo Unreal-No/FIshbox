@@ -37,6 +37,7 @@ body { background: var(--deep); color: var(--ink); font-family: var(--body); ove
 canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
 canvas#stage.hot { cursor: pointer; }
 
+.dock[hidden] { display: none; }
 .dock {
   position: fixed; max-height: calc(100vh - 90px); overflow-y: auto;
   left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px));
@@ -106,7 +107,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
     <span class="lbl">ฉากหลัง (แอปจริงโปร่งใส เห็นเดสก์ท็อป)</span>
     <div class="chips" id="bgs">
       <button class="chip" type="button" data-bg="desk" aria-pressed="true">เดสก์ท็อปจำลอง</button>
-      <button class="chip" type="button" data-bg="sea" aria-pressed="false">ทะเลลึก</button>
+      <button class="chip" type="button" data-bg="sea" aria-pressed="false">น้ำเงินเข้ม</button>
       <button class="chip" type="button" data-bg="grey" aria-pressed="false">เทาอ่อน</button>
     </div>
     <p class="tiny">คลิกที่ว่างเพื่อโยนเม็ดน้ำตาล · คลิกตัวไหน ตัวนั้นดีใจ · คลิกบ้านเพื่อเรียกเจ้าของกลับ</p>
