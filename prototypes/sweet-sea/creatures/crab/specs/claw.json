@@ -1,0 +1,162 @@
+{
+ "name": "crab-claw",
+ "notes": "Palm + lower finger, pointing +X, up +Y; the wrist is at the origin. Tinted like the shell.",
+ "bounds": [
+  [
+   -0.1,
+   -0.13,
+   -0.11
+  ],
+  [
+   0.3,
+   0.13,
+   0.11
+  ]
+ ],
+ "resolution": 96,
+ "smooth": 2,
+ "colorSharpness": 70,
+ "material": {
+  "preset": "soft"
+ },
+ "parts": [
+  {
+   "id": "palm",
+   "shape": "ellipsoid",
+   "center": [
+    0.07,
+    0,
+    0
+   ],
+   "radii": [
+    0.1,
+    0.085,
+    0.075
+   ],
+   "color": "#ffffff",
+   "zone": "shell"
+  },
+  {
+   "id": "wrist",
+   "shape": "roundCone",
+   "a": [
+    0,
+    0,
+    0
+   ],
+   "b": [
+    0.06,
+    0,
+    0
+   ],
+   "ra": 0.045,
+   "rb": 0.07,
+   "blend": 0.03,
+   "color": "#ffffff",
+   "zone": "shell"
+  },
+  {
+   "id": "finger",
+   "shape": "tube",
+   "points": [
+    [
+     0.12,
+     -0.035,
+     0
+    ],
+    [
+     0.19,
+     -0.03,
+     0
+    ],
+    [
+     0.235,
+     0,
+     0
+    ]
+   ],
+   "radii": [
+    0.046,
+    0.034,
+    0.02
+   ],
+   "jointBlend": 0.03,
+   "blend": 0.035,
+   "color": "#ffffff",
+   "zone": "shell"
+  },
+  {
+   "id": "tip",
+   "shape": "sphere",
+   "center": [
+    0.232,
+    0,
+    0
+   ],
+   "radius": 0.022,
+   "blend": 0.01,
+   "color": "#fff3ea",
+   "zone": "tip"
+  },
+  {
+   "id": "s1",
+   "shape": "roundCone",
+   "a": [
+    0.035,
+    0.083,
+    0.02
+   ],
+   "b": [
+    0.07,
+    0.083,
+    0.035
+   ],
+   "ra": 0.0085,
+   "rb": 0.0085,
+   "blend": 0.004,
+   "color": "#ff8fb3",
+   "solid": true,
+   "zone": "deco"
+  },
+  {
+   "id": "s2",
+   "shape": "roundCone",
+   "a": [
+    0.085,
+    0.078,
+    -0.03
+   ],
+   "b": [
+    0.105,
+    0.071,
+    -0.005
+   ],
+   "ra": 0.0085,
+   "rb": 0.0085,
+   "blend": 0.004,
+   "color": "#ffd45e",
+   "solid": true,
+   "zone": "deco"
+  },
+  {
+   "id": "s3",
+   "shape": "roundCone",
+   "a": [
+    0.105,
+    0.07,
+    0.04
+   ],
+   "b": [
+    0.125,
+    0.06,
+    0.02
+   ],
+   "ra": 0.0085,
+   "rb": 0.0085,
+   "blend": 0.004,
+   "color": "#7fdcb0",
+   "solid": true,
+   "zone": "deco"
+  }
+ ]
+}
