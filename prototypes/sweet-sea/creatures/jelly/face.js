@@ -31,6 +31,10 @@ const CHEEKS = [
 // lids fully cover the painted ellipse out to COVER_IN (its soft halo and drop shadow included) and fade
 // out by COVER_OUT; the baked skin is inpainted inside HOLE and is the original paint outside it
 const COVER_IN = 1.12, COVER_OUT = 1.42, HOLE = 1.32;
+// the painted open "D" grin (same measurement; the ellipse is fitted loosely around its flat top
+// corners). Asleep it is covered by a skin patch the same way, lips closing from above and below
+const MOUTH = { c: [0.029, 0.262], r: [0.095, 0.064], a: 0 };
+const M_IN = 1.2, M_OUT = 1.45, M_HOLE = 1.38;
 const BAKE_N = 96;      // skin texture resolution per eye
 const PIVOT_Y = 0.3;    // pitch pivot (mid-bell), model units
 
@@ -113,7 +117,7 @@ function samplePix(px, u, v, out) {
 
 // Bake a square of the jelly's paint around an eye (front projection) and inpaint the eye away with a
 // harmonic fill from the surrounding skin. Returns the skin texture and the eye's ink colour.
-function bakeEye(geo, tri, px, E, half) {
+function bakeEye(geo, tri, px, E, half, hole = HOLE, clean = false) {
   const N = BAKE_N, cx = E.center.x, cy = E.center.y;
   const rgb = new Float32Array(N * N * 3), known = new Uint8Array(N * N), zbuf = new Float32Array(N * N).fill(-9);
   const P = geo.attributes.position, UV = geo.attributes.uv;
@@ -143,7 +147,16 @@ function bakeEye(geo, tri, px, E, half) {
     const k = j * N + i, x = cx - half + (i + 0.5) / N * 2 * half, y = cy - half + (j + 0.5) / N * 2 * half;
     const r = E.rho(x - cx, y - cy);
     if (r < 0.8 && known[k]) inside.push(k);
-    if (r < HOLE) known[k] = 0; // the hole to fill
+    if (r < hole) known[k] = 0; // the hole to fill
+  }
+  // clean: also inpaint stray dark texels in the skin around the hole (UV-seam samples at the edge of
+  // a sculpted feature's island, invisible on the mip-mapped body but crisp in this bake)
+  if (clean) {
+    const lum = (k) => rgb[k * 3] * 0.3 + rgb[k * 3 + 1] * 0.59 + rgb[k * 3 + 2] * 0.11, ring = [];
+    for (let k = 0; k < N * N; k++) if (known[k]) ring.push(lum(k));
+    ring.sort((p, q) => p - q);
+    const med = ring[ring.length >> 1] ?? 0;
+    for (let k = 0; k < N * N; k++) if (known[k] && lum(k) < 0.82 * med) known[k] = 0;
   }
   inside.sort((p, q) => (rgb[p * 3] + rgb[p * 3 + 1] + rgb[p * 3 + 2]) - (rgb[q * 3] + rgb[q * 3 + 1] + rgb[q * 3 + 2]));
   const ink = [0, 0, 0], nInk = Math.max(1, Math.floor(inside.length * 0.25));
@@ -224,9 +237,58 @@ const LID_GLSL = /* glsl */`
     if (alpha < 0.002) discard;
     diffuseColor = vec4(col, alpha);
     totalEmissiveRadiance = emissive * col;
+    #ifdef FACE_JTEX
+      jTex = col; // the body's highlight compression spares the painted features: treat this as skin
+    #endif
     // the closed lid lies over the sculpted eyeball: flatten its shading toward the surrounding skin so
     // it reads as a soft lid, not a lit disc
     normal = normalize(mix(normal, normalize(vFaceBaseN), 0.85 * cover));
+  }
+`;
+// GLSL for the sleeping mouth: skin closes over the painted grin from above and below (uFShut), meets
+// in a small soft smile line, which rounds into a tiny breathing "o" when fast asleep (uFO).
+// Drawn in model units around the mouth centre so the strokes keep their size.
+const MOUTH_GLSL = /* glsl */`
+  {
+    vec2 d = vFaceRest.xy - uFC;
+    float rho = length(uFM * d);
+    vec2 e = d / uFExt;
+    float aay = fwidth(e.y) * 1.1 + 1e-4;
+    float ell = 1.0 - smoothstep(${M_IN.toFixed(3)}, ${M_OUT.toFixed(3)}, rho);
+    float x2 = e.x * e.x;
+    // the lips meet along a gentle curve a little above the middle of the painted mouth
+    float yM = 0.22 + 0.18 * x2;
+    float yU = mix(1.35, yM, uFShut), yL = mix(-1.35, yM + 0.12, uFShut); // overlap: no seam
+    float up = smoothstep(yU - aay, yU + aay, e.y);
+    float lo = 1.0 - smoothstep(yL - aay, yL + aay, e.y);
+    float cover = ell * max(up, lo) * smoothstep(0.0, 0.05, uFShut);
+    vec3 skin = texture2D(uFSkin, d / (2.0 * uFHalf) + 0.5).rgb;
+    // a faint crease where the lips meet while they are closing
+    skin *= 1.0 - 0.06 * exp(-abs(e.y - yM) / 0.12) * smoothstep(0.3, 0.9, uFShut) * (1.0 - smoothstep(0.8, 1.2, rho));
+    float aa = fwidth(d.x) + fwidth(d.y) + 1e-5;
+    // closed smile: a short parabola with round caps, thinner at the ends
+    float hw = 0.034;
+    float px = clamp(d.x, -hw, hw);
+    float k = 0.014 / (hw * hw);
+    float fy = 0.0 + k * px * px;
+    float sd = length(vec2(d.x - px, (d.y - fy) / sqrt(1.0 + 4.0 * k * k * px * px)));
+    float sw = 0.0052 * (1.0 - 0.35 * (px * px) / (hw * hw));
+    float smile = (1.0 - smoothstep(sw - aa, sw + aa, sd)) * smoothstep(0.75, 1.0, uFShut) * (1.0 - uFO);
+    // tiny "o": a soft filled oval with a warm inside
+    vec2 oc = (d - vec2(0.0, 0.004)) / (vec2(0.0175, 0.021) * uFOs);
+    float od = length(oc);
+    float oA = (1.0 - smoothstep(1.0 - aa / 0.018, 1.0 + aa / 0.018, od)) * uFO * smoothstep(0.75, 1.0, uFShut);
+    vec3 oCol = mix(uFInk, mix(uFInk, vec3(0.93, 0.45, 0.58), 0.55), smoothstep(0.1, -0.9, oc.y) * (1.0 - smoothstep(0.55, 0.95, od)));
+    vec3 col = mix(skin, uFInk, smile);
+    col = mix(col, oCol, oA);
+    float alpha = max(cover, max(smile, oA)) * uFOn;
+    if (alpha < 0.002) discard;
+    diffuseColor = vec4(col, alpha);
+    totalEmissiveRadiance = emissive * col;
+    #ifdef FACE_JTEX
+      jTex = col; // the body's highlight compression spares the painted features: treat this as skin
+    #endif
+    normal = normalize(mix(normal, normalize(vFaceBaseN), 0.9 * cover));
   }
 `;
 const BLUSH_GLSL = /* glsl */`
@@ -255,8 +317,9 @@ function faceMaterial(src, kind, uniforms) {
       const t = v?.isTexture ? 'sampler2D' : v?.isMatrix3 ? 'mat2' : v?.isVector2 ? 'vec2' : v?.isVector3 ? 'vec3' : v?.isColor ? 'vec3' : 'float';
       return t === 'mat2' ? `uniform mat3 ${k}3;` : `uniform ${t} ${k};`;
     }).join('\n');
-    const code = kind === 'eye' ? LID_GLSL : BLUSH_GLSL;
-    let fs = 'varying vec3 vFaceRest, vFaceBaseN;\n' + decl + '\n#define uFM mat2(uFM3)\n' + sh.fragmentShader;
+    const code = kind === 'eye' ? LID_GLSL : kind === 'mouth' ? MOUTH_GLSL : BLUSH_GLSL;
+    const jtex = /vec3\s+jTex\b/.test(sh.fragmentShader) ? '#define FACE_JTEX\n' : '';
+    let fs = jtex + 'varying vec3 vFaceRest, vFaceBaseN;\n' + decl + '\n#define uFM mat2(uFM3)\n' + sh.fragmentShader;
     const anchors = ['#include <emissivemap_fragment>', '#include <lights_physical_fragment>', '#include <lights_fragment_begin>'];
     const at = anchors.find((a) => fs.includes(a));
     if (at) fs = fs.replace(at, at === anchors[0] ? at + code : code + at);
@@ -314,6 +377,29 @@ export function makeFace(jellyGroup, jellyMesh, opts = {}) {
     jellyMesh.add(mesh); glue(mesh, tri, E);
     lids.push(U);
   }
+  // the sleeping mouth: drawn before the lids (its faded rim holds the original paint, which may reach
+  // the corner of an eye)
+  let mouthU = null;
+  {
+    const E = ellipse(MOUTH);
+    const half = Math.max(E.ext.x, E.ext.y) * 1.6;
+    const tri = trisNear(geo, E.center.x, E.center.y, half * 1.2);
+    const baked = px ? bakeEye(geo, tri, px, E, half, M_HOLE, true) : null;
+    mouthU = {
+      uFC: { value: E.center }, uFM: { value: E.m }, uFExt: { value: E.ext }, uFHalf: { value: half },
+      uFSkin: { value: baked?.tex ?? new THREE.DataTexture(new Uint8Array([150, 225, 240, 255]), 1, 1) },
+      uFInk: { value: lids[0]?.uFInk.value ?? new THREE.Color('#1d2235') },
+      uFShut: { value: 0 }, uFO: { value: 0 }, uFOs: { value: 1 },
+      uFOn: { value: baked ? 1 : 0 }, uFBaseN: { value: ringNormal(geo, tri, E) },
+    };
+    if (mouthU.uFSkin.value.image?.width === 1) mouthU.uFSkin.value.needsUpdate = true;
+    const mesh = new THREE.Mesh(patchGeometry(geo, tri), faceMaterial(src, 'mouth', mouthU));
+    // the sculpted mouth meets the face with hairline cracks (open edges): seen through them, the patch's
+    // own far side fills in with the same skin
+    mesh.material.side = THREE.DoubleSide;
+    mesh.renderOrder = 1.5; mesh.name = 'sleepMouth'; mesh.userData.U = mouthU; mesh.raycast = () => {};
+    jellyMesh.add(mesh); glue(mesh, tri, E);
+  }
   for (const f of CHEEKS) {
     const E = ellipse(f);
     const tri = trisNear(geo, E.center.x, E.center.y, Math.max(E.ext.x, E.ext.y) * 1.6);
@@ -332,6 +418,7 @@ export function makeFace(jellyGroup, jellyMesh, opts = {}) {
     yaw: spring(26), pitch: spring(22), tilt: spring(30, 0.85), squash: spring(160, 0.45),
     happy: spring(140), lidBase: spring(14),
   };
+  let mouthShut = 0, mouthO = 0;
   sp.squash.x = 1;
   const blink = { next: rand(1.2, 3), t: -1, dur: [0.07, 0.04, 0.17], amt: 1, queue: 0, gap: 0 };
   let homeT = 0, quietT = 0, happyT = 9, happyAge = 9, startleT = 9, curious = 0, lastState = 'home', crouchT = 9;
@@ -493,6 +580,13 @@ export function makeFace(jellyGroup, jellyMesh, opts = {}) {
       U.uFLine.value.set(-0.28 + 0.62 * h, 0.3 - 1.0 * h);
       U.uFInkW.value = 0.085 + 0.03 * h;
     }
+    // sleepy mouth: lips close as it gets drowsy (a soft closed smile), a tiny breathing "o" asleep;
+    // anything that wakes it opens the grin again quickly
+    const shutT = clamp(smooth(0.25, 0.75, drowsy) * (1 - smooth(0.05, 0.4, hap)) * (1 - curious), 0, 1);
+    mouthShut = damp(mouthShut, shutT, shutT > mouthShut ? 1.6 : 7, dt);
+    mouthO = damp(mouthO, smooth(0.5, 1, asleep) * (mouthShut > 0.9 ? 1 : 0), 1.2, dt);
+    mouthU.uFShut.value = mouthShut; mouthU.uFO.value = mouthO;
+    mouthU.uFOs.value = 1 + 0.12 * breath;
     const blush = clamp(0.08 + 0.55 * hap + 0.25 * curious + 0.12 * Math.exp(-startleT * 2), 0, 1);
     for (const U of blushes) U.uFBlush.value = damp(U.uFBlush.value, blush, 4, dt);
 
