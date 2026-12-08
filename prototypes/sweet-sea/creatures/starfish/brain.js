@@ -351,6 +351,7 @@ export function createBrain() {
 
     // sugar awareness
     const s0 = nearestSugar();
+    if (C.held && (C.held.eaten || C.state !== 'eat')) { if (!C.held.eaten) events.push({ type: 'release', sugar: C.held }); C.held = null; }
     if (!C.homeCall && s0 && !C.held) {
       if (C.state === 'home' && !J.on) { sugar = s0; startJump('leave'); }
       else if (onGround() && !busy() && !['chase', 'wait'].includes(C.state)) { sugar = s0; chaseRolled = false; setState('chase'); }
@@ -496,9 +497,13 @@ export function createBrain() {
                 ik[k].curl = 0.25; ikOn[k] = true; ikW[k] = Math.min(ikW[k], reachK);
               }
               const tipL = tipPoint(C.pose.arms, 1, tmp), tipR = tipPoint(C.pose.arms, 4, new THREE.Vector3());
-              const close = Math.max(Math.hypot(tipL.x - sb.x, tipL.y - sb.y), Math.hypot(tipR.x - sb.x, tipR.y - sb.y)) < 0.2;
-              if (eatT > 0.45 && close && sb.y < REACH) {
-                C.held = sugar; sugar.eaten = true; C.heldScale = 1;
+              const dTip = Math.max(Math.hypot(tipL.x - sb.x, tipL.y - sb.y), Math.hypot(tipR.x - sb.x, tipR.y - sb.y));
+              // both tips on it, or (after a good reach) the star is between the arms and low enough
+              const close = dTip < 0.2 || (eatT > 1.0 && dTip < 0.45 && Math.abs(sb.x) < 0.4);
+              if (eatT > 0.45 && close && sb.y < REACH && W.hold && !W.hold(sugar)) { sugar = null; setState('pause', rand(0.6, 1.2)); }
+              else if (eatT > 0.45 && close && sb.y < REACH) {
+                // picked up (fx.hold): the star itself is hugged to the chest, nobody else chases it
+                C.held = sugar; C.heldScale = 1;
                 C.heldPos.set(sb.x, sb.y, 0.1);
                 events.push({ type: 'grab', sugar }); eatPhase = 'hug'; eatT = 0;
               } else if (eatT > 1.6) setState(sugarHeight(sugar) > REACH ? 'wait' : 'chase');
@@ -512,7 +517,7 @@ export function createBrain() {
             C.heldScale = Math.max(0.25, 1 - Math.floor(eatT * 2.6 + 0.25) * 0.2);
             if (eatT > 1.75) {
               events.push({ type: 'eat', sugar: C.held });
-              C.held = null; sugar = null; C.munch = 0; happy(); setState('happy', 1.3); pending = null;
+              sugar = null; C.munch = 0; happy(); setState('happy', 1.3); pending = null;
             }
           }
           if (eatPhase !== 'reach') {

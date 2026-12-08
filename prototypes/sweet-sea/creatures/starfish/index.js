@@ -35,17 +35,10 @@ export default {
     const brain = createBrain();
     const C = brain.C;
 
-    // the sugar it hugs (a copy of the star: the original leaves the shared list when it is eaten)
+    // the sugar it hugs (fx.hold: the star itself is carried in front of the chest)
     let held = null;
-    function holdSugar(s) {
-      dropHeld();
-      const geo = s.m?.geometry ?? new THREE.IcosahedronGeometry(0.1, 1);
-      const mat = s.m?.material ?? new THREE.MeshStandardMaterial({ color: '#ffd6e2' });
-      held = new THREE.Mesh(geo, mat); held.raycast = () => {};
-      held.userData.base = (s.size ?? size) / size;
-      rig.body.add(held);
-    }
-    function dropHeld() { if (held) { held.removeFromParent(); held = null; } }
+    const hold = (s) => { if (!fx.hold(s, 'starfish')) return false; held = s; return true; };
+    function dropHeld() { if (held && !held.eaten) fx.release(held); held = null; }
 
     const homePos = new THREE.Vector3();
     let size = 1, time = 0, lastBurst = -9, lastBubble = 0, sleep = 0, asleep = 0, started = false, visible = true;
@@ -73,17 +66,17 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat: home.seat(seat), floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others, sleep,
+          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others, sleep, hold,
         });
         for (const e of events) {
           if (e.type === 'homeBump') home.bump(e.amount);
           else if (e.type === 'happy') {
             if (!e.spam && time - lastBurst > 0.35) { fx.burst(rig.root.position.clone().add(tmp.set(0, 0.1 * size, 0.2 * size)), size * 0.8); lastBurst = time; }
-          } else if (e.type === 'grab') holdSugar(e.sugar);
+          } else if (e.type === 'release') { if (e.sugar === held) dropHeld(); }
           else if (e.type === 'eat') {
             const s = e.sugar;
-            if (s) { s.pos.copy(mouthW()); s.eaten = true; fx.eat(s); }
-            dropHeld();
+            if (s) { s.pos.copy(mouthW()); fx.eat(s); }
+            held = null;
           } else if (e.type === 'land' && e.kind !== 'enter') {
             for (let i = 0; i < 3; i++) fx.bubble(rig.root.position.clone().add(tmp.set((Math.random() - 0.5) * 0.6 * size, -0.25 * size, 0.2 * size)), size * 0.6);
           } else if (e.type === 'tipTouch' && Math.random() < 0.5) {
@@ -94,18 +87,14 @@ export default {
           lastBubble = time;
           fx.bubble(mouthW().add(tmp.set(0, 0.03 * size, 0.08 * size)), size * 0.55);
         }
-        if (held) {
-          if (!C.held) dropHeld();
-          else {
-            held.position.copy(C.heldPos);
-            held.scale.setScalar(held.userData.base * C.heldScale);
-            held.rotation.set(0.2 * Math.sin(time * 3), 0.4 * Math.sin(time * 2), 0.15 * Math.sin(time * 5));
-          }
-        }
         home.update(dt, { home: C.state === 'home' });
         rig.root.position.copy(C.root);
         rig.root.scale.setScalar(size);
         rig.apply(C.pose);
+        if (held) {
+          if (C.held !== held || held.eaten) dropHeld();
+          else { rig.body.updateWorldMatrix(true, false); held.pos.copy(C.heldPos).applyMatrix4(rig.body.matrixWorld); } // hugged to the chest
+        }
         const mood = face.update(dt, { time, C, events, pointer: w.pointer, size, screen: screenX });
         sleep = mood.sleep; asleep = mood.asleep;
         // contact shadow on the taskbar

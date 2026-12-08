@@ -50,8 +50,9 @@ export default {
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY, hw: w.hw, hh: w.hh,
           sugars: w.sugars, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'seahorse'),
-          snout: snoutW, head: headW,
+          snout: snoutW, head: headW, hold: (s) => fx.hold(s, 'seahorse'),
         });
+        if (S.state !== 'slurp') fx.releaseAll('seahorse'); // only held while it flies in to the snout
         for (const e of events) {
           if (e.type === 'happy') { if (time - lastBurst > 0.35) { fx.burst(S.pos.clone().add(new THREE.Vector3(0, 0.2 * size, 0)), size); lastBurst = time; } }
           else if (e.type === 'eat') fx.eat(e.sugar);

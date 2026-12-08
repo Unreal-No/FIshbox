@@ -60,6 +60,7 @@ export default {
     const lag = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
     const rootW = new THREE.Vector3(), dir = new THREE.Vector3(), rimC = new THREE.Vector3(), mouthL = new THREE.Vector3(), mouthW = new THREE.Vector3();
     const grabTip = new THREE.Vector3();
+    let held = null; // the sugar it carries to its mouth (fx.hold)
     let prevYaw = 0, yawVel = 0, yawAcc = 0, reachW = 0, reachArm = 0;
     const guides = Array.from({ length: N_ARMS }, () => ({ w: 0, rate: 6, pts: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], curlUp: new THREE.Vector3() }));
     const guideOut = new Array(N_ARMS).fill(null);
@@ -95,7 +96,7 @@ export default {
         if (first || O.state === 'home') brain.placeAt(seatW());
         fresh = true;
       },
-      setVisible(v) { group.visible = v; cup.group.visible = v; },
+      setVisible(v) { group.visible = v; cup.group.visible = v; if (!v && held) { if (!held.eaten) fx.release(held); held = null; O.grab = null; } },
       focus: () => O.pos.clone().add(new THREE.Vector3(0, 0.32 * size, 0)),
       status: () => {
         if (O.state === 'home' && asleep > 0.6) return 'หลับปุ๋ยในถ้วยชา';
@@ -268,10 +269,13 @@ export default {
         if (G && G.arm >= 0) {
           body.localToWorld(arms.tip(G.arm, grabTip));
           if (G.phase === 'carry' && !G.sugar.eaten) {
-            G.sugar.pos.copy(grabTip);
-            if ('landed' in G.sugar) { G.sugar.landed = false; G.sugar.vy = 0; } // hold it still (fx would make it fall)
+            // picked up (fx.hold): it rides in the arm tip to the mouth; the others leave it alone
+            if (held !== G.sugar) { if (held) fx.release(held); held = fx.hold(G.sugar, 'octopus') ? G.sugar : null; }
+            if (held) held.pos.copy(grabTip);
+            else O.grab = null; // someone else has it
           }
         }
+        if (held && (held.eaten || O.grab?.sugar !== held)) { if (!held.eaten) fx.release(held); held = null; }
 
         cup.update(dt, { octoPos: O.pos, home: O.drape });
       },

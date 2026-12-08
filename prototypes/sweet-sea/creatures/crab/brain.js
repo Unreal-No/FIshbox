@@ -187,12 +187,13 @@ export function createBrain() {
   const sugarHeight = (s) => (s.pos.y - W.floorY) / S; // above the taskbar line, body units
   function tryGrab(inAir = false) {
     if (!sugar || sugar.eaten) return false;
-    // the claws close on it: claim it (it leaves the shared list) and hold a copy until it is eaten
+    // the claws close on it: pick it up (fx.hold: it stops falling and the others leave it alone)
     const z = C.z;
     const sx = laneX(sugar.pos.x, z), sy = sugar.pos.y / persp(z);
     const reachY = C.root.y + B.lift + 0.62 * S;
     if (Math.abs(sx - C.root.x) > 0.35 * S || sy > reachY + (inAir ? 0.25 : 0.12) * S) return false;
-    C.held = sugar; sugar.eaten = true;
+    if (W.hold && !W.hold(sugar)) { sugar = null; return false; }
+    C.held = sugar;
     C.heldPos.set((sx - C.root.x) / S, (sy - C.root.y) / S, 0.5);
     events.push({ type: 'grab', sugar });
     return true;
@@ -347,7 +348,7 @@ export function createBrain() {
 
     // sugar awareness
     const s0 = nearestSugar();
-    if (C.held && !C.held.eaten && C.state !== 'eat') C.held = null;
+    if (C.held && (C.held.eaten || (C.state !== 'eat' && !(J.on && J.kind === 'catch')))) { if (!C.held.eaten) events.push({ type: 'release', sugar: C.held }); C.held = null; }
     if (!C.homeCall && s0 && !C.held && !J.on) {
       if (C.state === 'home') { sugar = s0; startJump('leave'); }
       else if (onGround() && !['chase', 'wait', 'eat'].includes(C.state)) { sugar = s0; setState('chase'); }

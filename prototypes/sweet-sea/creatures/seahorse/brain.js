@@ -246,12 +246,14 @@ export function createBrain() {
         S.fin = damp(S.fin, 0.4, 4, dt);
         desBow = -0.1 * Math.sin(Math.PI * Math.min(1, S.t / 0.5));
         const s = S.sugar;
-        if (s && !s.eaten && world.snout) {
+        // picked up (fx.hold): it stops falling and the others leave it alone while it flies in
+        const mine = s && !s.eaten && (!world.hold || world.hold(s));
+        if (mine && world.snout) {
           const k = 1 - Math.exp(-dt * (6 + 30 * S.t));
           s.pos.lerp(world.snout, k);
-          s.landed = false; s.vy = 0; // keep the tank from setting it back on the floor while it flies in
         }
-        if (S.t > 0.42 || !s || s.eaten) {
+        if (s && !mine && !s.eaten) { S.sugar = null; setState(nearestSugar(world.sugars) ? 'chase' : 'swim', rand(14, 22)); }
+        else if (S.t > 0.42 || !s || s.eaten) {
           if (s && !s.eaten) { s.eaten = true; events.push({ type: 'eat', sugar: s }); }
           S.sugar = null;
           happy();
