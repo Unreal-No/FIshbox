@@ -170,7 +170,7 @@ export function createBrain() {
       if (nextPeek <= 0 && J.drowsy < 0.3) { peekT = rand(1.6, 2.6); nextPeek = rand(7, 13); J.sideTarget = -J.sideTarget; }
       peekT -= dt;
       const nz = Math.max(0, nuzzleT); nuzzleT -= dt;
-      const sinkGoal = 0.03 * S * smooth(0, 0.4, nz) + 0.09 * S * J.asleep - (peekT > 0 ? 0.08 * S * smooth(0, 0.4, peekT) : 0);
+      const sinkGoal = 0.03 * S * smooth(0, 0.4, nz) + 0.05 * S * J.asleep - (peekT > 0 ? 0.08 * S * smooth(0, 0.4, peekT) : 0);
       J.sink += (sinkGoal - J.sink) * (1 - Math.exp(-dt * 3));
       J.pos.copy(seatV); J.pos.y -= J.sink; J.vel.set(0, 0, 0);
       J.bend = 0.0;
@@ -180,7 +180,9 @@ export function createBrain() {
       // glance at the cursor when it is near; otherwise rest in 3/4 view
       const p = w.pointer;
       if (p?.active && p.pos.distanceTo(J.pos) < 4 * S && J.asleep < 0.5) J.sideTarget = 0.5 * Math.sign(p.pos.x - J.pos.x || 1);
-      else if (peekT <= 0 || J.drowsy > 0.3) J.sideTarget = 0.72 * Math.sign(-seatV.x || 1); // rest facing the open screen
+      // rest facing the open screen; dozing off it turns its face to the viewer, so the sleepy face
+      // shows over the tentacles whichever side of the screen its home is on
+      else if (peekT <= 0 || J.drowsy > 0.3) J.sideTarget = (0.72 - 0.5 * J.drowsy) * Math.sign(-seatV.x || 1);
       finRate = 2.0 - 1.2 * J.asleep; finAmp = 0.3 * (1 - 0.6 * J.asleep); finOut = 0.35;
       hugGoal = 1;
       if (w.auto && J.t > J.stateDur && danceT <= 0) launch();

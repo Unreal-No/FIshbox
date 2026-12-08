@@ -79,7 +79,7 @@ export default {
       setVisible(v) { whale.visible = v; cake.group.visible = v; song.points.visible = v; if (!v) dropCandy(); },
       focus: () => whale.position.clone().add(tmp2.set(0, 0.02 * size, 0)),
       status: () => (J.state === 'home' && sleepy > 0.6 ? 'หลับปุ๋ยบนชีสเค้ก' : J.state === 'home' && sleepy > 0.2 ? 'ง่วงนอน' : J.sing > 0.2 && J.state !== 'home' ? 'ร้องเพลงวาฬ' : LABEL[J.state] ?? J.state),
-      actions: { go: () => brain.launch(), home: () => { brain.goHome(); dropCandy(); }, happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
+      actions: { go: () => brain.launch(), home: () => { brain.goHome(); dropCandy(); }, happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { if (J.state === 'home') { brain.happy(); brain.launch(); } else brain.happy(); }
         else { cake.bump(1.5); topping.wobble(4); brain.goHome(); dropCandy(); }

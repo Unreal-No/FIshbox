@@ -61,7 +61,7 @@ export default {
         if (J.state === 'swim' && J.curious > 0.6 && J.aimAmt > 0.4) return 'ส่องโคมดูอย่างสงสัย';
         return LABEL[J.state] ?? J.state;
       },
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'home') { geode.bump(1.6); brain.goHome(); return; }
         if (J.state === 'home') brain.launch(); else brain.happy();

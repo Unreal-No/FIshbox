@@ -506,7 +506,9 @@ export function makeRig(bodyMesh) {
 
       F.flare = B.flare; F.droop = B.droop; F.phase = B.phase / (Math.PI * 2); F.time = time; F.bend = B.bend; F.swim = B.swim;
       F.fold = clamp(B.swim - 0.45, 0, 1) * 0.8;
-      F.home += ((B.state === 'home' ? 1 : 0) - F.home) * (1 - Math.exp(-dt * 2.5));
+      // home fin weight: held through the launch crouch, and eased in during the landing (not after it)
+      const homeT = B.state === 'home' || (B.state === 'launch' && B.t < 0.45) ? 1 : B.state === 'land' ? Math.min(1, Math.max(0, (B.t - 0.4) / 1.2)) : 0;
+      F.home += (homeT - F.home) * (1 - Math.exp(-dt * 2.5));
       targets();
       if (!started) { snap(); started = true; }
       // flaring stiffens the fins (they are held spread); sleeping lets them hang loose

@@ -57,7 +57,7 @@ export default {
         if (J.state === 'home' && mood.drowsy > 0.5) return 'ง่วงนอน';
         return LABEL[J.state] ?? J.state;
       },
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), shy: () => brain.shy(null), trick: () => brain.trick() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), shy: () => brain.shy(null), trick: () => brain.trick(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'home') { basket.bump(1.6); brain.goHome(); return; }
         // a burst of clicks is too much attention: it hides its head

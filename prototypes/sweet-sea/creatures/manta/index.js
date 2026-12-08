@@ -80,7 +80,7 @@ export default {
       setVisible(v) { manta.visible = v; stack.group.visible = v; },
       focus: () => manta.position.clone(),
       status: () => (J.state === 'home' && sleepy > 0.6 ? 'หลับบนกองเครป' : J.looping ? 'ตีลังกาอย่างมีความสุข' : LABEL[J.state] ?? J.state),
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { if (J.state === 'home') { brain.happy(); brain.launch(); } else brain.happy(); }
         else { stack.bump(1.4); brain.goHome(); }
