@@ -112,8 +112,10 @@ uniform float uShimmer, uTime, uGlow;
 function finMaterial(U) {
   const m = new THREE.MeshPhysicalMaterial({
     color: '#ffffff', roughness: 0.32, metalness: 0, transparent: true, side: THREE.DoubleSide, depthWrite: false,
-    envMapIntensity: 0.7, iridescence: 0.8, iridescenceIOR: 1.35, iridescenceThicknessRange: [260, 620],
+    envMapIntensity: 0.7, iridescence: 0.8, iridescenceIOR: 1.35,
   });
+  // set after construction: newer three warns about (and ignores) it in the constructor
+  m.iridescenceThicknessRange = [260, 620];
   m.forceSinglePass = true;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
