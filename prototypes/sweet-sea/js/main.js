@@ -55,9 +55,10 @@ const pxToWorldY = (px) => env.hh - (px / innerHeight) * 2 * env.hh;
 function placeHomes() {
   const y = pxToWorldY(innerHeight - env.barH) + 0.02;
   const on = loaded.filter((L) => L.enabled);
-  // the row of homes must fit the screen: shrink everything a little when many creatures are on
+  // the row of homes must fit the free part of the screen (right of the dock when it is shown):
+  // shrink everything a little when many creatures are on
   const need = on.reduce((a, L) => a + (L.def.homeWidth ?? 1.4) + 0.4, 0);
-  const fit = Math.min(1, (2 * env.hw - 1.2) / (need * S.size));
+  const fit = Math.min(1, rowSpace() / (need * S.size));
   const size = S.size * fit;
   let x = env.hw - 0.6;
   for (const L of on) {
@@ -67,6 +68,24 @@ function placeHomes() {
     L.c.setHome(L.home, size);
     x -= w / 2;
   }
+}
+// world-x span available for the home row: from the dock's right edge (or the screen edge) to the right
+function rowSpace() {
+  const dock = document.getElementById('dock');
+  const leftPx = dock && !dock.hidden ? dock.getBoundingClientRect().right + 12 : 0;
+  const left = (leftPx / innerWidth * 2 - 1) * env.hw;
+  return Math.max(1, env.hw - 0.6 - left);
+}
+// on first load, show as many creatures as fit at a comfortable size; the rest wait in the roster
+function autoSelect() {
+  let need = 0;
+  for (const L of loaded) {
+    need += (L.def.homeWidth ?? 1.4) + 0.4;
+    L.enabled = need * S.size * 0.85 <= rowSpace() || L === loaded[0];
+    L.c.setVisible(L.enabled);
+    L.cb.checked = L.enabled;
+  }
+  placeHomes();
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -134,6 +153,7 @@ const roster = $('roster');
 const rows = loaded.map((L) => {
   const row = document.createElement('label'); row.className = 'row';
   const cb = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
+  L.cb = cb;
   cb.setAttribute('aria-label', 'แสดง ' + L.def.label);
   const name = document.createElement('b'); name.textContent = L.def.label;
   const st = document.createElement('span');
@@ -165,12 +185,13 @@ function setBackground(id) {
 }
 $('bgs').onclick = (e) => { const b = e.target.closest('[data-bg]'); if (b) setBackground(b.dataset.bg); };
 if (params.get('bg')) setBackground(params.get('bg'));
-$('hide').onclick = () => { $('dock').hidden = true; $('show').hidden = false; };
-$('show').onclick = () => { $('dock').hidden = false; $('show').hidden = true; };
+$('hide').onclick = () => { $('dock').hidden = true; $('show').hidden = false; placeHomes(); };
+$('show').onclick = () => { $('dock').hidden = false; $('show').hidden = true; placeHomes(); };
 
 /* ---------- loop ---------- */
 addEventListener('resize', resize);
 resize();
+if (!only) autoSelect();
 for (const L of loaded) L.c.start?.();
 const closeCam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 let closeup = null; // null | {id, part: 'creature'|'home'}
