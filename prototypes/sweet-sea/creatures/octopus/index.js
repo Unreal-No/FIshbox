@@ -185,8 +185,8 @@ export default {
             dir.copy(rootW).sub(rimC); dir.y = 0; dir.normalize();
             P[0].copy(rootW).addScaledVector(dir, 0.1 * S).addScaledVector(up, (0.07 - 0.02 * droop) * S);
             P[1].copy(rimC).addScaledVector(dir, (RIM.r - 0.01) * S).addScaledVector(up, (armR * 0.95) * S);
-            P[2].copy(rimC).addScaledVector(dir, (RIM.r + armR * 1.25) * S).addScaledVector(up, -0.08 * S);
-            P[3].copy(rimC).addScaledVector(dir, (RIM.r + armR * 1.15 + 0.02 - 0.01 * droop) * S).addScaledVector(up, (-0.17 - 0.08 * droop) * S);
+            P[2].copy(rimC).addScaledVector(dir, (RIM.r + armR * 1.45 + 0.01) * S).addScaledVector(up, -0.07 * S);
+            P[3].copy(rimC).addScaledVector(dir, (RIM.r + armR * 1.5 + 0.035 - 0.01 * droop) * S).addScaledVector(up, (-0.13 - 0.08 * droop) * S); // short of the arm length: the tip curls out below
             tmp.copy(dir).addScaledVector(up, 0.4 - 0.6 * droop);
             let wgt = O.drape;
             if (O.fidget && O.fidget.arm === i) {

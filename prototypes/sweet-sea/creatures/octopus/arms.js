@@ -27,7 +27,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 
 // chubby radius along the arm (s 0 root .. 1 tip)
 export function armRadius(s) {
-  return 0.086 * (1 - 0.56 * Math.pow(s, 1.25)) * (1 + 0.08 * Math.sin(Math.PI * Math.min(1, s * 1.6)));
+  return 0.1 * (1 - 0.54 * Math.pow(s, 1.3)) * (1 + 0.08 * Math.sin(Math.PI * Math.min(1, s * 1.6)));
 }
 
 // pudding underside / sides, for pushing the arms out of the head (rest pose, dome local)
@@ -257,7 +257,7 @@ export function makeArms() {
         }
         for (let j = 0; j < NR; j++) {
           const phi = j / NR * TAU, cs = Math.cos(phi), sn = Math.sin(phi);
-          const flat = 1 - 0.16 * Math.max(0, cs); // a slightly flatter underside
+          const flat = 1 - 0.1 * Math.max(0, cs); // a slightly flatter underside
           const o = (base + k * NR + j) * 3;
           pos[o] = C.x + r * (cs * flat * N.x + sn * B.x);
           pos[o + 1] = C.y + r * (cs * flat * N.y + sn * B.y);
