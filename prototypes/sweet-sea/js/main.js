@@ -78,10 +78,13 @@ const row = []; // the homes on the taskbar, right to left (arriving and leaving
 const pxToWorldY = (px) => env.hh - (px / innerHeight) * 2 * env.hh;
 const GAP = 0.4;
 const slot = (L) => L.w + GAP;
-// world-x span available for the home row: from the dock's right edge (or the screen edge) to the right
+// world-x span available for the home row: from the dock's right edge (or the screen edge) to the right.
+// When the dock floats above the homes (narrow screens lift it), the whole width is free.
 function rowSpace() {
   const dock = document.getElementById('dock');
-  const leftPx = dock && !dock.hidden ? dock.getBoundingClientRect().right + 12 : 0;
+  const r = (dock.hidden ? document.getElementById('show') : dock).getBoundingClientRect(); // the dock or its "show" pill
+  const homeTopPx = innerHeight - env.barH - (1.7 * S.size / (2 * env.hh)) * innerHeight;
+  const leftPx = r && r.bottom > homeTopPx ? r.right + 12 : 0;
   const left = (leftPx / innerWidth * 2 - 1) * env.hw;
   return Math.max(1, env.hw - 0.6 - left);
 }

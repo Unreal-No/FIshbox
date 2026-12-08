@@ -63,6 +63,9 @@ const SCENARIOS = {
     ['v-6-pin', "sea.pin(sea.roster().find((r) => r.state === 'away').id); sea.step(2.5)"],
     ['v-7', 'sea.step(3)'],
     ['v-8-settled', 'sea.step(10)'],
+    // hiding the dock frees the taskbar: more guests come, one after another
+    ['v-9-dock-hidden', "document.getElementById('hide').click(); sea.step(4)"],
+    ['v-10', 'sea.step(12)'],
   ],
   all: [['a-0', 'sea.step(0.5)'], ['a-1', "document.getElementById('go').click(); sea.step(5)"], ['a-2', 'sea.step(6)'], ['a-3', "document.getElementById('home').click(); sea.step(16)"]],
 };

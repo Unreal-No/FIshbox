@@ -111,6 +111,11 @@ canvas#stage.hot { cursor: pointer; }
 .tiny { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
 input[type="range"] { width: 100%; accent-color: var(--accent); }
 #show { position: fixed; left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); border: 1px solid var(--line); background: var(--glass); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+/* narrow screens: the dock floats above the row of homes instead of beside it */
+@media (max-width: 640px) {
+  .dock, #show { bottom: calc(env(safe-area-inset-bottom, 0px) + 46px + 132px); }
+  .dock { max-height: calc(100vh - 200px); }
+}
 #loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); color: #3b4a6a; pointer-events: none; }
 </style>
 
