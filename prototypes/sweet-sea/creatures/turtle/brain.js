@@ -22,6 +22,7 @@ export const LABEL = {
   return: 'กำลังว่ายกลับตะกร้า', land: 'ลงนอนในตะกร้า',
 };
 
+const HOME_FEATHER = -0.6;
 const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -406,7 +407,8 @@ export function createBrain() {
     if (flipMode === 'home' && !st.on) {
       // resting over the rim; a slow lazy stretch now and then
       const lazy = Math.pow(Math.max(0, Math.sin(clock * 0.45)), 8) * (1 - (J.sleepy ?? 0));
-      cur[0] = -0.5 + 0.4 * lazy; cur[1] = 0.3 - 0.15 * lazy; cur[2] = 0.1 * lazy;
+      // feathered so the flat of the paddle faces out over the rim (reads as a paddle, not a wedge)
+      cur[0] = -0.5 + 0.4 * lazy; cur[1] = 0.3 - 0.15 * lazy; cur[2] = HOME_FEATHER + 0.1 * lazy;
     } else if (st.on) {
       st.u += dt / st.dur;
       if (st.u >= 1) { st.on = false; st.u = 0; st.glide = 0; strokeCurve(1, cur); }

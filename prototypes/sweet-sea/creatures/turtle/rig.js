@@ -216,18 +216,18 @@ function skinMaterial({ instanced = false, flipper = false } = {}) {
 // An airfoil paddle: span along +X (uv.x = 0 root .. 1 tip), chord along Y (leading edge +Y), thickness
 // along Z (symmetric, so the right flipper can be the left one turned 180° about Y). The blade sweeps
 // back toward the tip like a sickle. uv.y = how much of the scale pattern shows (leading edge).
-function flipperGeometry({ len = 1, chord = 0.32, thick = 0.075, sweep = 0.22, round = false, nS = 20, nR = 16, pale = '#8ddcb6', base = '#45b885', edge = '#74d2a6' } = {}) {
+function flipperGeometry({ len = 1, chord = 0.32, thick = 0.075, sweep = 0.22, round = false, taper = 0.68, tipPow = 9, thinTip = 0.6, trail = 0.45, nS = 20, nR = 16, pale = '#8ddcb6', base = '#45b885', edge = '#74d2a6' } = {}) {
   const pos = [], uv = [], col = [], idx = [];
   const cB = new THREE.Color(base), cP = new THREE.Color(pale), cE = new THREE.Color(edge), c = new THREE.Color();
   for (let i = 0; i <= nS; i++) {
     const s = i / nS;
     // chord: front = a long sickle, widest ~20% out, tapering steadily to a rounded tip;
     // rear (round) = a short rounded paddle
-    const tipR = Math.sqrt(Math.max(0, 1 - Math.pow(s, round ? 2 : 9)));
+    const tipR = Math.sqrt(Math.max(0, 1 - Math.pow(s, round ? 2 : tipPow)));
     const w = round
       ? chord * (0.62 + 0.38 * smooth(0, 0.45, s)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, s - 0.3) / 0.7, 2)))
-      : chord * (0.74 + 0.26 * smooth(0, 0.2, s)) * (1 - 0.68 * Math.pow(smooth(0.15, 1, s), 1.1)) * tipR;
-    const th = thick * (1 - 0.6 * s) * (0.3 + 0.7 * tipR);
+      : chord * (0.74 + 0.26 * smooth(0, 0.2, s)) * (1 - taper * Math.pow(smooth(0.15, 1, s), 1.1)) * tipR;
+    const th = thick * (1 - thinTip * s) * (0.3 + 0.7 * tipR);
     const cx = len * s;
     const cy = -sweep * len * s * s - 0.1 * chord * s; // the spine swings back
     for (let j = 0; j <= nR; j++) {
@@ -236,7 +236,7 @@ function flipperGeometry({ len = 1, chord = 0.32, thick = 0.075, sweep = 0.22, r
       const ca = Math.cos(a), sa = Math.sin(a);
       const yy = ca * w * 0.5;
       const lead = (ca + 1) / 2;
-      const tz = sa * th * 0.5 * (0.45 + 0.75 * Math.sqrt(lead)) * (1 - 0.15 * ca * ca * (1 - lead));
+      const tz = sa * th * 0.5 * (trail + (1.2 - trail) * Math.sqrt(lead)) * (1 - 0.15 * ca * ca * (1 - lead));
       pos.push(cx + 0.03 * chord * ca * s, cy + yy + 0.12 * w, tz);
       const sc = smooth(0.25, 0.9, lead) * smooth(0.0, 0.25, s) * (1 - smooth(0.85, 1, s));
       uv.push(s, sc);
@@ -377,7 +377,7 @@ export function makeRig(bodyMesh, headMesh) {
   mouth.position.copy(mouthAnchor.p).addScaledVector(mouthAnchor.n, -0.003);
   mouth.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), mouthAnchor.n);
 
-  /* ----- flippers: front pair (long sickle blades) + rear pair (small round paddles) ----- */
+  /* ----- flippers: front pair (plump paddles) + rear pair (small round paddles) ----- */
   const flipMat = skinMaterial({ instanced: true, flipper: true });
   const flipMesh = (geo) => {
     const a = new THREE.InstancedBufferAttribute(new Float32Array(2 * 3), 3);
@@ -387,14 +387,15 @@ export function makeRig(bodyMesh, headMesh) {
     rig.add(m);
     return { m, a };
   };
-  const frontF = flipMesh(flipperGeometry({ len: 1, chord: 0.4, thick: 0.085, sweep: 0.42 }));
-  const rearF = flipMesh(flipperGeometry({ len: 1, chord: 0.62, thick: 0.13, sweep: 0.12, round: true }));
+  // front: plump paddles (soft thick root, broad rounded tip, a gentle backward sweep), not blades
+  const frontF = flipMesh(flipperGeometry({ len: 1, chord: 0.58, thick: 0.22, sweep: 0.26, taper: 0.3, tipPow: 2.2, thinTip: 0.4, trail: 0.72, nS: 22, nR: 18 }));
+  const rearF = flipMesh(flipperGeometry({ len: 1, chord: 0.66, thick: 0.22, sweep: 0.12, round: true, thinTip: 0.4, trail: 0.72 }));
   // root positions (shell frame), span length, chord scale
   const FL = [
-    { p: new THREE.Vector3(0.24, -0.06, 0.3), len: 0.58, ch: 1.0, side: 1, front: true, M: frontF, k: 0 },
-    { p: new THREE.Vector3(0.24, -0.06, -0.3), len: 0.58, ch: 1.0, side: -1, front: true, M: frontF, k: 1 },
-    { p: new THREE.Vector3(-0.36, -0.08, 0.22), len: 0.25, ch: 1.0, side: 1, front: false, M: rearF, k: 0 },
-    { p: new THREE.Vector3(-0.36, -0.08, -0.22), len: 0.25, ch: 1.0, side: -1, front: false, M: rearF, k: 1 },
+    { p: new THREE.Vector3(0.24, -0.06, 0.3), len: 0.47, ch: 1.0, side: 1, front: true, M: frontF, k: 0 },
+    { p: new THREE.Vector3(0.24, -0.06, -0.3), len: 0.47, ch: 1.0, side: -1, front: true, M: frontF, k: 1 },
+    { p: new THREE.Vector3(-0.36, -0.08, 0.22), len: 0.27, ch: 1.0, side: 1, front: false, M: rearF, k: 0 },
+    { p: new THREE.Vector3(-0.36, -0.08, -0.22), len: 0.27, ch: 1.0, side: -1, front: false, M: rearF, k: 1 },
   ];
 
   /* ---------- per-frame ---------- */
