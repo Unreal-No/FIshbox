@@ -104,8 +104,8 @@ export function makeHome(cookieGeo) {
   const lid = new THREE.Mesh(lidGeo, lidMat); lid.name = 'lid';
   const LID_TILT = -1.25; // standing on its rim, knob outward, leaning back onto the jar
   const lidPivot = new THREE.Group(); // on the floor, where the lid's rim touches it
-  lidPivot.position.set(0.43, 0, 0.08);
-  lidPivot.rotation.set(0, -0.5, 0);
+  lidPivot.position.set(0.36, 0, -0.05); // tucked in against the jar so the home stays within its slot
+  lidPivot.rotation.set(0, -0.78, 0);
   lidPivot.add(lid);
   function placeLid(tilt) { // keep the rim point (0.31, 0, 0) on the pivot
     lid.rotation.set(0, 0, tilt);
@@ -118,7 +118,7 @@ export function makeHome(cookieGeo) {
   const cmat = tintedMaterial({ zoneMix: [0, 1, 0, 0] });
   const cookies = new THREE.InstancedMesh(cookieGeo, cmat, 4); cookies.name = 'cookies';
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  [[JAR.x - 0.08, 0.44, 0.03, 0.7, 0, 0.35, 1.0, '#cdb6ff'], [JAR.x + 0.1, 0.43, -0.06, 0.5, 0.4, -0.45, 1.0, '#ffe48a'], [-0.36, 0.0, 0.33, 0, 0.6, 0, 0.95, '#ffb4c8'], [-0.4, 0.06, 0.23, -0.9, 0.3, 0.1, 0.95, '#a8ecd4']]
+  [[JAR.x - 0.08, 0.44, 0.03, 0.7, 0, 0.35, 1.0, '#cdb6ff'], [JAR.x + 0.1, 0.43, -0.06, 0.5, 0.4, -0.45, 1.0, '#ffe48a'], [-0.3, 0.0, 0.36, 0, 0.6, 0, 0.95, '#ffb4c8'], [-0.35, 0.06, 0.27, -0.9, 0.3, 0.1, 0.95, '#a8ecd4']]
     .forEach(([x, y, z, rx, ry, rz, s, col], i) => {
       cookies.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new THREE.Vector3(s, s, s)));
       cookies.setColorAt(i, new THREE.Color(col));

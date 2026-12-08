@@ -14,7 +14,7 @@ import { makeHome } from './home.js';
 export default {
   id: 'starfish',
   label: 'ปลาดาวคุกกี้',
-  homeWidth: 1.2,
+  homeWidth: 1.1,
 
   async create(ctx) {
     const { scene, fx } = ctx;
