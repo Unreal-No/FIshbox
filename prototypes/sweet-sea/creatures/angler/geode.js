@@ -64,10 +64,28 @@ export function makeGeode(geodeMesh) {
   shellMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float _zone; varying float vDruzy; varying vec3 vP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDruzy = step(1.5, _zone) * step(_zone, 2.5); vP = position;');
+      .replace('#include <common>', '#include <common>\nattribute float _zone; varying float vDruzy, vBand; varying vec3 vP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDruzy = step(1.5, _zone) * step(_zone, 2.5); vBand = step(0.5, _zone) * step(_zone, 1.5); vP = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uGlow, uTime; varying float vDruzy; varying vec3 vP;')
+      .replace('#include <common>', '#include <common>\nuniform float uGlow, uTime; varying float vDruzy, vBand; varying vec3 vP;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          // the broken front lip: dark plum rock (not a pale bowl edge); inside it, sugar crystals:
+          // raspberry-lilac facets, deeper toward the back of the hollow
+          vec3 q = vP * 34.0, qi = floor(q), qf = fract(q); qf = qf * qf * (3.0 - 2.0 * qf);
+          #define GH(o) fract(sin(dot(qi + o, vec3(12.9898, 78.233, 37.719))) * 43758.5453)
+          float vn = mix(mix(mix(GH(vec3(0,0,0)), GH(vec3(1,0,0)), qf.x), mix(GH(vec3(0,1,0)), GH(vec3(1,1,0)), qf.x), qf.y),
+                         mix(mix(GH(vec3(0,0,1)), GH(vec3(1,0,1)), qf.x), mix(GH(vec3(0,1,1)), GH(vec3(1,1,1)), qf.x), qf.y), qf.z);
+          float lip = vBand;
+          vec3 rock = mix(vec3(0.12, 0.06, 0.2), vec3(0.22, 0.12, 0.34), vn);
+          vec3 sugar = mix(vec3(0.5, 0.17, 0.45), vec3(0.85, 0.55, 0.85), smoothstep(0.3, 0.8, vn));
+          sugar *= 0.7 + 0.3 * smoothstep(0.0, 0.4, vP.z);
+          diffuseColor.rgb = mix(diffuseColor.rgb, sugar, vDruzy);
+          diffuseColor.rgb = mix(diffuseColor.rgb, rock, clamp(lip, 0.0, 1.0));
+        }`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.sheenColor *= 1.0 - 0.85 * max(vBand, 0.5 * vDruzy);')
+      // the room light lifts the dark rock toward lavender: hold the lip down so it reads as plum stone
+      .replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - 0.5 * vBand - 0.12 * vDruzy;\n#include <opaque_fragment>')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * 0.08;
         // sugar druzy: a warm inner glow and tiny twinkling grains
@@ -75,7 +93,7 @@ export function makeGeode(geodeMesh) {
         float tw = smoothstep(0.93, 1.0, grain) * (0.5 + 0.5 * sin(uTime * 2.0 + grain * 40.0));
         totalEmissiveRadiance += vDruzy * (diffuseColor.rgb * (0.06 + 0.3 * uGlow) + vec3(1.0, 0.95, 0.9) * tw * 0.5);`);
   };
-  shellMat.customProgramCacheKey = () => 'angler-geode';
+  shellMat.customProgramCacheKey = () => 'angler-geode-2';
   geodeMesh.material = shellMat;
   geodeMesh.position.set(0, 0, 0); geodeMesh.rotation.set(0, 0, 0); geodeMesh.scale.setScalar(1);
   // the zone attribute may be named _zone or _ZONE depending on the loader

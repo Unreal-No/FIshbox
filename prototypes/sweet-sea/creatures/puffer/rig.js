@@ -426,9 +426,9 @@ export function makeRig(bodyMesh) {
       const upA = -1.0 + 1.12 * lu - 0.75 * (1 - smooth(0, 0.06, lu));
       const loA = 1.05 - 1.21 * ll + 0.75 * (1 - smooth(0, 0.06, ll)) - Math.max(0, expr.lidL - 1) * 0.8;
       qa.setFromAxisAngle(v1.set(1, 0, 0), upA); qb.copy(S.quat).multiply(qa);
-      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr)));
+      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr * (1 - 0.012 * hc)))); // happy: tucked under the lower lid so the ^ lash stays on top
       qa.setFromAxisAngle(v1.set(1, 0, 0), Math.PI + loA); qb.copy(S.quat).multiply(qa);
-      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * 0.995)));
+      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * (0.995 + 0.01 * hc))));
     });
     eyeMesh.instanceMatrix.needsUpdate = true; hl.instanceMatrix.needsUpdate = true; lids.instanceMatrix.needsUpdate = true;
 
