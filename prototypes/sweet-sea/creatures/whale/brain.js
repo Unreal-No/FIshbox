@@ -21,7 +21,7 @@ import * as THREE from 'three';
 
 export const LABEL = {
   home: 'นอนบนชีสเค้ก', launch: 'ออกจากบ้าน', swim: 'ว่ายร่อนช้า ๆ', wave: 'โบกครีบทักทาย',
-  chase: 'อ้าปากรอเม็ดน้ำตาล', gulp: 'อึก! กลืนน้ำตาล', breach: 'กระโดดม้วนตัว', return: 'กำลังว่ายกลับบ้าน', land: 'ค่อย ๆ ลงนอนบนชีสเค้ก',
+  chase: 'อ้าปากรอเม็ดน้ำตาล', gulp: 'อึก! กลืนน้ำตาล', breach: 'กระโดดม้วนตัว', return: 'กำลังว่ายกลับบ้าน', land: 'ค่อย ๆ ลงนอนบนชีสเค้ก', leave: 'ไปเที่ยวที่อื่น',
 };
 
 const TAU = Math.PI * 2;
@@ -81,8 +81,17 @@ export function createBrain() {
   }
   function wave(dur = rand(2.2, 3.2)) { if (W.waveT < 0) { W.waveT = 0; W.waveDur = dur; } }
 
+  // visits: travel = ±1 while it swims off screen that way; free = side walls off while it is outside
+  // the screen (leaving, or just come in); entry = an arrival from that edge, placed on the next step
+  let travel = 0, free = false, entry = 0;
+  function leave(dir) {
+    travel = dir || 1; free = true; J.homeCall = false;
+    if (J.state === 'home') launch(); else if (J.state !== 'launch') setState('leave');
+  }
+  function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function launch() {
     J.homeCall = false;
+    if (J.state === 'leave') { travel = 0; free = false; setState('swim', rand(22, 36)); return; }
     if (J.state === 'return' || J.state === 'land') { setState('swim', rand(22, 36)); return; }
     if (J.state !== 'home') return;
     pop = false; setState('launch');
@@ -146,7 +155,7 @@ export function createBrain() {
     const dist = dir.length();
     if (dist > 1e-5) dir.multiplyScalar(1 / dist);
     const m = 1.6 * S;
-    dir.x += (smooth(m, 0, J.pos.x + w.hw) - smooth(m, 0, w.hw - J.pos.x)) * 1.6;
+    if (!free) dir.x += (smooth(m, 0, J.pos.x + w.hw) - smooth(m, 0, w.hw - J.pos.x)) * 1.6;
     dir.y += (smooth(m, 0, J.pos.y - w.floorY - 0.5 * S) - smooth(m, 0, w.hh - J.pos.y)) * 1.6;
     for (const o of w.others ?? []) {
       tmp.copy(J.pos).sub(o.pos); tmp.z = 0;
@@ -176,7 +185,7 @@ export function createBrain() {
     J.vel.x = damp(J.vel.x, tmp.x, 2.5, dt); J.vel.y = damp(J.vel.y, tmp.y, 2.5, dt);
     J.pos.addScaledVector(J.vel, dt);
     const lim = 0.6 * S;
-    J.pos.x = clamp(J.pos.x, -w.hw + lim, w.hw - lim);
+    if (!free) J.pos.x = clamp(J.pos.x, -w.hw + lim, w.hw - lim);
     J.pos.y = clamp(J.pos.y, w.floorY + 0.5 * S, w.hh - lim);
   }
 
@@ -190,6 +199,16 @@ export function createBrain() {
     let sweepGoal = 0, nearGoal = null, rollGoal = 0;
     happyStack = Math.max(0, happyStack - dt * 0.5);
     const sleepy = w.sleepy ?? 0;
+
+    if (entry) {
+      // swim in from just off screen on that side, above the homes, already cruising inward
+      J.pos.set(entry * (w.hw + 2.0 * S), clamp(w.seat.y + 2.6 * S, w.floorY + 1.6 * S, w.hh - 1.2 * S), 0);
+      J.head = entry > 0 ? Math.PI - 0.1 : 0.1; J.headV = 0; J.hb = 0;
+      J.speed = speedGoal = 1.3 * S; J.vel.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed);
+      if ('face' in J) { J.face = -entry; J.faceV = 0; } facingGoal = -entry;
+      free = true; entry = 0; J.homeCall = true; setState('return');
+    }
+    if (free && !travel && Math.abs(J.pos.x) < w.hw - 1.2 * S) free = false; // back inside the screen
 
     if (J.state === 'home') {
       J.hb = damp(J.hb, 1, 6, dt);
@@ -213,7 +232,7 @@ export function createBrain() {
         if (J.t > 0.55) {
           pop = true; J.t = 0; J.crouch = 0;
           const A = openArea(w, S);
-          const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
+          const side = travel || (J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
           J.head = Math.atan2(1.3, 0.6 * side); J.headV = 0;
           J.speed = 1.9 * S * Math.sqrt(E); J.vel.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed);
           J.face = side; facingGoal = side;
@@ -226,7 +245,7 @@ export function createBrain() {
         J.hb = 1 - smooth(0, 1.0, J.t);
         steer(dt, w, S, W.wp, 1.5 * S, { noFlat: true, turnW: 1.3 });
         physics(dt, w, S);
-        if (J.t > 1.05) { J.hb = 0; setState('swim', rand(24, 38)); }
+        if (J.t > 1.05) { J.hb = 0; if (travel) setState('leave'); else setState('swim', rand(24, 38)); }
       }
     } else if (J.state === 'land') {
       exciteGoal = 0.1;
@@ -267,7 +286,7 @@ export function createBrain() {
       J.hb = damp(J.hb, 0, 6, dt);
       const Es = J.state === 'swim' || J.state === 'wave' ? E : Math.max(E, 0.6 + 0.4 * E), sE = Math.sqrt(Es);
       if (J.state !== 'gulp') {
-        const sugar = J.homeCall ? null : nearestSugar(w.sugars);
+        const sugar = J.homeCall || travel ? null : nearestSugar(w.sugars);
         if (sugar && J.state !== 'chase') { setState('chase'); events.push({ type: 'happy', small: true }); W.glide = false; W.waveT = -1; }
         if (!sugar && J.state === 'chase') setState('swim', rand(14, 24));
         chase = sugar;
@@ -303,6 +322,11 @@ export function createBrain() {
           happy(true);
           if (happyStack > 0 && lastW) startBreach(w, S); // a full tummy: very happy
         }
+      } else if (J.state === 'leave') {
+        // off on a visit: an unhurried, purposeful cruise out past the edge, rising a little
+        tmp.set(travel * (w.hw + 4 * S), clamp(J.pos.y + 0.5 * S, w.floorY + 1.5 * S, w.hh - 1.3 * S), 0);
+        exciteGoal = 0.4; W.glide = false;
+        steer(dt, w, S, tmp, 1.4 * S * sE, { maxRate: 1.6 });
       } else if (J.state === 'return') {
         exciteGoal = 0.3;
         tmp.copy(w.seat); tmp.y += 1.2 * S; tmp.x += 0.8 * S;
@@ -422,5 +446,5 @@ export function createBrain() {
     return out;
   }
 
-  return { J, step, launch, goHome, happy: () => happy(false), sing, wave };
+  return { J, step, launch, goHome, leave, arrive, happy: () => happy(false), sing, wave };
 }

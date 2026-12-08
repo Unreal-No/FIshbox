@@ -65,7 +65,7 @@ export default {
       setVisible(v) { shark.visible = v; donut.group.visible = v; },
       focus: () => shark.position.clone().addScaledVector(fwd, 0.1 * size).add(tmp.set(0, 0.04 * size, 0)),
       status: () => (J.state === 'home' && sleepy > 0.6 ? 'หลับปุ๋ยบนโดนัท' : LABEL[J.state] ?? J.state),
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { if (J.state === 'home') { brain.happy(); brain.launch(); } else brain.happy(); }
         else { donut.bump(1.6); brain.goHome(); }

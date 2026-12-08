@@ -71,7 +71,7 @@ export default {
       setVisible(v) { nar.visible = v; sundae.group.visible = v; spout.points.visible = v; if (!v) dropCandy(); },
       focus: () => nar.position.clone().add(tmp2.set(0, 0.03 * size, 0)),
       status: () => (J.state === 'home' && sleepy > 0.6 ? 'หลับปุ๋ยบนซันเดย์' : J.state === 'home' && sleepy > 0.2 ? 'ง่วงนอน' : LABEL[J.state] ?? J.state),
-      actions: { go: () => brain.launch(), home: () => { brain.goHome(); dropCandy(); }, happy: () => brain.happy() },
+      actions: { go: () => brain.launch(), home: () => { brain.goHome(); dropCandy(); }, happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { if (J.state === 'home') { brain.happy(); brain.launch(); } else brain.happy(); }
         else { sundae.bump(1.6); brain.goHome(); dropCandy(); }
