@@ -269,7 +269,7 @@ export function makeRig(bodyMesh) {
 
   /* ---------- fin definitions (rest shape in body-local space) ---------- */
   // each: nr rays × nv nodes; rest(u, v, F, out) → local position. F = live params (see update)
-  const F = { flare: 0, droop: 1, phase: 0, time: 0, bend: 0, swim: 0, fold: 0 };
+  const F = { flare: 0, droop: 1, phase: 0, time: 0, bend: 0, swim: 0, fold: 0, home: 1 };
   const tmpV = new THREE.Vector3(), dir = new THREE.Vector3();
   const fins = [];
   function fin(o) { fins.push(o); return o; }
@@ -281,7 +281,9 @@ export function makeRig(bodyMesh) {
       const len = 0.62 * (0.86 + 0.14 * Math.cos(th0 * 1.3)) * (1 + 0.1 * F.flare);
       const by = 0.012 + (u - 0.5) * 0.11;
       const bz = bendZ(TAIL_X, F.bend), slope = (bendZ(TAIL_X + 0.01, F.bend) - bendZ(TAIL_X - 0.01, F.bend)) / 0.02;
-      const ang = Math.atan(slope) * 1.6; // the fan follows the swaying tail root (and a bit more)
+      // the fan follows the swaying tail root (and a bit more); at home it swings toward the near flank so
+      // it drapes over the front of the glass instead of hanging behind it
+      const ang = Math.atan(slope) * 1.6 + 1.35 * F.home;
       dir.set(-Math.cos(th), Math.sin(th), 0);
       const dx = dir.x * Math.cos(ang), dz = -dir.x * Math.sin(ang);
       const s = len * v;
@@ -499,6 +501,7 @@ export function makeRig(bodyMesh) {
 
       F.flare = B.flare; F.droop = B.droop; F.phase = B.phase / (Math.PI * 2); F.time = time; F.bend = B.bend; F.swim = B.swim;
       F.fold = clamp(B.swim - 0.45, 0, 1) * 0.8;
+      F.home += ((B.state === 'home' ? 1 : 0) - F.home) * (1 - Math.exp(-dt * 2.5));
       targets();
       if (!started) { snap(); started = true; }
       // flaring stiffens the fins (they are held spread); sleeping lets them hang loose
