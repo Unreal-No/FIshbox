@@ -211,7 +211,7 @@ const FRAG_FACE = /* glsl */`
     float lw = 0.1 * (1.0 - 0.45 * x2) + 0.035 * uHappy;
     float line = (1.0 - smoothstep(lw - aay, lw + aay, abs(e.y - yU))) * smoothstep(0.04, 0.2, uLid) * (1.0 - smoothstep(0.92, 1.08, rho)) * front;
     diffuseColor.rgb = mix(diffuseColor.rgb, ink * 1.25 + vec3(0.05, 0.02, 0.06), line);
-    faceMask = max(inEye, line);
+    faceMask = max(eyeVis, line); // the closed lid is skin: it keeps the body's tone and glow
     /* the smile: a long gentle whale smile around the snout, its corners curling up under the eyes */
     {
       float ph = atan(vRest.z, vRest.x - uMouthP.x);
