@@ -1,6 +1,6 @@
 # Sweet Sea: creature guide
 
-Every resident of the tank is a folder `creatures/<id>/` with an `index.js`. The tank (`js/main.js`) gives each one a home slot on the taskbar (right to left), shares the effects and the sugar stars, routes clicks, and shows the creature's status in the dock. **The jelly-cupcake (`creatures/jelly/`) is the reference** for look, feel and code quality. Read it first.
+Every resident of the tank is a folder `creatures/<id>/` with an `index.js`. The tank (`js/main.js`) gives each one a home slot on the taskbar (right to left), shares the effects and the sugar stars, routes clicks, and shows the creature's status in the dock. Not everyone fits on the taskbar at once: the ones that fit live there and the others are away; every few minutes a guest visits and a resident leaves (see *Visiting* below). **The jelly-cupcake (`creatures/jelly/`) is the reference** for look, feel and code quality. Read it first.
 
 ## Style (match the jelly-cupcake)
 
@@ -24,11 +24,18 @@ export default {
 
 `ctx` is `{ THREE, scene, fx, base, load(path), meshOf(gltf) }`:
 
-- **`scene`:** add your objects to it.
+- **`scene`:** add **all** your objects to it (it is your creature's own layer, not the real scene; the tank moves your home into a second layer after `create()`, see *Visiting*). `scene.add` / `scene.remove` work as usual at any time.
 - **`fx`:** the shared effects:
   - `fx.bubble(pos, size)`, `fx.burst(pos, size)` (happy)
-  - `fx.eat(sugar)`: call this when you eat a sugar; also set `sugar.eaten = true`
-  - `fx.sugars`: the sugars currently out
+  - `fx.eat(sugar)`: call this when you eat a sugar (falling, landed or held); also set `sugar.eaten = true`
+  - `fx.sugars`: the sugars currently out. Each is `{ pos, eaten, heldBy, landed }`; `pos` is live (read it, do not keep a copy).
+  - **Holding a sugar** (carry it in a claw, arm or snout before eating):
+    - `fx.hold(sugar, id)` → `true` if you got it (`false` if it is eaten or someone else holds it). It stops falling and `sugar.heldBy = id`.
+    - While you hold it, move it yourself every frame: `sugar.pos.copy(clawTipWorld)`. The star keeps its own look, halo and twinkles.
+    - Then `fx.eat(sugar)` (sparkles and hearts where it is) or `fx.release(sugar)` (it drifts down again from where it is).
+    - A held sugar is only in **its holder's** `world.sugars`, so others stop chasing it; if you iterate `fx.sugars` directly, skip `s.heldBy && s.heldBy !== id`.
+    - The tank releases what you hold if you leave on a visit or are hidden. `fx.free(id)` lists the sugars you may go for.
+    - Do not set `sugar.landed`, `sugar.vy` or `sugar.eaten` to keep a star still; that is what `hold` is for. (Old code that does still works.)
 - **`load('media/x.gltf.json')`:** loads a baked model from your folder. **`meshOf(gltf)`** returns its first mesh.
 
 `creature` must provide:
@@ -36,17 +43,29 @@ export default {
 | member | meaning |
 | --- | --- |
 | `pick: { creature: Object3D, home: Object3D }` | what clicks are tested against |
-| `setHome(pos: Vector3, size)` | bottom-centre of the home on the taskbar, and the global size (1 = default; scale everything by it). Called on resize and when the size slider moves. |
-| `setVisible(bool)` | the dock checkbox |
+| `setHome(pos: Vector3, size)` | bottom-centre of the home on the taskbar, and the size (1 = default; scale everything by it). Called on resize, when the size slider moves, and **every frame while the row glides** (when a neighbour arrives or leaves the home slides sideways): keep it cheap, and if the creature is at home, move it with the home. All homes on the taskbar share one size. |
+| `setVisible(bool)` | `false` while the creature is away (or not shown); drop anything you hold. Away creatures get no `update()` calls. |
 | `focus(): Vector3` | the creature's centre (camera target for close-ups; other creatures avoid it) |
 | `status(): string` | a short Thai label of what it is doing now (e.g. นั่งอยู่บ้าน, ว่ายเล่น, ไล่จับเม็ดน้ำตาล, กำลังกลับบ้าน, หลับ) |
-| `actions: { go(), home(), happy() }` | leave home / come home / be happy (used by the dock buttons and the capture tool) |
+| `actions: { go(), home(), happy() }` | leave home / come home / be happy (used by the dock buttons, visits and the capture tool) |
 | `onClick(part)` | `'creature'` or `'home'` was clicked |
 | `onSugar(pos)` | optional: a sugar star was just dropped |
 | `update(dt, world)` | every frame |
 | `start()` | optional: called once after the first `setHome` |
 
-`world` is `{ time, size, energy (0.4–1.8), auto (go out on its own now and then), hw, hh (half screen size in world units; the screen is x ∈ [−hw, hw], y ∈ [−hh, hh], z = 0 plane), floorY (top of the taskbar), sugars, pointer {active, pos}, others: [{id, pos}] }`.
+`world` is `{ time, size, energy (0.4–1.8), auto (go out on its own now and then), hw, hh (half screen size in world units; the screen is x ∈ [−hw, hw], y ∈ [−hh, hh], z = 0 plane), floorY (top of the taskbar), sugars (minus the ones others hold), pointer {active, pos}, others: [{id, pos}] (only creatures that are here, your own entry included) }`.
+
+### Visiting
+
+The taskbar holds as many homes as fit right of the dock (about 7 at 1280 px). The rest are away. Every 2–3.5 minutes:
+
+1. **A guest arrives.** The tank shows it (`setVisible(true)`), gives it a slot next to the resident who will leave (`setHome`), calls `actions.go()` and slides its layer in from the screen edge to its own position over 3–7 s. Its home grows up out of the taskbar with a little overshoot and a burst of bubbles. Then `actions.home()`.
+2. **A resident leaves** (the one home longest, never a ticked one). `actions.happy()` (a goodbye wave), then `actions.go()`; its layer drifts off toward the edge, faster and faster, while its home sinks away. Off screen: `actions.home()` and `setVisible(false)`.
+3. Neighbouring homes glide apart or together (`setHome` each frame).
+
+The slide is added on top of your own motion, so nothing is needed from you. It reads best if the creature is swimming (not sitting) while it happens. If you want it to swim off itself, say so in your report (a future optional `actions.leave(dir)`).
+
+In the dock each creature is a chip: the dot shows where it is (filled: home, amber: arriving or leaving, hollow: away) and the tooltip shows `status()`. Ticking a chip keeps that creature home for good (an away one comes straight away; someone unticked makes room). With *สลับกันมาเยี่ยม* off, exactly the ticked ones live on the taskbar. With `?only=<id>`, everything loaded is home and visiting is off.
 
 **Behaviour checklist:**
 
@@ -75,11 +94,13 @@ export default {
 
 - **Model alone:** `node tools/forge/src/cli.mjs render <spec.json> -o out.png --views side,3q,front,top --bg dark,light --preset soft`
 - **In the tank:**
-  - `node prototypes/sweet-sea/tools/capture.cjs <outDir> <scenario> <id>`, where the scenario is one of: `tour`, `close`, `home`, `idle`, `sugar`, `stress`, `dark`.
-  - Add `--all` for the whole tank.
+  - `node prototypes/sweet-sea/tools/capture.cjs <outDir> <scenario> <id>`, where the scenario is one of: `tour`, `close`, `home`, `idle`, `sugar`, `stress`, `dark`, and with `--all`: `all` (everyone out and back) and `visit` (a guest arrives while a resident leaves, then an away creature is ticked in).
+  - Add `--all` for the whole tank (only the residents that fit are home; your creature may be away, use `sea.pin(id)` to bring it).
+  - `--bg=deep` or `--bg=reef` starts on a painted backdrop; `--size=900x700` sets the viewport (default 1280x760).
   - It prints JSON with `errors`, which must be empty.
 - **Interactive:** in Playwright, `window.sea` gives:
   - `step(sec)`, `creatures[id]` (your API, including any `debug` you expose)
+  - `visit()` (swap a guest in now), `roster()` (who is here, arriving, leaving or away), `pin(id)` (toggle the tick)
   - `closeup(id, 'creature'|'home')`, `dropSugar(x, y)`, `pointer(x, y)`
 
 ## Rules

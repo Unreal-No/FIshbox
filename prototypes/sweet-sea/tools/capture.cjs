@@ -3,8 +3,9 @@
 // usage (from the repo root):
 //   node prototypes/sweet-sea/tools/capture.cjs <outDir> <scenario> [creatureId] [--all]
 // By default only <creatureId> is loaded (?only=); add --all to load the whole tank, and
-// --bg=<mode> to start on a backdrop.js world (e.g. --bg=deep).
-// Scenarios (see SCENARIOS): tour, close, home, idle, sugar, stress, dark, all
+// --bg=<mode> to start on a backdrop.js world (e.g. --bg=deep), and --size=WxH for the viewport
+// (default 1280x760).
+// Scenarios (see SCENARIOS): tour, close, home, idle, sugar, stress, dark, all, visit (use with --all)
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('/opt/node-tools/node_modules/playwright')); }
 const ROOT = path.resolve(__dirname, '..');
@@ -14,6 +15,7 @@ const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.json': 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const all = process.argv.includes('--all');
 const bg = (process.argv.find((a) => a.startsWith('--bg=')) ?? '').slice(5); // e.g. --bg=deep (a backdrop.js mode)
+const [vw, vh] = ((process.argv.find((a) => a.startsWith('--size=')) ?? '--size=1280x760').slice(7)).split('x').map(Number);
 const out = path.resolve(args[0] ?? 'capture-out');
 const scenario = args[1] ?? 'tour';
 const id = args[2] ?? 'jelly';
@@ -49,6 +51,22 @@ const SCENARIOS = {
   // the same as close, on the dark background
   dark: [['d-0', `document.querySelector('[data-bg=sea]').click(); ${C}.actions.go(); sea.step(3)`, 'creature'], ['d-1', 'sea.step(1)', 'creature'], ['d-home', `${C}.actions.home(); sea.step(14)`, 'home']],
   // the whole tank at screen scale (use with --all)
+  // visiting (use with --all): a guest swims in while the longest resident waves and leaves, then an
+  // away creature is ticked in the dock (it comes straight away and someone else makes room)
+  visit: [
+    ['v-0', 'sea.step(0.5)'],
+    ['v-1-wave', 'sea.visit(); sea.step(1)'],
+    ['v-2', 'sea.step(1.5)'],
+    ['v-3', 'sea.step(1.5)'],
+    ['v-4', 'sea.step(2)'],
+    ['v-5-settled', 'sea.step(8)'],
+    ['v-6-pin', "sea.pin(sea.roster().find((r) => r.state === 'away').id); sea.step(2.5)"],
+    ['v-7', 'sea.step(3)'],
+    ['v-8-settled', 'sea.step(10)'],
+    // hiding the dock frees the taskbar: more guests come, one after another
+    ['v-9-dock-hidden', "document.getElementById('hide').click(); sea.step(4)"],
+    ['v-10', 'sea.step(12)'],
+  ],
   all: [['a-0', 'sea.step(0.5)'], ['a-1', "document.getElementById('go').click(); sea.step(5)"], ['a-2', 'sea.step(6)'], ['a-3', "document.getElementById('home').click(); sea.step(16)"]],
 };
 
@@ -62,7 +80,7 @@ const server = http.createServer((req, res) => {
 server.listen(0, async () => {
   const port = server.address().port;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
+  const p = await b.newPage({ viewport: { width: vw, height: vh } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
@@ -82,7 +100,7 @@ server.listen(0, async () => {
     await p.evaluate(([cid, part]) => sea.closeup(part ? cid : null, part === 'home' ? 'home' : 'creature'), [id, cam ?? null]);
     await p.screenshot({ path: path.join(out, `${name}.png`) });
   }
-  const st = await p.evaluate((cid) => { const c = sea.creatures[cid]; return c ? { status: c.status(), focus: c.focus().toArray().map((v) => +v.toFixed(2)) } : null; }, id);
+  const st = await p.evaluate((cid) => { const c = sea.creatures[cid]; return { ...(c ? { status: c.status(), focus: c.focus().toArray().map((v) => +v.toFixed(2)) } : {}), home: sea.roster?.().filter((r) => r.state !== 'away').map((r) => r.id + (r.pin ? '*' : '')) }; }, id);
   console.log(JSON.stringify({ ok: errs.length === 0, scenario, creature: id, out, final: st, errors: errs.slice(0, 10) }));
   await b.close(); server.close();
 });

@@ -1,6 +1,7 @@
-// main.js: the tank (owner: integrator). Renderer, shared effects, home slots along the taskbar,
-// input and the dock. Every creature lives in creatures/<id>/index.js (contract: creatures/README.md).
-// ?only=<id>[,<id>] loads just those creatures (what each creature's designer uses to test alone).
+// main.js: the tank (owner: integrator). Renderer, shared effects, the row of homes along the taskbar
+// (with guests visiting in turn), input and the dock. Every creature lives in creatures/<id>/index.js
+// (contract: creatures/README.md).
+// ?only=<id>[,<id>] loads just those creatures, all at home (what each creature's designer uses to test alone).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeFx } from './fx.js';
@@ -35,14 +36,27 @@ const params = new URLSearchParams(location.search);
 const only = params.get('only')?.split(',').filter(Boolean);
 const ids = only ?? CREATURES;
 const loaded = [];
+// Each creature draws into its own layer (its ctx.scene); after create() its home is moved into a
+// second layer. For visits the tank offsets the creature layer (sliding it in from / out to the screen
+// edge) and scales the home layer about the home's base (growing it out of / sinking it into the
+// taskbar), so creatures need no code for it.
+const contains = (root, obj) => { for (let o = obj; o; o = o.parent) if (o === root) return true; return false; };
 try {
   const mods = await Promise.all(ids.map((id) => import(`../creatures/${id}/index.js`)));
   for (const [i, m] of mods.entries()) {
     const def = m.default;
     const base = new URL(`../creatures/${ids[i]}/`, import.meta.url);
-    const ctx = { THREE, scene, fx, base, load: (path) => loadModel(new URL(path, base)), meshOf };
+    const layer = new THREE.Group(); layer.name = def.id; scene.add(layer);
+    const ctx = { THREE, scene: layer, fx, base, load: (path) => loadModel(new URL(path, base)), meshOf };
     const c = await def.create(ctx);
-    loaded.push({ def, c, enabled: true, home: new THREE.Vector3() });
+    const homeLayer = new THREE.Group(); homeLayer.name = def.id + ':home'; scene.add(homeLayer);
+    for (const o of [...layer.children]) if (c.pick?.home && contains(o, c.pick.home)) homeLayer.add(o);
+    loaded.push({
+      def, c, layer, homeLayer, w: def.homeWidth ?? 1.4,
+      home: new THREE.Vector3(), slotX: 0, size: 0, // home: bottom-centre on the taskbar (glides to slotX)
+      state: 'here', since: 0, t: 0, pin: null, // state: here | arriving | leaving | away; pin: null | 'user' | 'auto'
+      homeK: 1, off: new THREE.Vector3(), off0: 0, dur: 1, dir: 1, burst: false,
+    });
   }
 } catch (e) {
   document.getElementById('loading').textContent = 'โหลดไม่สำเร็จ: ' + (e?.message ?? e);
@@ -50,64 +64,210 @@ try {
 }
 document.getElementById('loading').remove();
 
-// home slots: right to left along the taskbar, spaced by each home's footprint
+/* ---------- the home row and visiting ---------- */
+// Homes sit right to left along the taskbar, right of the dock. Only as many as fit at a comfortable
+// size live there; the others are away visiting. Every few minutes a guest swims in from the screen
+// edge while its home grows up out of the taskbar (the row glides apart to make room), and the
+// resident who has been home longest waves, swims off and its home sinks away. Pinned creatures
+// (ticked in the dock) always stay. With visiting off, exactly the ticked creatures live here.
+let time = 0;
+const V = { on: !only, next: 0, cool: 0, cap: loaded.length, size: 1 };
+const VISIT_EVERY = [130, 210]; // seconds between visits
+const present = (L) => L.state === 'here' || L.state === 'arriving';
+const row = []; // the homes on the taskbar, right to left (arriving and leaving ones included)
 const pxToWorldY = (px) => env.hh - (px / innerHeight) * 2 * env.hh;
-function placeHomes() {
-  const y = pxToWorldY(innerHeight - env.barH) + 0.02;
-  const on = loaded.filter((L) => L.enabled);
-  // the row of homes must fit the free part of the screen (right of the dock when it is shown):
-  // shrink everything a little when many creatures are on
-  const need = on.reduce((a, L) => a + (L.def.homeWidth ?? 1.4) + 0.4, 0);
-  const fit = Math.min(1, rowSpace() / (need * S.size));
-  const size = S.size * fit;
-  let x = env.hw - 0.6;
-  for (const L of on) {
-    const w = (L.def.homeWidth ?? 1.4) * size;
-    x -= w / 2 + 0.4 * size;
-    L.home.set(x, y, 0);
-    L.c.setHome(L.home, size);
-    x -= w / 2;
-  }
-}
-// world-x span available for the home row: from the dock's right edge (or the screen edge) to the right
+const GAP = 0.4;
+const slot = (L) => L.w + GAP;
+// world-x span available for the home row: from the dock's right edge (or the screen edge) to the right.
+// When the dock floats above the homes (narrow screens lift it), the whole width is free.
 function rowSpace() {
   const dock = document.getElementById('dock');
-  const leftPx = dock && !dock.hidden ? dock.getBoundingClientRect().right + 12 : 0;
+  const r = (dock.hidden ? document.getElementById('show') : dock).getBoundingClientRect(); // the dock or its "show" pill
+  const homeTopPx = innerHeight - env.barH - (1.7 * S.size / (2 * env.hh)) * innerHeight;
+  const leftPx = r && r.bottom > homeTopPx ? r.right + 12 : 0;
   const left = (leftPx / innerWidth * 2 - 1) * env.hw;
   return Math.max(1, env.hw - 0.6 - left);
 }
-// on first load, show as many creatures as fit at a comfortable size; the rest wait in the roster
-function autoSelect() {
-  let need = 0;
-  for (const L of loaded) {
-    need += (L.def.homeWidth ?? 1.4) + 0.4;
-    L.enabled = need * S.size * 0.85 <= rowSpace() || L === loaded[0];
-    L.c.setVisible(L.enabled);
-    L.cb.checked = L.enabled;
+// widest-first sum of n slots: the worst case, so the shared size does not change with who is home
+const worst = (n) => loaded.map(slot).sort((a, b) => b - a).slice(0, n).reduce((a, b) => a + b, 0);
+// residents that fit at ≥ 92 % size, keeping one spare slot for a guest arriving during a swap
+function capacity() {
+  let n = 0;
+  while (n < loaded.length && worst(n + 1) * S.size * 0.92 <= rowSpace()) n++;
+  return Math.max(1, V.on && n < loaded.length ? n - 1 : n);
+}
+// target x of every home in the row, and the one size they all share
+function layout(snap = false) {
+  V.cap = capacity();
+  const need = Math.max(worst(Math.min(loaded.length, V.cap + (V.on ? 1 : 0))), row.reduce((a, L) => a + slot(L), 0));
+  V.size = S.size * Math.min(1, rowSpace() / (need * S.size));
+  const y = pxToWorldY(innerHeight - env.barH) + 0.02;
+  let x = env.hw - 0.6;
+  for (const L of row) {
+    const w = L.w * V.size;
+    x -= w / 2 + GAP * V.size;
+    L.slotX = x;
+    x -= w / 2;
+    if (snap || L.size === 0) L.home.x = L.slotX;
+    L.home.y = y; L.size = V.size;
+    L.c.setHome(L.home, L.size);
   }
-  placeHomes();
+}
+// homes glide to their new slots when the row changes
+function slideHomes(dt) {
+  const k = 1 - Math.exp(-dt * 2.4);
+  for (const L of row) {
+    const d = L.slotX - L.home.x;
+    if (d === 0) continue;
+    L.home.x = Math.abs(d) < 0.002 ? L.slotX : L.home.x + d * k;
+    L.c.setHome(L.home, L.size);
+  }
+}
+// arrivals and departures use the right edge, or the left one when the dock is hidden and it is nearer
+const edgeDir = (x) => (document.getElementById('dock').hidden && x < 0 ? -1 : 1);
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+const outQuad = (x) => 1 - (1 - x) * (1 - x);
+const outBack = (x) => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
+
+function show(L, v) {
+  L.layer.visible = v; L.homeLayer.visible = v; L.c.setVisible(v);
+  if (!v) fx.releaseAll(L.def.id);
+}
+// a guest swims in from the edge; its home grows in beside `near` (or in roster order)
+function arrive(L, near) {
+  if (present(L)) return;
+  if (!row.includes(L)) {
+    let at = near ? row.indexOf(near) : -1;
+    if (at < 0) { const i = loaded.indexOf(L); at = row.findIndex((o) => loaded.indexOf(o) > i); if (at < 0) at = row.length; }
+    row.splice(at, 0, L);
+    L.size = 0; L.homeK = 0; L.burst = false;
+    layout();
+    show(L, true);
+    L.dir = edgeDir(L.home.x);
+    L.c.actions.go();
+    L.off0 = L.dir * (env.hw + 1.8 * L.size) - L.c.focus().x;
+    if (Math.sign(L.off0) !== L.dir) L.off0 = L.dir * 1.8 * L.size;
+  } else {
+    // called back while leaving: turn round from where it is
+    L.off0 = L.off.x; L.burst = L.homeK > 0;
+    L.c.actions.go();
+  }
+  L.dur = Math.min(7, Math.max(3.2, Math.abs(L.off0) / 2.4));
+  L.off.set(L.off0, 0, 0);
+  L.state = 'arriving'; L.t = 0; L.since = time;
+  V.cool = 1.5;
+}
+// a resident waves goodbye, swims off and its home sinks away
+function leave(L) {
+  if (!present(L)) return;
+  L.state = 'leaving'; L.t = 0; L.since = time;
+  L.dir = edgeDir(L.c.focus().x + L.off.x);
+  L.c.actions.happy();
+  V.cool = 1.5;
+}
+function gone(L) {
+  L.state = 'away'; L.since = time; L.off.set(0, 0, 0); L.layer.position.set(0, 0, 0);
+  L.c.actions.home(); // so it is not mid-chase when it next visits
+  show(L, false);
+  row.splice(row.indexOf(L), 1);
+  layout();
+}
+function stepVisits(dt) {
+  for (const L of [...row]) {
+    L.t += dt;
+    if (L.state === 'arriving') {
+      // carried in on a current: quick while off screen, easing to a stop near its home
+      const k = Math.min(1, L.t / L.dur);
+      L.off.x = L.off0 * (1 - outQuad(k));
+      if (k > 0.45) {
+        if (!L.burst) { L.burst = true; fx.burst(L.home.clone().add(new THREE.Vector3(0, 0.25 * L.size, 0.3)), L.size); }
+        L.homeK = Math.min(1, L.homeK + dt / 1.4);
+      }
+      if (k >= 1 && L.homeK >= 1) { L.state = 'here'; L.c.actions.home(); }
+    } else if (L.state === 'leaving') {
+      if (L.t > 0.8 && L.t - dt <= 0.8) L.c.actions.go(); // after the little wave
+      const v = 3.4 * L.size * Math.pow(Math.min(1, Math.max(0, L.t - 1) / 2.2), 2);
+      L.off.x += L.dir * v * dt;
+      if (L.t > 1.8) L.homeK = Math.max(0, L.homeK - dt / 1.2);
+      const x = L.c.focus().x + L.off.x, out = L.dir > 0 ? x > env.hw + 1.8 * L.size : x < -env.hw - 1.8 * L.size;
+      if ((out && L.homeK <= 0) || L.t > 16) { gone(L); continue; }
+    }
+    // the home grows out of / sinks into the taskbar about its base; the creature layer slides
+    const a = L.state === 'arriving' ? outBack(smooth(L.homeK)) : smooth(L.homeK);
+    const sc = Math.max(1e-3, a);
+    L.homeLayer.scale.setScalar(sc);
+    L.homeLayer.position.set(L.home.x * (1 - sc), L.home.y * (1 - sc) - Math.max(0, 1 - a) * 0.12 * L.size, 0);
+    L.homeLayer.visible = a > 0.01;
+    L.layer.position.copy(L.off);
+  }
+  // keep the right number at home; a guest swaps in every few minutes
+  V.cool -= dt;
+  if (V.cool > 0) return;
+  const called = loaded.find((L) => L.pin && !present(L));
+  if (called) { arrive(called); return; }
+  const here = loaded.filter(present);
+  const leaver = () => here.filter((L) => !L.pin && L.state === 'here').sort((a, b) => a.since - b.since)[0];
+  const guest = () => loaded.filter((L) => !L.pin && L.state === 'away').sort((a, b) => a.since - b.since)[0];
+  if (here.length > V.cap) { const L = leaver(); if (L) leave(L); return; }
+  if (!V.on) return;
+  if (here.length < V.cap) { const g = guest(); if (g) arrive(g); return; }
+  if (time > V.next && !row.some((L) => L.state !== 'here')) visitNow();
+}
+function visitNow() {
+  const L = loaded.filter((o) => !o.pin && o.state === 'here').sort((a, b) => a.since - b.since)[0];
+  const g = loaded.filter((o) => !o.pin && o.state === 'away').sort((a, b) => a.since - b.since)[0];
+  if (L && g) { arrive(g, L); leave(L); }
+  V.next = time + VISIT_EVERY[0] + Math.random() * (VISIT_EVERY[1] - VISIT_EVERY[0]);
+  return !!(L && g);
+}
+function setVisiting(on) {
+  V.on = on;
+  // with visiting off, whoever is home now stays (ticked); turning it back on releases them
+  for (const L of loaded) {
+    if (!on && present(L) && !L.pin) L.pin = 'auto';
+    if (on && L.pin === 'auto') L.pin = null;
+  }
+  V.next = Math.max(V.next, time + 30);
+  layout();
+}
+// first load: the first ones that fit are home already, the rest are away (no animation)
+function initialResidents() {
+  V.cap = capacity();
+  for (const [i, L] of loaded.entries()) {
+    if (!V.on || i < V.cap) { row.push(L); if (!V.on) L.pin = 'auto'; }
+    else { L.state = 'away'; L.since = -1 - i; show(L, false); }
+  }
+  V.next = VISIT_EVERY[0] * 0.6;
+  layout(true);
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   env.hh = Math.tan(THREE.MathUtils.degToRad(15)) * 20; env.hw = env.hh * camera.aspect;
-  placeHomes();
+  layout(true);
 }
 
 /* ---------- step ---------- */
-let time = 0;
+const focusOf = (L) => L.c.focus().clone().add(L.off);
 function world() {
   return {
     time, size: S.size, energy: S.energy, auto: S.auto, hw: env.hw, hh: env.hh,
     floorY: pxToWorldY(innerHeight - env.barH), sugars: fx.sugars, pointer,
-    others: loaded.filter((L) => L.enabled).map((L) => ({ id: L.def.id, pos: L.c.focus() })),
+    others: row.map((L) => ({ id: L.def.id, pos: focusOf(L) })), // away creatures are not here
   };
 }
 function step(dt) {
   time += dt;
   const w = world();
   backdrop.update(dt, { time, hw: env.hw, hh: env.hh, floorY: w.floorY, pointer });
-  for (const L of loaded) if (L.enabled) L.c.update(dt, w);
+  slideHomes(dt);
+  // a sugar someone holds (fx.hold) is only in its holder's world.sugars
+  const held = fx.sugars.some((s) => s.heldBy && !s.eaten);
+  for (const L of row) { // away creatures are not in the row: they cost nothing
+    w.sugars = held ? fx.free(L.def.id) : fx.sugars;
+    L.c.update(dt, w);
+  }
+  stepVisits(dt);
   fx.update(dt, { size: S.size, floorY: w.floorY + 0.5 * S.size, time });
   renderRoster();
 }
@@ -118,8 +278,8 @@ function hit(e) {
   ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
   ray.setFromCamera(ndc, camera);
   let best = null;
-  for (const L of loaded) {
-    if (!L.enabled) continue;
+  for (const L of row) {
+    if (L.state === 'leaving') continue;
     for (const part of ['creature', 'home']) {
       const obj = L.c.pick?.[part]; if (!obj) continue;
       const h = ray.intersectObject(obj, true)[0];
@@ -132,7 +292,7 @@ const toWorld = (e) => new THREE.Vector3((e.clientX / innerWidth * 2 - 1) * env.
 function dropSugar(p) {
   if (fx.sugars.filter((s) => !s.eaten).length >= 12) return;
   fx.dropSugar(p, S.size);
-  for (const L of loaded) if (L.enabled) L.c.onSugar?.(p);
+  for (const L of row) if (L.state === 'here') L.c.onSugar?.(p);
 }
 let hoverCheck = 0;
 canvas.addEventListener('pointermove', (e) => {
@@ -150,26 +310,44 @@ canvas.addEventListener('pointerdown', (e) => {
 /* ---------- dock ---------- */
 const $ = (id) => document.getElementById(id);
 const roster = $('roster');
-const rows = loaded.map((L) => {
-  const row = document.createElement('label'); row.className = 'row';
-  const cb = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
-  L.cb = cb;
-  cb.setAttribute('aria-label', 'แสดง ' + L.def.label);
-  const name = document.createElement('b'); name.textContent = L.def.label;
-  const st = document.createElement('span');
-  row.append(cb, name, st); roster.append(row);
-  cb.onchange = () => { L.enabled = cb.checked; L.c.setVisible(cb.checked); placeHomes(); };
-  return st;
-});
-let lastRoster = 0;
-function renderRoster() {
-  if (time - lastRoster < 0.25) return; lastRoster = time;
-  loaded.forEach((L, i) => { const t = L.enabled ? L.c.status() : 'พักอยู่'; if (rows[i].textContent !== t) rows[i].textContent = t; });
+const AWAY = { away: 'ไปเที่ยวที่อื่น', arriving: 'กำลังมาเยี่ยม', leaving: 'โบกมือลา' };
+for (const L of loaded) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pet' });
+  const dot = document.createElement('i'); dot.className = 'dot'; dot.setAttribute('aria-hidden', 'true');
+  const name = document.createElement('span'); name.className = 'nm'; name.textContent = L.def.label;
+  const pin = document.createElement('i'); pin.className = 'pin'; pin.setAttribute('aria-hidden', 'true');
+  b.append(dot, name, pin); roster.append(b);
+  b.onclick = () => {
+    if (L.pin) { L.pin = null; if (!V.on) leave(L); }
+    else L.pin = 'user'; // stepVisits brings it home now if it is away
+    V.cool = 0; lastRoster = -1; renderRoster();
+  };
+  L.chip = b;
 }
-$('go').onclick = () => loaded.forEach((L) => L.enabled && L.c.actions.go());
-$('home').onclick = () => loaded.forEach((L) => L.enabled && L.c.actions.home());
+let lastRoster = -1;
+function renderRoster() {
+  if (lastRoster >= 0 && time - lastRoster < 0.25) return; lastRoster = time;
+  let home = 0, away = 0;
+  for (const L of loaded) {
+    const st = AWAY[L.state] ?? L.c.status();
+    const tip = `${L.def.label}: ${st}` + (L.pin ? ' · ติ๊กไว้ อยู่บ้านตลอด' : ' · แตะเพื่อให้อยู่บ้านตลอด');
+    const b = L.chip;
+    if (b.title !== tip) { b.title = tip; b.setAttribute('aria-label', tip); }
+    if (b.dataset.state !== L.state) b.dataset.state = L.state;
+    const pressed = String(!!L.pin);
+    if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
+    if (present(L)) home++; else away++;
+  }
+  const mins = Math.max(1, Math.round((V.next - time) / 60));
+  const sum = `อยู่บ้าน ${home} · ไปเที่ยว ${away}` + (V.on && away ? ` · แขกคนต่อไปอีก ~${mins} นาที` : '');
+  if ($('rosterSum').textContent !== sum) $('rosterSum').textContent = sum;
+}
+$('go').onclick = () => row.forEach((L) => L.state === 'here' && L.c.actions.go());
+$('home').onclick = () => row.forEach((L) => L.state === 'here' && L.c.actions.home());
 $('auto').onchange = (e) => { S.auto = e.target.checked; };
-$('size').oninput = (e) => { S.size = e.target.value / 100; $('sizeVal').textContent = e.target.value + '%'; placeHomes(); };
+$('visit').checked = V.on; $('visit').disabled = !!only;
+$('visit').onchange = (e) => { setVisiting(e.target.checked); lastRoster = -1; };
+$('size').oninput = (e) => { S.size = e.target.value / 100; $('sizeVal').textContent = e.target.value + '%'; layout(true); };
 $('energy').oninput = (e) => { S.energy = e.target.value / 100; $('energyVal').textContent = e.target.value + '%'; };
 // background chips: CSS backdrops (desk, sea, grey) plus any painted worlds from backdrop.js
 for (const m of backdrop.modes) {
@@ -179,19 +357,20 @@ for (const m of backdrop.modes) {
 }
 function setBackground(id) {
   for (const c of $('bgs').children) c.setAttribute('aria-pressed', String(c.dataset.bg === id));
-  const world = backdrop.modes.some((m) => m.id === id);
-  for (const k of ['desk', 'sea', 'grey']) $('bg-' + k).hidden = world || k !== id;
-  backdrop.setMode(world ? id : 'none');
+  const isWorld = backdrop.modes.some((m) => m.id === id);
+  for (const k of ['desk', 'sea', 'grey']) $('bg-' + k).hidden = isWorld || k !== id;
+  backdrop.setMode(isWorld ? id : 'none');
 }
 $('bgs').onclick = (e) => { const b = e.target.closest('[data-bg]'); if (b) setBackground(b.dataset.bg); };
 if (params.get('bg')) setBackground(params.get('bg'));
-$('hide').onclick = () => { $('dock').hidden = true; $('show').hidden = false; placeHomes(); };
-$('show').onclick = () => { $('dock').hidden = false; $('show').hidden = true; placeHomes(); };
+$('hide').onclick = () => { $('dock').hidden = true; $('show').hidden = false; layout(); };
+$('show').onclick = () => { $('dock').hidden = false; $('show').hidden = true; layout(); };
+$('more').addEventListener('toggle', () => layout()); // (the dock's width does not change, but be safe)
 
 /* ---------- loop ---------- */
 addEventListener('resize', resize);
 resize();
-if (!only) autoSelect();
+initialResidents();
 for (const L of loaded) L.c.start?.();
 const closeCam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 let closeup = null; // null | {id, part: 'creature'|'home'}
@@ -199,7 +378,7 @@ function viewCamera() {
   if (!closeup) return camera;
   const L = loaded.find((x) => x.def.id === closeup.id) ?? loaded[0];
   closeCam.aspect = camera.aspect; closeCam.updateProjectionMatrix();
-  const t = closeup.part === 'home' ? L.home.clone().add(new THREE.Vector3(0, 0.6 * S.size, 0)) : L.c.focus().clone();
+  const t = closeup.part === 'home' ? L.home.clone().add(new THREE.Vector3(0, 0.6 * S.size, 0)) : focusOf(L);
   closeCam.position.set(t.x, t.y + 0.15 * S.size, 4.2 * S.size); closeCam.lookAt(t);
   return closeCam;
 }
@@ -219,5 +398,9 @@ window.sea = {
   closeup: (id, part = 'creature') => { closeup = id ? { id, part } : null; renderer.render(scene, viewCamera()); },
   dropSugar: (x, y) => dropSugar(new THREE.Vector3(x, y, 0)),
   pointer: (x, y) => { pointer.active = x !== undefined; if (pointer.active) pointer.pos.set(x, y, 0); },
-  env, scene, camera, renderer, S, backdrop, setBackground,
+  // visiting: swap a guest in now; who is where
+  visit: () => visitNow(),
+  roster: () => loaded.map((L) => ({ id: L.def.id, state: L.state, pin: L.pin, x: +L.home.x.toFixed(2) })),
+  pin: (id) => loaded.find((L) => L.def.id === id)?.chip.click(),
+  env, scene, camera, renderer, S, V, backdrop, setBackground, fx,
 };
