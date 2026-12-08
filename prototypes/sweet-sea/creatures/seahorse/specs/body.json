@@ -3,14 +3,14 @@
  "notes": "Marshmallow seahorse: head, snout, coronet, trunk and belly down to the tail base (the tail is a chain of procedural marshmallow pucks, the fins and eyes are separate meshes). Frame: snout +X, up +Y, left flank +Z. Origin = middle of the trunk. Tail base at (-0.09, -0.27, 0).",
  "bounds": [
   [
-   -0.3,
-   -0.38,
-   -0.24
+   -0.32,
+   -0.4,
+   -0.27
   ],
   [
-   0.44,
-   0.71,
-   0.24
+   0.46,
+   0.77,
+   0.27
   ]
  ],
  "resolution": 105,
@@ -24,14 +24,14 @@
    "id": "head",
    "shape": "ellipsoid",
    "center": [
-    0.005,
-    0.375,
+    0.0,
+    0.39,
     0
    ],
    "radii": [
-    0.2,
-    0.19,
-    0.18
+    0.222,
+    0.212,
+    0.2
    ],
    "color": "#ff89b4",
    "zone": "body"
@@ -40,14 +40,14 @@
    "id": "brow",
    "shape": "ellipsoid",
    "center": [
-    -0.03,
-    0.455,
+    -0.035,
+    0.47,
     0
    ],
    "radii": [
-    0.16,
-    0.13,
-    0.15
+    0.17,
+    0.14,
+    0.165
    ],
    "blend": 0.1,
    "color": "#ff8fb8",
@@ -57,14 +57,14 @@
    "id": "nape",
    "shape": "ellipsoid",
    "center": [
-    -0.12,
-    0.33,
+    -0.13,
+    0.34,
     0
    ],
    "radii": [
-    0.09,
-    0.11,
-    0.1
+    0.1,
+    0.12,
+    0.11
    ],
    "blend": 0.08,
    "color": "#f98abf",
@@ -74,14 +74,14 @@
    "id": "cheek",
    "shape": "ellipsoid",
    "center": [
-    0.075,
-    0.315,
-    0.09
+    0.08,
+    0.32,
+    0.1
    ],
    "radii": [
-    0.11,
-    0.085,
-    0.08
+    0.12,
+    0.095,
+    0.09
    ],
    "blend": 0.08,
    "mirror": true,
@@ -92,17 +92,17 @@
    "id": "snout",
    "shape": "roundCone",
    "a": [
-    0.12,
-    0.32,
+    0.13,
+    0.33,
     0
    ],
    "b": [
-    0.285,
-    0.29,
+    0.3,
+    0.305,
     0
    ],
-   "ra": 0.1,
-   "rb": 0.08,
+   "ra": 0.105,
+   "rb": 0.085,
    "blend": 0.07,
    "color": "#ff9dbf",
    "zone": "body"
@@ -111,11 +111,11 @@
    "id": "crown0",
    "shape": "sphere",
    "center": [
-    -0.06,
-    0.6,
+    -0.065,
+    0.635,
     0
    ],
-   "radius": 0.052,
+   "radius": 0.062,
    "blend": 0.025,
    "color": "#fff1f7",
    "zone": "crown"
@@ -124,11 +124,11 @@
    "id": "crown1",
    "shape": "sphere",
    "center": [
-    -0.135,
-    0.565,
-    0.035
+    -0.15,
+    0.595,
+    0.045
    ],
-   "radius": 0.042,
+   "radius": 0.05,
    "blend": 0.022,
    "mirror": true,
    "color": "#fff1f7",
@@ -138,11 +138,11 @@
    "id": "crown2",
    "shape": "sphere",
    "center": [
-    0.02,
-    0.587,
-    0.04
+    0.025,
+    0.615,
+    0.05
    ],
-   "radius": 0.04,
+   "radius": 0.048,
    "blend": 0.022,
    "mirror": true,
    "color": "#fff1f7",
@@ -174,10 +174,10 @@
     ]
    ],
    "radii": [
-    0.12,
     0.13,
-    0.11,
-    0.07
+    0.15,
+    0.13,
+    0.08
    ],
    "jointBlend": 0.06,
    "blend": 0.1,
@@ -193,9 +193,9 @@
     0
    ],
    "radii": [
-    0.135,
-    0.08,
-    0.135
+    0.15,
+    0.085,
+    0.15
    ],
    "rotate": [
     0,
@@ -215,9 +215,9 @@
     0
    ],
    "radii": [
-    0.18,
-    0.09,
-    0.16
+    0.2,
+    0.095,
+    0.18
    ],
    "rotate": [
     0,
@@ -237,9 +237,9 @@
     0
    ],
    "radii": [
-    0.18,
-    0.09,
-    0.155
+    0.2,
+    0.095,
+    0.175
    ],
    "rotate": [
     0,
@@ -259,9 +259,9 @@
     0
    ],
    "radii": [
-    0.145,
-    0.078,
-    0.128
+    0.16,
+    0.082,
+    0.142
    ],
    "rotate": [
     0,
@@ -281,9 +281,9 @@
     0
    ],
    "radii": [
-    0.108,
-    0.066,
-    0.097
+    0.118,
+    0.07,
+    0.106
    ],
    "rotate": [
     0,
@@ -298,14 +298,14 @@
    "id": "belly",
    "shape": "ellipsoid",
    "center": [
-    0.09,
-    -0.005,
+    0.115,
+    -0.02,
     0
    ],
    "radii": [
-    0.12,
-    0.15,
-    0.105
+    0.165,
+    0.185,
+    0.14
    ],
    "blend": 0.06,
    "color": "#ffd6d6",

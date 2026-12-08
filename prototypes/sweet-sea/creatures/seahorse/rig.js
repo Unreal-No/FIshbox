@@ -237,6 +237,9 @@ function colourNear(geo, p) {
 export const TAIL_BASE = new THREE.Vector3(-0.1, -0.285, 0);
 const TAIL_DIR = new THREE.Vector3(-0.42, -1, 0).normalize();
 const TAIL_N = 14;
+// the whole seahorse (body and tail) is drawn this much larger than the sculpt; keeps the chubby
+// silhouette readable next to the other residents at the default size
+export const BODY_K = 1.12;
 
 /**
  * @param {THREE.Mesh} bodyMesh baked body (vertex colours)
@@ -252,8 +255,8 @@ export function makeRig(bodyMesh) {
   bodyMesh.updateMatrixWorld();
 
   /* eyes */
-  const HEAD = new THREE.Vector3(0.005, 0.375, 0);
-  const EYE_R = 0.066;
+  const HEAD = new THREE.Vector3(0.0, 0.39, 0);
+  const EYE_R = 0.07;
   const eyes = [1, -1].map((side) => {
     const az = THREE.MathUtils.degToRad(44), el = THREE.MathUtils.degToRad(11);
     const dir = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), side * Math.cos(el) * Math.sin(az));
@@ -361,7 +364,7 @@ export function makeRig(bodyMesh) {
   for (let i = 0; i < TAIL_N; i++) {
     const x = i / (TAIL_N - 1);
     segL.push(0.048 * (1 - 0.45 * x));
-    segR.push(0.086 * (1 - 0.72 * Math.pow(x, 0.85)));
+    segR.push(0.1 * (1 - 0.68 * Math.pow(x, 0.85)));
     const f = x * (TAIL_COL.length - 1), k = Math.floor(f);
     tc.set(TAIL_COL[k]).lerp(tc2.set(TAIL_COL[Math.min(k + 1, TAIL_COL.length - 1)]), f - k);
     tail.setColorAt(i, tc);
@@ -401,7 +404,7 @@ export function makeRig(bodyMesh) {
    *   wrapAxis: {x, z, r} (world stick), events }
    */
   function update(dt, S, ctx) {
-    const Z = ctx.size;
+    const Z = ctx.size * BODY_K; // the sculpt is drawn a touch larger than its model units so it reads at desktop scale
     body.position.copy(S.pos); body.position.y += S.bob;
     body.rotation.set(S.roll, S.yaw, S.bow);
     const side = 1 / Math.sqrt(S.squash);
