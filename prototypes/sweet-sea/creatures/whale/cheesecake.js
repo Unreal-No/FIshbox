@@ -27,40 +27,47 @@ function buildCake() {
   const pos = [], col = [], idx = [];
   const c = new THREE.Color();
   const a0 = GAP_C + GAP_W / 2, a1 = GAP_C - GAP_W / 2 + Math.PI * 2;
-  const NA = 72;
+  const NA = 120; // fine enough that the compote's drip line stays a smooth wavy edge
   // the drip line: how far the compote runs down the side at each angle
   const drip = (a) => {
     const n = noise1(a * 5.5, 3), n2 = noise1(a * 13, 9);
     return 0.025 + 0.085 * Math.pow(n, 2.5) + 0.02 * n2 * n;
   };
-  // side + top as a grid over (angle, profile u): u 0..1 climbs the side, rounds the top edge, crosses the top
-  const prof = [];
-  for (let k = 0; k <= 26; k++) prof.push({ r: R, y: PLATE_Y + (H - 0.03) * (k / 26) });
-  for (let k = 1; k <= 6; k++) { const t = (k / 6) * Math.PI / 2; prof.push({ r: R - 0.03 + 0.03 * Math.cos(t), y: TOP_Y - 0.03 + 0.03 * Math.sin(t) }); }
-  for (let k = 1; k <= 10; k++) prof.push({ r: (R - 0.03) * (1 - k / 10), y: TOP_Y + 0.004 * Math.sin((k / 10) * Math.PI) });
-  const NP = prof.length;
-  const colorAt = (r, y, a, out, onTop) => {
+  // side + top as a grid over (angle, profile u): u 0..1 climbs the side, rounds the top edge, crosses
+  // the top. The rows bend per column so that one row runs exactly along the compote's drip line: the
+  // edge is then a smooth wavy bead instead of a stair-stepped colour threshold.
+  const N_CRUST = 4, N_CREAM = 9, N_JAM = 9;
+  const profile = (a) => {
+    const out = [], dY = TOP_Y - drip(a);
+    for (let k = 0; k <= N_CRUST; k++) out.push({ r: R, y: PLATE_Y + CRUST * (k / N_CRUST), m: 0 });
+    for (let k = 1; k <= N_CREAM; k++) out.push({ r: R, y: PLATE_Y + CRUST + (dY - 0.002 - PLATE_Y - CRUST) * (k / N_CREAM), m: 1 });
+    for (let k = 0; k <= N_JAM; k++) out.push({ r: R, y: dY + (TOP_Y - 0.03 - dY) * (k / N_JAM), m: 2, d: (k / N_JAM) * (TOP_Y - 0.03 - dY) });
+    for (let k = 1; k <= 6; k++) { const t = (k / 6) * Math.PI / 2; out.push({ r: R - 0.03 + 0.03 * Math.cos(t), y: TOP_Y - 0.03 + 0.03 * Math.sin(t), m: 3 }); }
+    for (let k = 1; k <= 10; k++) out.push({ r: (R - 0.03) * (1 - k / 10), y: TOP_Y + 0.004 * Math.sin((k / 10) * Math.PI), m: 3 });
+    return out;
+  };
+  const NP = profile(0).length;
+  const colorAt = (r, y, a, out, m, d) => {
     const yy = y - PLATE_Y;
-    if (onTop || y > TOP_Y - drip(a)) {
-      const shine = hash3(Math.floor(a * 40), Math.floor(r * 40), 3);
-      out.copy(COL.jam).lerp(COL.jamHi, 0.25 * shine).lerp(COL.jamDeep, 0.25 * sstep(0.3, 0.0, r));
-      return true;
-    }
-    if (yy < CRUST) {
+    if (m >= 2) {
+      const shine = noise1(a * 30 + r * 50, 3);
+      out.copy(COL.jam).lerp(COL.jamHi, 0.3 * shine).lerp(COL.jamDeep, 0.25 * sstep(0.3, 0.0, r));
+      // a slightly deeper rim where the drip ends, so the edge reads as a glossy bead, not a cut-out
+      if (m === 2) out.lerp(COL.jamDeep, 0.35 * (1 - sstep(0.0, 0.016, d)));
+    } else if (m === 0) {
       const n = hash3(Math.floor(a * 60), Math.floor(yy * 160), 1);
       out.copy(COL.crust).lerp(COL.crustHi, 0.5 * n).lerp(COL.crumb, n > 0.86 ? 0.6 : 0);
-      return false;
-    }
-    out.copy(COL.creamSide).lerp(COL.baked, 0.5 * sstep(H - 0.1, H - 0.02, yy));
-    return false;
+    } else out.copy(COL.creamSide).lerp(COL.baked, 0.5 * sstep(H - 0.1, H - 0.02, yy) + 0.35 * sstep(CRUST + 0.03, CRUST, yy));
   };
   for (let i = 0; i <= NA; i++) {
     const a = a0 + (a1 - a0) * (i / NA), sa = Math.sin(a), ca = Math.cos(a);
+    const prof = profile(a);
     for (let k = 0; k < NP; k++) {
-      const { r, y } = prof[k];
-      const onTop = k > 26;
-      const jam = colorAt(r, y, a, c, onTop);
-      const rr = r + (jam && !onTop ? 0.006 : 0) + (onTop ? 0 : 0.003 * Math.sin(a * 23 + y * 40));
+      const { r, y, m, d } = prof[k];
+      const onTop = m === 3;
+      colorAt(r, y, a, c, m, d);
+      // the compote stands a hair proud of the side, its drip edge rounding off into a bead
+      const rr = r + (m === 2 ? 0.0045 + 0.0025 * sstep(0.0, 0.01, d) : 0) + (onTop ? 0 : 0.003 * Math.sin(a * 23 + y * 40));
       const yj = y + (onTop ? 0.012 : 0);
       pos.push(rr * sa, yj, rr * ca);
       col.push(c.r, c.g, c.b);
@@ -70,7 +77,7 @@ function buildCake() {
   // the two cut faces: the layered cross-section (crust / cream / compote)
   const face = (a, flip) => {
     const sa = Math.sin(a), ca = Math.cos(a);
-    const NR = 14, NY = 18, base = pos.length / 3;
+    const NR = 26, NY = 34, base = pos.length / 3;
     const ys = [];
     for (let k = 0; k <= NY; k++) ys.push(PLATE_Y + (H + 0.012) * (k / NY));
     for (let j = 0; j <= NR; j++) {
@@ -78,9 +85,18 @@ function buildCake() {
       for (let k = 0; k <= NY; k++) {
         const y = ys[k], yy = y - PLATE_Y;
         pos.push(r * sa, y, r * ca);
-        if (yy > H - 0.012) c.copy(COL.jam).lerp(COL.jamHi, 0.2);
+        if (yy > H - 0.016) c.copy(COL.jam).lerp(COL.jamHi, 0.3 * sstep(H + 0.012, H - 0.016, yy));
         else if (yy < CRUST) { const n = hash3(Math.floor(r * 90), Math.floor(yy * 200), 5); c.copy(COL.crust).lerp(COL.crustHi, 0.6 * n).lerp(COL.crumb, n > 0.8 ? 0.7 : 0); }
-        else c.copy(COL.cream).lerp(COL.baked, 0.6 * sstep(R - 0.05, R, r) + 0.3 * sstep(CRUST + 0.025, CRUST, yy) + 0.15 * sstep(H - 0.05, H - 0.012, yy));
+        else {
+          // the creamy filling: a velvety vanilla gradient (warmer and denser by the crust, lighter up top),
+          // a golden baked skin round the outside, a few vanilla-bean flecks and a faint blueberry ripple
+          const v = (yy - CRUST) / (H - CRUST);
+          c.copy(COL.creamSide).lerp(COL.cream, sstep(0.0, 0.7, v));
+          c.lerp(COL.baked, 0.7 * sstep(R - 0.05, R, r) + 0.45 * sstep(CRUST + 0.03, CRUST, yy) + 0.25 * sstep(H - 0.05, H - 0.016, yy));
+          const rip = Math.exp(-(((yy - (H - 0.07) - 0.012 * Math.sin(r * 26 + a * 3)) / 0.007) ** 2)) * sstep(0.04, 0.12, r) * sstep(R - 0.04, R - 0.12, r);
+          c.lerp(COL.jamHi, 0.22 * rip);
+          if (hash3(Math.floor(r * 140), Math.floor(yy * 260), 11) > 0.93) c.lerp(COL.baked, 0.35);
+        }
         col.push(c.r, c.g, c.b);
         if (j < NR && k < NY) { const p = base + j * (NY + 1) + k, q = p + NY + 1; if (flip) idx.push(p, q, p + 1, p + 1, q, q + 1); else idx.push(p, p + 1, q, q, p + 1, q + 1); }
       }
