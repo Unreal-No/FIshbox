@@ -27,7 +27,7 @@ function baseQuat(alpha, f, beta, out) {
   d = Math.atan2(Math.sin(d), Math.cos(d));
   return out.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -LEVEL * d));
 }
-const ROLL_P = [0.235, 0.0, 0.13]; // cephalic roll root (z mirrored)
+const ROLL_P = [0.232, -0.014, 0.13]; // cephalic roll root (z mirrored)
 
 export default {
   id: 'manta',
@@ -133,13 +133,12 @@ export default {
         for (let i = 0; i < 2; i++) {
           const side = i === 0 ? 1 : -1;
           const wig = 0.08 * Math.sin(time * 1.3 + i * 1.7) * (1 - 0.7 * sleepy);
-          eul.set(side * (0.35 - 0.2 * sk), side * (-0.22 + 0.65 * sk) + wig * side, 0.02 - 0.3 * sk + 0.06 * Math.sin(time * 0.9 + i));
+          // the roll leaves the head forward and a little up, then curls down; its curl plane leans out
+          eul.set(side * (0.6 - 0.3 * sk), side * (-0.22 + 0.65 * sk) + wig * side, 0.42 - 0.5 * sk + 0.06 * Math.sin(time * 0.9 + i));
           q.setFromEuler(eul);
           tmp.set(ROLL_P[0] + 0.01 * sk, ROLL_P[1], side * (ROLL_P[2] - 0.01 * sk));
-          // root at ROLL_P: the unit tube spans x ∈ [−0.5, 0.5], so push it forward by half its length
-          const len = 0.11 * (1 + 0.4 * sk), rad = 0.038 * (1 - 0.2 * sk);
-          const off = new THREE.Vector3(len * 0.5, 0, 0).applyQuaternion(q);
-          rolls.setMatrixAt(i, m4.compose(tmp.add(off), q, sc.set(len, rad, rad)));
+          // the roll is built from its root (at ROLL_P) in model units; scooping stretches it out a little
+          rolls.setMatrixAt(i, m4.compose(tmp, q, sc.set(1 + 0.3 * sk, 1 - 0.15 * sk, 1 - 0.1 * sk)));
         }
         rolls.instanceMatrix.needsUpdate = true;
 

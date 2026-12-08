@@ -37,9 +37,10 @@ export function surfacePoint(s, th, out = new THREE.Vector3()) {
   const x = xm + hc * c;
   // thickness: a soft blunt head, a crepe-thin wing
   const body = Math.exp(-((a / 0.27) ** 2));
-  const p = 0.5 + 0.5 * smooth(0, 0.4, a); // < 1: blunt (the face has a front)
-  const prof = Math.pow(Math.abs(sn), p) * (1 + 0.28 * c * body);
-  const h = (0.085 * body + 0.006 + 0.008 * (1 - a * a)) * prof;
+  const p = 0.5 + 0.22 * smooth(0, 0.4, a); // < 1: blunt (the face has a front, the wing a rounded rim)
+  // the leading half of the wing stays a soft rolled edge; the trailing half thins to crepe
+  const prof = Math.pow(Math.abs(sn), p) * (1 + 0.28 * c * body + 0.32 * c * (1 - body));
+  const h = (0.085 * body + 0.008 + 0.011 * (1 - a * a)) * prof;
   const top = sn >= 0 ? 1 : -0.55;
   // camber: the wings curve down a little (a soft cape), the head domes up
   const yc = -0.07 * a * a + 0.012 * body;
@@ -238,20 +239,72 @@ export function wingY(x, z, U) {
 }
 
 /* ---------- cephalic fins: two little crepe rolls ---------- */
-// a rolled crepe: a short tube along +X (unit length, radius 1 scaled later) whose front end shows
-// the spiral of the rolled layers; the paint is done in the shader from the local position
+// A cephalic fin rolled up like a crepe: a soft tapered horn that leaves the head forward and curls
+// down and under, thick at the root (it melts into the head), slim and rounded at the tip, where the
+// rolled layers show as a spiral. Built along a curved spine in model units (the root at the origin,
+// heading +X, curling toward −Y); aRoll = (t along the spine 0..1, r across 0..1, angle round it).
+export const ROLL = { len: 0.16, r0: 0.042, r1: 0.017, curl: 3.9 };
 function rollGeometry() {
-  const g = new THREE.CylinderGeometry(1, 1, 1, 28, 6, false);
-  g.rotateZ(-Math.PI / 2); // axis along +X; the +X cap is the front
-  // round the ends a little (soft crepe, not a pipe)
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const r = Math.hypot(y, z);
-    const endK = smooth(0.3, 0.5, Math.abs(x));
-    const sc = 1 - 0.12 * endK * r;
-    p.setXYZ(i, x * (1 - 0.04 * r), y * sc, z * sc);
+  const NL = 30, NA = 24, NC = 6; // along, around, tip-cap rings
+  const spine = [], tang = [];
+  {
+    let x = 0, y = 0;
+    for (let i = 0; i <= NL; i++) {
+      const t = i / NL, phi = ROLL.curl * Math.pow(t, 2.1); // straight at the root, curling tighter toward the tip
+      spine.push([x, y]); tang.push([Math.cos(phi), -Math.sin(phi)]);
+      const dl = ROLL.len / NL;
+      x += Math.cos(phi) * dl; y -= Math.sin(phi) * dl;
+    }
   }
+  const radius = (t) => {
+    const taper = ROLL.r0 + (ROLL.r1 - ROLL.r0) * Math.pow(t, 0.9);
+    return taper * (1 + 0.22 * (1 - smooth(0, 0.22, t))); // a soft flare where it joins the head
+  };
+  const pos = [], roll = [], idx = [];
+  const ring = (cx, cy, tx, ty, r, t, rn) => {
+    // cross-section frame: n = in the curl plane (perpendicular to the spine), z across
+    const nx = -ty, ny = tx;
+    for (let j = 0; j <= NA; j++) {
+      const a = (j / NA) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      const rr = r * (1 - 0.1 * ca * ca); // a touch flattened in the curl plane (a pressed roll)
+      pos.push(cx + nx * ca * rr, cy + ny * ca * rr, sa * r * 1.04);
+      roll.push(t, rn, a);
+    }
+  };
+  for (let i = 0; i <= NL; i++) {
+    const t = i / NL;
+    ring(spine[i][0], spine[i][1], tang[i][0], tang[i][1], radius(t), t, 1);
+  }
+  // rounded tip cap (a little dome over the spiral end)
+  const [ex, ey] = spine[NL], [tx, ty] = tang[NL], rt = radius(1);
+  for (let k = 1; k <= NC; k++) {
+    const u = k / NC, ang = u * Math.PI / 2;
+    const r = rt * Math.cos(ang) + 1e-4, d = rt * 0.75 * Math.sin(ang);
+    ring(ex + tx * d, ey + ty * d, tx, ty, r, 1, Math.cos(ang));
+  }
+  // root cap (inside the head, never seen): a short dome backwards
+  const root0 = pos.length / 3;
+  {
+    const [rx, ry] = spine[0], [qx, qy] = tang[0], r0 = radius(0);
+    for (let k = 1; k <= 3; k++) {
+      const ang = (k / 3) * Math.PI / 2;
+      ring(rx - qx * r0 * 0.6 * Math.sin(ang), ry - qy * r0 * 0.6 * Math.sin(ang), qx, qy, r0 * Math.cos(ang) + 1e-4, 0, 1);
+    }
+  }
+  const W = NA + 1, rings = NL + 1 + NC;
+  for (let i = 0; i < rings - 1; i++) for (let j = 0; j < NA; j++) {
+    const a = i * W + j, b = a + W;
+    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  // root cap strips: ring 0 → root rings (reverse winding)
+  for (let k = 0; k < 3; k++) {
+    const A = k === 0 ? 0 : root0 + (k - 1) * W, B = root0 + k * W;
+    for (let j = 0; j < NA; j++) idx.push(A + j, A + j + 1, B + j, A + j + 1, B + j + 1, B + j);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aRoll', new THREE.Float32BufferAttribute(roll, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
   return g;
 }
@@ -261,17 +314,20 @@ export function makeRolls(U) {
   const RU = { uKnee: U.uKnee, uSat: U.uSat };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, RU);
-    sh.vertexShader = 'varying vec3 vLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position;');
-    sh.fragmentShader = 'uniform float uKnee, uSat;\nvarying vec3 vLoc;\n' + CREPE_GLSL + sh.fragmentShader
+    sh.vertexShader = 'attribute vec3 aRoll;\nvarying vec3 vRoll;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoll = aRoll;');
+    sh.fragmentShader = 'uniform float uKnee, uSat;\nvarying vec3 vRoll;\n' + CREPE_GLSL + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
-          float r = length(vLoc.yz);
-          float ang = atan(vLoc.z, vLoc.y);
-          vec3 col = crepeColor(vec2(vLoc.x * 0.09, ang * 0.03) + 0.37, 1.0);
-          // the front end: the rolled layers as a spiral, pale batter between golden lines
-          float cap = smoothstep(0.42, 0.49, vLoc.x);
-          float turns = 2.6;
-          float sp = fract(r * turns - ang / 6.2832);
+          float t = vRoll.x, rn = vRoll.y, ang = vRoll.z;
+          vec3 col = crepeColor(vec2(t * 0.12, ang * 0.03) + 0.37, 1.0);
+          // the outer edge of the rolled crepe winds once round the horn: a soft golden fold line
+          float wnd = fract(ang / 6.2832 - t * 0.9);
+          float fold = 1.0 - smoothstep(0.0, 0.06, min(wnd, 1.0 - wnd));
+          col = mix(col, col * vec3(0.9, 0.78, 0.62), fold * 0.55 * (1.0 - smoothstep(0.85, 1.0, t)));
+          // the tip: the rolled layers as a spiral, pale batter between golden lines
+          float cap = step(0.999, t) * (1.0 - smoothstep(0.9, 0.99, rn));
+          float r = rn;
+          float sp = fract(r * 2.2 - ang / 6.2832);
           float line = 1.0 - smoothstep(0.08, 0.2, min(sp, 1.0 - sp));
           vec3 capCol = mix(vec3(1.0, 0.94, 0.8), vec3(0.88, 0.62, 0.36), line * smoothstep(0.08, 0.2, r));
           col = mix(col, capCol, cap);
@@ -280,7 +336,7 @@ export function makeRolls(U) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * 0.14;')
       .replace('#include <opaque_fragment>', TONE_GLSL + '#include <opaque_fragment>');
   };
-  mat.customProgramCacheKey = () => 'crepe-roll-1';
+  mat.customProgramCacheKey = () => 'crepe-roll-2';
   const mesh = new THREE.InstancedMesh(rollGeometry(), mat, 2);
   mesh.frustumCulled = false;
   return mesh;
