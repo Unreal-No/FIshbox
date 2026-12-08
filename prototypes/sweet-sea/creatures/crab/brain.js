@@ -87,11 +87,20 @@ export function createBrain() {
   /* ---------- actions ---------- */
   let goQueued = false;
   function go() {
-    C.homeCall = false;
+    C.homeCall = false; travel = 0;
     if (!W) { goQueued = true; return; } // before the first step: leave on it
     if (C.state === 'home') { startJump('leave'); return; }
     if (C.state === 'return' || C.state === 'climb' && J.phase === 'crouch') { J.on = false; setState('pause', rand(0.6, 1.2)); outT = 0; }
   }
+  // visits: travel = ±1 while it scuttles off screen along its lane that way (its return walk,
+  // aimed past the edge); loose = the screen-edge stops off while it is outside; entry = an arrival
+  let travel = 0, loose = false, entry = 0;
+  function leave(dir) {
+    travel = dir || 1; loose = true; C.homeCall = true;
+    if (C.state === 'home') { if (!W) goQueued = true; else startJump('leave'); }
+    else if (onGround() && C.state !== 'eat') setState('return');
+  }
+  function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function goHome() {
     if (C.state === 'home') { kick(-0.9); return; }
     if (J.on && J.kind === 'leave' && J.phase === 'crouch') { J.on = false; setState('home', rand(8, 14)); return; }
@@ -121,6 +130,7 @@ export function createBrain() {
       const s = sugar ?? nearestSugar();
       leaveDir = s ? Math.sign(s.pos.x - W.seat.x) || -1 : (W.seat.x > 0 ? -1 : 1);
       if (W.seat.x + leaveDir * 1.2 * S > W.hw - 0.8 * S || W.seat.x + leaveDir * 1.2 * S < -W.hw + 0.8 * S) leaveDir = -leaveDir;
+      if (travel) leaveDir = travel; // off on a visit: down the side it will walk away on
       const z = LANE * S;
       J.to.set(laneX(W.seat.x + leaveDir * 1.5 * S, z), groundY(z), z);
       J.h = 0.45 * S; J.dur = 0.8; J.then = 'walk';
@@ -344,7 +354,16 @@ export function createBrain() {
     C.t += dt; C.happyT += dt;
     C.sleep = world.sleep ?? 0;
     if (C.root.lengthSq() === 0) C.root.copy(W.seat);
-    if (goQueued) { goQueued = false; go(); }
+    if (goQueued) { goQueued = false; if (travel) startJump('leave'); else go(); }
+    if (entry) {
+      // scuttle in along the lane from just off screen on that side
+      const z = LANE * S;
+      J.on = false; C.z = z; C.zV = 0;
+      C.root.set(laneX(entry * (W.hw + 1.0 * S), z), groundY(z), z);
+      C.vx = -entry * 0.9 * S; replant();
+      loose = true; entry = 0; C.homeCall = true; setState('return');
+    }
+    if (loose && !travel && Math.abs(screenX(C.root.x, C.z)) < W.hw - 0.9 * S) loose = false; // back inside the screen
 
     // sugar awareness
     const s0 = nearestSugar();
@@ -469,6 +488,7 @@ export function createBrain() {
           break;
         }
         case 'return': {
+          if (travel) { desiredV = travel * vmax * 1.2; vRate = 3; break; } // off on a visit: a steady scuttle out
           const side = C.root.x < W.seat.x ? -1 : 1;
           const tx = laneX(W.seat.x + side * 1.0 * S, C.z), dx = tx - C.root.x;
           desiredV = clamp(dx * 2.2, -vmax * 1.15, vmax * 1.15);
@@ -481,8 +501,8 @@ export function createBrain() {
       const a = clamp((desiredV - C.vx) * vRate, -4 * S, 4 * S);
       C.vx += a * dt;
       C.root.x += C.vx * dt;
-      if (C.root.x < minX()) { C.root.x = minX(); C.vx = Math.max(0, C.vx); }
-      if (C.root.x > maxX()) { C.root.x = maxX(); C.vx = Math.min(0, C.vx); }
+      if (!loose && C.root.x < minX()) { C.root.x = minX(); C.vx = Math.max(0, C.vx); }
+      if (!loose && C.root.x > maxX()) { C.root.x = maxX(); C.vx = Math.min(0, C.vx); }
       C.root.z = C.z; C.root.y = groundY(C.z);
       if (C.state === 'wait') liftT = LIFT.walk + 0.03;
       if (C.state === 'happy') liftT = LIFT.walk + 0.02;
@@ -585,7 +605,7 @@ export function createBrain() {
   }
 
   return {
-    C, step, go, goHome, happy,
+    C, step, go, goHome, happy, leave, arrive,
     placeAt(seat) { C.root.copy(seat); homeOff.set(0, 0, 0); homeOffV.set(0, 0, 0); },
     get sugar() { return sugar; },
     get J() { return J; },

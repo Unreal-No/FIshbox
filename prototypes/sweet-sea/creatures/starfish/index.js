@@ -56,7 +56,7 @@ export default {
       setVisible(v) { visible = v; rig.root.visible = v; rig.shadow.visible = v; home.group.visible = v; if (!v) dropHeld(); },
       focus: () => rig.root.position.clone(),
       status: () => (C.state === 'home' && asleep > 0.6 ? LABEL.sleep : LABEL[C.state] ?? C.state),
-      actions: { go: () => brain.go(), home: () => brain.goHome(), happy: () => brain.happy() },
+      actions: { go: () => brain.go(), home: () => brain.goHome(), happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { brain.happy(); if (C.state === 'home') brain.go(); }
         else { home.bump(1.4); brain.goHome(); }

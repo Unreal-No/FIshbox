@@ -48,6 +48,8 @@ export default {
 | `focus(): Vector3` | the creature's centre (camera target for close-ups; other creatures avoid it) |
 | `status(): string` | a short Thai label of what it is doing now (e.g. นั่งอยู่บ้าน, ว่ายเล่น, ไล่จับเม็ดน้ำตาล, กำลังกลับบ้าน, หลับ) |
 | `actions: { go(), home(), happy() }` | leave home / come home / be happy (used by the dock buttons, visits and the capture tool) |
+| `actions.leave(dir)` | optional: go away on a visit by itself. Called after the goodbye `happy()`; `dir` is +1 (off the right edge) or −1 (left). Leave the home if at home and walk / swim / fly past that edge in your own style, ignoring sugar, the screen-edge stops and auto-return. The tank hides you once you are out (and only nudges you along with the slide if you are still on screen after 14 s). |
+| `actions.arrive(dir, fromEdge)` | optional: come in on a visit by itself. `fromEdge` true: you were away; place yourself just off screen on side `dir` (on the next `update`, when you know the screen size; the tank shows you only after that update) and come home, already moving inward and facing the way you go. `fromEdge` false: you were called back while leaving; turn round and come home from where you are. Land on your own; the home grows up while you are on the way. |
 | `onClick(part)` | `'creature'` or `'home'` was clicked |
 | `onSugar(pos)` | optional: a sugar star was just dropped |
 | `update(dt, world)` | every frame |
@@ -63,7 +65,7 @@ The taskbar holds as many homes as fit right of the dock (about 7 at 1280 px). T
 2. **A resident leaves** (the one home longest, never a ticked one). `actions.happy()` (a goodbye wave), then `actions.go()`; its layer drifts off toward the edge, faster and faster, while its home sinks away. Off screen: `actions.home()` and `setVisible(false)`.
 3. Neighbouring homes glide apart or together (`setHome` each frame).
 
-The slide is added on top of your own motion, so nothing is needed from you. It reads best if the creature is swimming (not sitting) while it happens. If you want it to swim off itself, say so in your report (a future optional `actions.leave(dir)`).
+Every creature here provides `actions.leave` / `actions.arrive` (see the table above), so it walks, cartwheels or swims off and in by itself while the homes glide. Without them the tank falls back to sliding the creature's layer in from / out to the edge on top of its own motion (it calls `go()` and `home()` around it).
 
 In the dock each creature is a chip: the dot shows where it is (filled: home, amber: arriving or leaving, hollow: away) and the tooltip shows `status()`. Ticking a chip keeps that creature home for good (an away one comes straight away; someone unticked makes room). With *สลับกันมาเยี่ยม* off, exactly the ticked ones live on the taskbar. With `?only=<id>`, everything loaded is home and visiting is off.
 

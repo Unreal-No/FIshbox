@@ -104,11 +104,20 @@ export function createBrain() {
   /* ---------- actions ---------- */
   let goQueued = false;
   function go() {
-    C.homeCall = false;
+    C.homeCall = false; travel = 0;
     if (!W) { goQueued = true; return; }
     if (C.state === 'home') { startJump('leave'); return; }
     if (C.state === 'return') { setState('pause', rand(0.6, 1.2)); outT = 0; }
   }
+  // visits: travel = ±1 while it leaves along its lane that way, cartwheeling (its return walk, aimed
+  // past the edge); loose = the screen-edge stops off while it is outside; entry = an arrival
+  let travel = 0, loose = false, entry = 0;
+  function leave(dir) {
+    travel = dir || 1; loose = true; C.homeCall = true;
+    if (C.state === 'home') { if (!W) goQueued = true; else startJump('leave'); }
+    else if (onGround() && !busy()) setState('return');
+  }
+  function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function goHome() {
     if (C.state === 'home') { kick(-0.8); return; }
     if (J.on && J.kind === 'leave' && J.phase === 'crouch') { J.on = false; setState('home', rand(8, 14)); return; }
@@ -139,6 +148,7 @@ export function createBrain() {
       const s = sugar ?? nearestSugar();
       let dir = s ? Math.sign(s.pos.x - W.seat.x) || -1 : (W.seat.x > 0 ? -1 : 1);
       if (Math.abs(W.seat.x + dir * 1.1 * S) > W.hw - 0.7 * S) dir = -dir;
+      if (travel) dir = travel; // off on a visit: down the side it will leave by
       const z = LANE * S;
       C.z = z;
       J.to.set(laneX(W.seat.x + dir * 0.95 * S, z), groundY(z) + STAND * S, z);
@@ -347,7 +357,18 @@ export function createBrain() {
     C.t += dt; C.happyT += dt; rollCool -= dt; climbCool -= dt; waveCool -= dt;
     C.sleep = world.sleep ?? 0;
     if (C.root.lengthSq() === 0) C.root.copy(W.seat);
-    if (goQueued) { goQueued = false; go(); }
+    if (goQueued) { goQueued = false; if (travel) startJump('leave'); else go(); }
+    if (entry) {
+      // cartwheel in along the lane from just off screen on that side
+      const z = LANE * S, d = entry;
+      J.on = false; C.z = z; C.zV = 0;
+      C.root.set(laneX(d * (W.hw + 1.4 * S), z), groundY(z) + STAND * S, z); C.vx = 0;
+      B.roll = 0; B.rollV = 0;
+      loose = true; entry = 0; C.homeCall = true;
+      plantFloor(true); setState('return');
+      startCartwheel(-d, 1);
+    }
+    if (loose && !travel && Math.abs(screenX(C.root.x, C.z)) < W.hw - 1.0 * S) loose = false; // back inside the screen
 
     // sugar awareness
     const s0 = nearestSugar();
@@ -531,6 +552,13 @@ export function createBrain() {
         }
         case 'climb': gait = stepClimb(dt, T); break;
         case 'return': {
+          if (travel) {
+            // off on a visit: creep toward the edge, cartwheeling away whenever it can
+            desiredV = travel * vmax * 1.3;
+            rollCool = Math.min(rollCool, 1.0);
+            if (C.t > 0.5 && rollCool <= 0 && !J.on) startCartwheel(travel, 1);
+            break;
+          }
           const tx = laneX(W.seat.x, C.z), dx = tx - C.root.x;
           desiredV = clamp(dx * 1.8, -vmax * 1.2, vmax * 1.2);
           if (Math.abs(dx) < 0.9 * S && Math.abs(dx) > 0.3 * S && Math.abs(C.vx) < 0.5 * S) { startJump('enter'); break; }
@@ -543,8 +571,8 @@ export function createBrain() {
         const a = clamp((desiredV - C.vx) * vRate, -1.6 * S, 1.6 * S);
         C.vx += a * dt;
         C.root.x += C.vx * dt;
-        if (C.root.x < minX()) { C.root.x = minX(); C.vx = Math.max(0, C.vx); }
-        if (C.root.x > maxX()) { C.root.x = maxX(); C.vx = Math.min(0, C.vx); }
+        if (!loose && C.root.x < minX()) { C.root.x = minX(); C.vx = Math.max(0, C.vx); }
+        if (!loose && C.root.x > maxX()) { C.root.x = maxX(); C.vx = Math.min(0, C.vx); }
         C.root.z = C.z;
       }
     }
@@ -744,7 +772,7 @@ export function createBrain() {
     return true;
   }
 
-  return {
+  return { leave, arrive,
     C, step, go, goHome, happy,
     placeAt(seat) { C.root.copy(seat); homeOff.set(0, 0, 0); homeOffV.set(0, 0, 0); },
     get sugar() { return sugar; },
