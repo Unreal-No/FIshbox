@@ -63,14 +63,16 @@ export function makeArms() {
   const vPerArm = RINGS * NR;
   const pos = new Float32Array(N_ARMS * vPerArm * 3), nrm = new Float32Array(pos.length), col = new Float32Array(pos.length);
   const idx = [];
-  const top = new THREE.Color('#ffcd68'), oral = new THREE.Color('#ffe9b8'), tipC = new THREE.Color('#ffd985'), c = new THREE.Color();
+  const top = new THREE.Color('#ee9f3a'), oral = new THREE.Color('#fcd38a'), tipC = new THREE.Color('#fbc469'), rootC = new THREE.Color('#e3963a'), c = new THREE.Color();
   for (let i = 0; i < N_ARMS; i++) {
     const base = i * vPerArm;
     for (let k = 0; k < RINGS; k++) {
       const s = Math.min(1, k / NS);
       for (let j = 0; j < NR; j++) {
         const phi = j / NR * TAU, cs = Math.cos(phi);
-        c.copy(top).lerp(tipC, smooth(0.6, 1, s) * 0.6).lerp(oral, smooth(0.05, 0.7, cs) * smooth(0.0, 0.1, s));
+        // a baked-custard top that warms toward the root (tucked under the bell), lighter toward the tips,
+        // a creamy underside
+        c.copy(top).lerp(rootC, 0.5 * (1 - smooth(0.0, 0.3, s))).lerp(tipC, smooth(0.55, 1, s) * 0.7).lerp(oral, smooth(0.05, 0.7, cs) * smooth(0.0, 0.1, s));
         col.set([c.r, c.g, c.b], (base + k * NR + j) * 3);
         if (k < RINGS - 1) {
           const a0 = base + k * NR + j, a1 = base + k * NR + (j + 1) % NR, b0 = a0 + NR, b1 = a1 + NR;
@@ -87,21 +89,25 @@ export function makeArms() {
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0), 1.0);
 
   const mat = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.36, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.22,
-    sheen: 0.0, sheenColor: new THREE.Color('#ffe9b0'), sheenRoughness: 0.5, envMapIntensity: 0.45,
+    vertexColors: true, roughness: 0.4, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.2,
+    sheen: 0.35, sheenColor: new THREE.Color('#ffe9b0'), sheenRoughness: 0.5, envMapIntensity: 0.45,
   });
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance = diffuseColor.rgb * 0.2;`)
+        totalEmissiveRadiance = diffuseColor.rgb * 0.08;`)
       .replace('#include <opaque_fragment>', `
         { float ndv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-          outgoingLight += vec3(1.0, 0.72, 0.3) * pow(1.0 - ndv, 3.0) * 0.12;
+          // a soft caramel shade toward the silhouette (the arm reads round, not see-through) and a thin warm rim
+          outgoingLight *= 1.0 - 0.22 * smoothstep(0.55, 0.05, ndv);
+          outgoingLight += vec3(1.0, 0.8, 0.5) * pow(1.0 - ndv, 4.0) * 0.16;
           float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)), knee = 0.72;
-          if (L > knee) outgoingLight *= (knee + (L - knee) / (1.0 + (L - knee) / 0.45)) / L; }
+          if (L > knee) outgoingLight *= (knee + (L - knee) / (1.0 + (L - knee) / 0.45)) / L;
+          L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+          outgoingLight = max(vec3(0.0), L + (outgoingLight - L) * 1.12); }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'octo-arms';
+  mat.customProgramCacheKey = () => 'octo-arms-2';
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'arms';
 
