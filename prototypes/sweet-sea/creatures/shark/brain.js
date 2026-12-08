@@ -187,7 +187,8 @@ export function createBrain() {
           pop = true; J.t = 0; J.crouch = 0;
           // spring off up and to the open side, already swimming
           const A = openArea(w, S);
-          const side = travel || (J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
+          const sg = travel || J.homeCall ? null : nearestSugar(w.sugars); // off toward a waiting sugar
+          const side = travel || (sg ? Math.sign(sg.pos.x - J.pos.x) || 1 : J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
           J.head = Math.atan2(1.25, 0.6 * side); J.headV = 0;
           J.speed = 3.2 * S * Math.sqrt(E); J.vel.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed);
           J.face = side; facingGoal = side;

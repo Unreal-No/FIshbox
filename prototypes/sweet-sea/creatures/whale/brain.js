@@ -178,8 +178,8 @@ export function createBrain() {
   }
 
   function physics(dt, w, S) {
-    const resp = 0.9 + 0.6 * smooth(0, 3 * S, speedGoal);
-    const brake = J.state === 'chase' ? 1.8 : W.glide ? 0.3 : 0.8; // very long glides
+    const resp = 0.9 + (J.state === 'chase' ? 0.9 : 0.6) * smooth(0, 3 * S, speedGoal);
+    const brake = J.state === 'chase' ? 2.8 : W.glide ? 0.3 : 0.8; // very long glides (but it does slow to take a star)
     J.speed = damp(J.speed, speedGoal, speedGoal > J.speed ? resp : brake, dt);
     tmp.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed);
     J.vel.x = damp(J.vel.x, tmp.x, 2.5, dt); J.vel.y = damp(J.vel.y, tmp.y, 2.5, dt);
@@ -232,7 +232,8 @@ export function createBrain() {
         if (J.t > 0.55) {
           pop = true; J.t = 0; J.crouch = 0;
           const A = openArea(w, S);
-          const side = travel || (J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
+          const sg = travel || J.homeCall ? null : nearestSugar(w.sugars); // off toward a waiting sugar
+          const side = travel || (sg ? Math.sign(sg.pos.x - J.pos.x) || 1 : J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
           J.head = Math.atan2(1.3, 0.6 * side); J.headV = 0;
           J.speed = 1.9 * S * Math.sqrt(E); J.vel.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed);
           J.face = side; facingGoal = side;
@@ -298,11 +299,17 @@ export function createBrain() {
         const near = smooth(0.5 * S, 3.0 * S, d);
         const ahead = Math.cos(Math.atan2(chase.pos.y - J.pos.y, chase.pos.x - J.pos.x) - J.head);
         const lineUp = 0.4 + 0.6 * smooth(0.2, 0.85, ahead);
-        steer(dt, w, S, aimMouth(w, S, chase.pos, d), (0.6 + near * 1.9) * lineUp * S * sE, { maxRate: 2.6 - 1.0 * near, turnW: 3 - 0.8 * near });
+        steer(dt, w, S, aimMouth(w, S, chase.pos, d), (0.65 + near * 2.35) * lineUp * S * sE, { maxRate: 2.6 - 1.0 * near, turnW: 3 - 0.8 * near });
         // the mouth opens wide as it closes in
         mouthGoal = 1 - smooth(0.5 * S, 1.6 * S, d);
+        // close and roughly ahead: the open mouth draws the star in on the current (fx.hold), so a big
+        // slow whale never has to circle round a small star
+        if (d < 1.1 * S && ahead > 0.2 && (chase.heldBy === 'whale' || (w.hold && w.hold(chase)))) {
+          J.suck = (J.suck ?? 0) + dt;
+          chase.pos.lerp(w.mouth, 1 - Math.exp(-dt * (2.5 + 10 * J.suck)));
+        } else J.suck = 0;
         sweepGoal = 0.25 * (1 - near);
-        if (d < 0.2 * S || (J.t > 7 && chase.pos.distanceTo(J.pos) < 0.6 * S)) {
+        if (d < 0.3 * S || (J.t > 4.5 && d < 0.7 * S)) { // the wide-open mouth takes it in; no circling round it
           chase.eaten = true;
           events.push({ type: 'swallow', sugar: chase });
           chase = null; J.gulpT = 0;

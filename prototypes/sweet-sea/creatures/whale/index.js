@@ -91,8 +91,9 @@ export default {
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, hw: w.hw, hh: w.hh, floorY: w.floorY,
           sugars: w.sugars, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'whale'),
-          seat: seatPos, sleepy, mouth: mouthW,
+          seat: seatPos, sleepy, mouth: mouthW, hold: (s) => fx.hold(s, 'whale'),
         });
+        if (J.state !== 'chase') fx.releaseAll('whale'); // only held while it is drawn into the mouth
 
         /* pose: the swim pose cross-faded into lying on the cake by J.hb */
         const hb = J.hb, k = hb * hb * (3 - 2 * hb);

@@ -283,7 +283,7 @@ export function createBrain() {
         const sn = world.snout ?? S.pos;
         goal.copy(sugar.pos).sub(sn).add(S.pos);
         target = goal;
-        if (world.snout && sugar.pos.distanceTo(world.snout) < 0.3 * Z) { setState('slurp'); S.sugar = sugar; events.push({ type: 'slurp', sugar }); }
+        if (world.snout && sugar.pos.distanceTo(world.snout) < 0.42 * Z) { setState('slurp'); S.sugar = sugar; events.push({ type: 'slurp', sugar }); }
       } else if (S.state === 'swim') {
         const mode = updateWander(dt, world, Z, E);
         target = S.target; exciteGoal = 0.3;
@@ -305,9 +305,9 @@ export function createBrain() {
         if (target) {
           const dx = target.x - S.pos.x, dy = target.y - S.pos.y;
           if (!(S.state === 'swim' && wander.mode === 'look')) faceToward(dx, Z, chase ? 0.6 : 1.6);
-          const vmx = (chase ? 1.25 : S.state === 'return' ? 0.85 : 0.6) * Z * Math.sqrt(E);
+          const vmx = (chase ? 1.6 : S.state === 'return' ? 0.95 : 0.6) * Z * Math.sqrt(chase ? Math.max(E, 0.7) : E);
           const vmy = (chase ? 1.4 : 0.8) * Z * Math.sqrt(E);
-          desVx = clamp(dx * 1.1, -vmx, vmx); desVy = clamp(dy * 1.2, -vmy, vmy);
+          desVx = clamp(dx * (chase ? 1.5 : 1.1), -vmx, vmx); desVy = clamp(dy * 1.2, -vmy, vmy);
           const far = smooth(0, 0.8 * Z, Math.hypot(dx, dy));
           effort = Math.max(effort * (0.3 + 0.7 * far), 0.2);
         }

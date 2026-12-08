@@ -215,7 +215,8 @@ export function createBrain() {
         if (J.t > 0.5) {
           pop = true; J.t = 0; J.crouch = 0;
           const A = openArea(w, S);
-          const side = travel || (J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
+          const sg = travel || J.homeCall ? null : nearestSugar(w.sugars); // off toward a waiting sugar
+          const side = travel || (sg ? Math.sign(sg.pos.x - J.pos.x) || 1 : J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
           J.head = Math.atan2(1.4, 0.7 * side); J.headV = 0;
           J.speed = 1.6 * S * Math.sqrt(E); J.vel.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed);
           facingGoal = side;

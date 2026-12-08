@@ -264,7 +264,7 @@ export function createBrain() {
         J.aim.copy(prey.pos); J.hasAim = true;
         const d = tmp.copy(goal).sub(J.pos).setZ(0).length();
         if (J.state === 'chase') {
-          cruise = 1.25 * S * Math.sqrt(Math.max(E, 0.6)); exciteGoal = 0.8; arrive = 0.9 * S; accK = 1.8; aMaxK = 2.0;
+          cruise = 1.7 * S * Math.sqrt(Math.max(E, 0.6)); exciteGoal = 0.8; arrive = 1.1 * S; accK = 1.8; aMaxK = 2.0;
           aimGoal = 0.4 + 0.4 * smooth(3 * S, 1.2 * S, d);
           const near = J.pos.distanceTo(prey.pos) < 1.5 * S && J.t > 4; // can't get the perfect spot: good enough
           if ((d < 0.35 * S || near) && strikeCool <= 0) { setState('lure'); lureHold = rand(0.9, 1.5) / Math.sqrt(E); events.push({ type: 'lure' }); }
