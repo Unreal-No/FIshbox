@@ -11,10 +11,14 @@ import { makeRig } from './rig.js';
 import { makeFace } from './face.js';
 import { makeHome } from './home.js';
 
+// the starfish and its jar are drawn a little larger than their model units so they hold their own
+// next to the taller homes along the taskbar
+const SCALE = 1.12;
+
 export default {
   id: 'starfish',
   label: 'ปลาดาวคุกกี้',
-  homeWidth: 1.1,
+  homeWidth: 1.2,
 
   async create(ctx) {
     const { scene, fx } = ctx;
@@ -52,7 +56,7 @@ export default {
     return {
       pick: { creature: rig.root, home: home.pick },
       setHome(pos, s) {
-        homePos.copy(pos); size = s;
+        homePos.copy(pos); size = s * SCALE;
         home.group.position.copy(homePos); home.group.scale.setScalar(size);
         if (!started || C.state === 'home') { brain.placeAt(home.seat(seat)); started = true; }
       },
