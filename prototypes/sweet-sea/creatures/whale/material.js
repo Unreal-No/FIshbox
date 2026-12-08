@@ -139,6 +139,15 @@ float vnoise(vec3 p) {
 
 const FRAG_FACE = /* glsl */`
   float faceMask = 0.0, glint = 0.0, eyeDark = 0.0;
+  if (vZone > 4.5) {
+    /* the fluke: blueberry on top, a pale lilac cream underneath, split along the rim by the rest normal
+       (the blade is seen mostly edge-on, so the split has to be crisp to read) */
+    float up = smoothstep(-0.18, 0.22, vRestN.y);
+    vec3 under = vec3(0.95, 0.91, 0.98);
+    vec3 top = mix(vec3(0.5, 0.39, 0.86), vec3(0.42, 0.31, 0.8), smoothstep(-0.7, -1.05, vRest.x));
+    diffuseColor.rgb = mix(under, top, up);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.95, 1.0), 0.35 * (1.0 - smoothstep(0.0, 0.12, abs(vRestN.y))) * (1.0 - up));
+  }
   if (vZone < 2.5) {
     vec3 pr = vec3(vRest.x, vRest.y, abs(vRest.z));
     /* blueberry swirl: soft violet ribbons marbled through the back, like a swirled cheesecake top */
@@ -184,20 +193,25 @@ const FRAG_FACE = /* glsl */`
     float yL = mix(-1.6, uLine.x, uLow) + mix(0.1, uLine.y, uLow) * x2;
     float open = (1.0 - smoothstep(yU - aay, yU + aay, e.y)) * smoothstep(yL - aay, yL + aay, e.y);
     float eyeVis = inEye * open;
-    vec3 ink = vec3(0.06, 0.04, 0.14);
-    vec3 eyeCol = mix(ink, vec3(0.36, 0.28, 0.72), smoothstep(-0.3, -0.95, e.y) * 0.85);
-    float h1 = 1.0 - smoothstep(0.2, 0.27, length((e - vec2(0.27, 0.36)) * vec2(1.0, 0.85)));
-    float h2 = 1.0 - smoothstep(0.08, 0.12, length(e - vec2(-0.3, -0.4)));
-    float h3 = 1.0 - smoothstep(0.04, 0.07, length(e - vec2(0.02, 0.5)));
-    float hl = max(max(h1, 0.9 * h2), 0.8 * h3);
+    vec3 ink = vec3(0.045, 0.03, 0.11);
+    /* a glossy blueberry-candy eye: near-black plum at the top, a soft violet glow welling up from the
+       bottom, a darker limbus ring so it reads as a rounded eyeball, not a hole */
+    float low = smoothstep(-0.15, -0.95, e.y);
+    vec3 eyeCol = mix(ink, vec3(0.34, 0.2, 0.7), low * 0.85);
+    eyeCol = mix(eyeCol, vec3(0.62, 0.48, 0.95), smoothstep(-0.6, -0.98, e.y) * (1.0 - smoothstep(0.55, 0.95, abs(e.x))) * 0.45);
+    eyeCol *= 1.0 - 0.45 * smoothstep(0.78, 1.0, rho);
+    float h1 = 1.0 - smoothstep(0.2, 0.235, length((e - vec2(0.26, 0.36)) * vec2(1.0, 0.85)));
+    float h2 = 1.0 - smoothstep(0.075, 0.1, length(e - vec2(-0.3, -0.42)));
+    float h3 = 1.0 - smoothstep(0.035, 0.055, length(e - vec2(0.5, 0.12)));
+    float hl = max(max(h1, 0.85 * h2), 0.75 * h3);
     eyeCol = mix(eyeCol, vec3(1.0), hl);
     diffuseColor.rgb = mix(diffuseColor.rgb, eyeCol, eyeVis);
     glint = hl * eyeVis;
     eyeDark = eyeVis * (1.0 - hl);
-    float lw = 0.085 * (1.0 - 0.45 * x2) + 0.03 * uHappy;
+    float lw = 0.1 * (1.0 - 0.45 * x2) + 0.035 * uHappy;
     float line = (1.0 - smoothstep(lw - aay, lw + aay, abs(e.y - yU))) * smoothstep(0.04, 0.2, uLid) * (1.0 - smoothstep(0.92, 1.08, rho)) * front;
-    diffuseColor.rgb = mix(diffuseColor.rgb, ink * 1.6, line);
-    faceMask = max(inEye, line);
+    diffuseColor.rgb = mix(diffuseColor.rgb, ink * 1.25 + vec3(0.05, 0.02, 0.06), line);
+    faceMask = max(eyeVis, line); // the closed lid is skin: it keeps the body's tone and glow
     /* the smile: a long gentle whale smile around the snout, its corners curling up under the eyes */
     {
       float ph = atan(vRest.z, vRest.x - uMouthP.x);
@@ -233,7 +247,7 @@ const FRAG_GLOW = /* glsl */`
 const FRAG_TONE = /* glsl */`
   {
     float body = 1.0 - clamp(faceMask, 0.0, 1.0);
-    outgoingLight *= 1.0 - 0.5 * eyeDark;
+    outgoingLight *= 1.0 - 0.62 * eyeDark;
     float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
     float Lk = L > uKnee ? uKnee + (L - uKnee) * 0.45 : L;
     vec3 c = outgoingLight * (Lk / max(L, 1e-4));
@@ -256,8 +270,8 @@ export function makeWhaleMaterial() {
     uBend: { value: new THREE.Vector2() }, uHead: { value: new THREE.Vector2() },
     uFlipL: { value: new THREE.Vector2() }, uFlipR: { value: new THREE.Vector2() },
     uLid: { value: 0 }, uLow: { value: 0 }, uLine: { value: new THREE.Vector2(-0.28, 0.3) }, uHappy: { value: 0 },
-    uBlush: { value: 0.45 }, uMouth: { value: 0 }, uGlow: { value: 0.2 }, uRim: { value: 0.3 },
-    uRimColor: { value: new THREE.Color('#f3eeff') }, uKnee: { value: 0.76 }, uSat: { value: 1.3 },
+    uBlush: { value: 0.45 }, uMouth: { value: 0 }, uGlow: { value: 0.13 }, uRim: { value: 0.3 },
+    uRimColor: { value: new THREE.Color('#f3eeff') }, uKnee: { value: 0.74 }, uSat: { value: 1.42 },
     uEyeC: { value: FACE.eyeC }, uEyeN: { value: FACE.eyeN }, uEyeU: { value: eyeU }, uEyeV: { value: eyeV }, uEyeR: { value: FACE.eyeR },
     uCheek: { value: FACE.cheek }, uCheekR: { value: FACE.cheekR },
     uMouthP: { value: FACE.mouth },
@@ -272,7 +286,7 @@ export function makeWhaleMaterial() {
       .replace('#include <emissivemap_fragment>', FRAG_GLOW)
       .replace('#include <opaque_fragment>', FRAG_TONE + '#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'cheesecake-whale-1';
+  m.customProgramCacheKey = () => 'cheesecake-whale-2';
   return { material: m, U };
 }
 

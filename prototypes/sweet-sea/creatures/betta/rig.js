@@ -96,7 +96,7 @@ function lidMaterial(color, U) {
 /* ---------- fins ---------- */
 // palettes (linear): base → middle → edge, and the candy rim
 const PAL = {
-  fin: [lin('#a57cff'), lin('#ff7fb9'), lin('#ffb58c')],
+  fin: [lin('#9a6cff'), lin('#ff6aae'), lin('#ff8f86')],
   frill: [lin('#ff6fae'), lin('#ff8cc0'), lin('#ffc2dc')],
   pect: [lin('#d9a8ff'), lin('#ff9fcc'), lin('#ffc2b0')],
 };
@@ -112,7 +112,7 @@ uniform float uShimmer, uTime, uGlow;
 function finMaterial(U) {
   const m = new THREE.MeshPhysicalMaterial({
     color: '#ffffff', roughness: 0.32, metalness: 0, transparent: true, side: THREE.DoubleSide, depthWrite: false,
-    envMapIntensity: 0.7, iridescence: 0.5, iridescenceIOR: 1.35, iridescenceThicknessRange: [260, 620],
+    envMapIntensity: 0.7, iridescence: 0.8, iridescenceIOR: 1.35, iridescenceThicknessRange: [260, 620],
   });
   m.forceSinglePass = true;
   m.onBeforeCompile = (sh) => {
@@ -137,8 +137,13 @@ function finMaterial(U) {
         // scalloped soft edge between the rays; a pale candy rim just inside it
         float vEnd = 1.0 - vFin.w * sin(3.14159 * f);
         float edge = smoothstep(vEnd - 0.2, vEnd - 0.04, v);
-        col = mix(col, vec3(1.0, 0.88, 0.94), edge * 0.18);
-        float a = mix(0.88, 0.6, smoothstep(0.0, 0.9, v)) * (1.0 + 0.22 * ray);
+        // the ribbon deepens toward its scalloped edge (pulled-sugar candy is densest where it folds over),
+        // with a thin bright sugar rim right at the edge
+        col = mix(col, c1 * vec3(0.9, 0.76, 0.92), edge * 0.45);
+        float rim = smoothstep(vEnd - 0.07, vEnd - 0.02, v);
+        col = mix(col, vec3(1.0, 0.9, 0.95), rim * 0.35);
+        float a = mix(0.88, 0.76, smoothstep(0.0, 0.6, v)) * (1.0 + 0.22 * ray);
+        a = mix(a, 0.92, edge * 0.7);
         a *= 1.0 - smoothstep(vEnd - 0.05, vEnd, v);
         a *= smoothstep(0.0, 0.05, v + 0.02);
         if (k == 2) a *= 0.6;
@@ -149,7 +154,7 @@ function finMaterial(U) {
         float r = vFin.x, v = vFin.y;
         vec3 rain = 0.5 + 0.5 * cos(6.28318 * (v * 1.3 + r * 0.17 - uTime * 0.35) + vec3(0.0, 2.1, 4.2));
         float fres = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.0);
-        totalEmissiveRadiance += diffuseColor.rgb * (uGlow + 0.15 * fres) + rain * (0.025 + 0.3 * uShimmer) * smoothstep(0.15, 0.8, v);
+        totalEmissiveRadiance += diffuseColor.rgb * (uGlow + 0.15 * fres) + rain * (0.07 + 0.3 * uShimmer) * smoothstep(0.15, 0.8, v);
       }`);
   };
   m.customProgramCacheKey = () => 'betta-fin';
@@ -392,7 +397,7 @@ export function makeRig(bodyMesh) {
   finGeo.setIndex(idxPlus);
   const finU = {
     uP0: { value: [PAL.fin[0], PAL.frill[0], PAL.pect[0]] }, uP1: { value: [PAL.fin[1], PAL.frill[1], PAL.pect[1]] },
-    uP2: { value: [PAL.fin[2], PAL.frill[2], PAL.pect[2]] }, uShimmer: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 0.22 },
+    uP2: { value: [PAL.fin[2], PAL.frill[2], PAL.pect[2]] }, uShimmer: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 0.16 },
   };
   const finMesh = new THREE.Mesh(finGeo, finMaterial(finU));
   finMesh.frustumCulled = false; finMesh.renderOrder = 2;

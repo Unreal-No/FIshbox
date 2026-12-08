@@ -17,7 +17,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 export const EYE = { r: [0.068, 0.084, 0.052], sink: 0.026, x: 0.148, y: 0.315 };
 export const MOUTH = { y: 0.196, w: 0.05 };
-const SKIN = '#ffdf95', INK = '#3b2228', EYE_COL = '#2c1c22';
+const SKIN = '#fbe3a6', INK = '#3b2228', EYE_COL = '#2c1c22';
 
 function spring(k, zeta = 1) {
   const w = Math.sqrt(k);
@@ -47,7 +47,9 @@ const LID_GLSL = /* glsl */`
     float ln = (1.0 - smoothstep(w - aa, w + aa, abs(e.y - yU))) * smoothstep(0.03, 0.2, lid) * (1.0 - smoothstep(0.86, 1.0, length(e)));
     // a soft shading fold just above the moving lid edge
     float fold = exp(-max(e.y - yU, 0.0) / 0.25) * up * smoothstep(0.02, 0.2, lid) * (1.0 - smoothstep(0.7, 1.0, low));
-    vec3 skin = uSkin * (1.0 - 0.08 * fold);
+    // the lid is custard skin: a touch deeper toward the eye's rim so it melts into the bell instead of
+    // reading as a pale disc stuck on top
+    vec3 skin = uSkin * (1.0 - 0.08 * fold) * (1.0 - 0.1 * smoothstep(0.55, 1.0, length(e)));
     diffuseColor.rgb = mix(diffuseColor.rgb, skin, eCover);
     diffuseColor.rgb = mix(diffuseColor.rgb, uInk, ln);
     eLine = ln;
@@ -63,11 +65,12 @@ function eyeMaterial() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLid = aLid; vEye = position;');
     sh.fragmentShader = 'uniform vec3 uSkin, uInk;\nvarying vec3 vLid;\nvarying vec3 vEye;\nfloat eCover = 0.0, eLine = 0.0;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + LID_GLSL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, eCover);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - 0.45 * eCover;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * 0.2 * eCover;');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.6, eCover);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - 0.9 * eCover; material.specularColor *= 1.0 - 0.6 * eCover; material.specularF90 *= 1.0 - 0.6 * eCover;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * 0.12 * eCover;')
+      .replace('#include <opaque_fragment>', '{ float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)); vec3 sat = max(vec3(0.0), L + (outgoingLight - L) * 1.42) * 0.95; outgoingLight = mix(outgoingLight, sat, eCover); }\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'octo-eye';
+  m.customProgramCacheKey = () => 'octo-eye-2';
   return m;
 }
 
@@ -106,7 +109,7 @@ export function makeFace(body, dome, anchors) {
     return q;
   }
   const eyeC = [new THREE.Vector3(), new THREE.Vector3()], eyeQ = [new THREE.Quaternion(), new THREE.Quaternion()];
-  const GLINT = [[-0.36, 0.4, 0.022, 1], [0.34, -0.3, 0.011, 0.7]]; // eye-local x, y, radius, how late it hides
+  const GLINT = [[-0.26, 0.3, 0.02, 1], [0.3, -0.26, 0.01, 0.7]]; // eye-local x, y, radius, how late it hides
 
   /* ---------- personality state ---------- */
   const sp = { yaw: spring(26), pitch: spring(22), tilt: spring(30, 0.85), happy: spring(140), lidBase: spring(14), mouth: spring(220, 0.55) };

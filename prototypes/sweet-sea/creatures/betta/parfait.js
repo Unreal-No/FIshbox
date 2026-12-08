@@ -160,10 +160,26 @@ export function makeParfait() {
     vertexColors: true, roughness: 0.32, envMapIntensity: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.2,
     sheen: 0.3, sheenColor: new THREE.Color('#fff2f6'), emissive: '#ffffff', emissiveIntensity: 0.0,
   }));
+  // the layer bands are drawn per pixel (the lathe rows are too far apart for the wavy edges: the
+  // vertex colours stair-stepped); the vertex colours stay as the fallback / cream ridges
+  const lc = LAYERS.map(([, h]) => new THREE.Color(h)), f3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+  let bands = `vec3 lay = ${f3(lc[0])};\n`;
+  for (let L = 1; L < lc.length; L++) bands += `lay = mix(lay, ${f3(lc[L])}, smoothstep(-aw, aw, yb - ${LAYERS[L - 1][0].toFixed(4)}));\n`;
   contents.material.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float th = atan(vCP.z, vCP.x);
+        float yb = vCP.y + 0.012 * sin(3.0 * th + 1.3) + 0.006 * sin(7.0 * th);
+        float aw = max(0.003, fwidth(yb) * 0.8);
+        ${bands}
+        diffuseColor.rgb = lay;
+      }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += diffuseColor.rgb * 0.14;`);
   };
+  contents.material.customProgramCacheKey = () => 'betta-parfait-layers';
 
   // bubble-tea pearls pressed against the glass in the bottom layer
   const R = rng(11);

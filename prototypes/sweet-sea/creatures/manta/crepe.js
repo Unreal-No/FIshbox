@@ -36,9 +36,10 @@ float crepeLace(vec2 p) {
   return clamp(max(fine, tiny) * (0.3 + 0.7 * browned) + 0.45 * smoothstep(0.5, 0.9, blotch), 0.0, 1.0);
 }
 vec3 crepeColor(vec2 p, float top) {
-  vec3 batter = mix(vec3(0.95, 0.74, 0.47), vec3(0.92, 0.58, 0.25), top);
-  vec3 brown = mix(vec3(0.8, 0.5, 0.27), vec3(0.62, 0.3, 0.1), top);
-  float l = crepeLace(p) * mix(0.4, 1.0, top);
+  // (linear values) a warm golden pan side with toasted lace, a paler buttery underside
+  vec3 batter = mix(vec3(0.9, 0.52, 0.22), vec3(0.8, 0.33, 0.075), top);
+  vec3 brown = mix(vec3(0.66, 0.3, 0.1), vec3(0.4, 0.12, 0.025), top);
+  float l = crepeLace(p) * mix(0.45, 1.0, top);
   return mix(batter, brown, l);
 }
 `;

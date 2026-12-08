@@ -323,13 +323,13 @@ export function makeRolls(U) {
           // the outer edge of the rolled crepe winds once round the horn: a soft golden fold line
           float wnd = fract(ang / 6.2832 - t * 0.9);
           float fold = 1.0 - smoothstep(0.0, 0.06, min(wnd, 1.0 - wnd));
-          col = mix(col, col * vec3(0.9, 0.78, 0.62), fold * 0.55 * (1.0 - smoothstep(0.85, 1.0, t)));
+          col = mix(col, col * vec3(0.78, 0.58, 0.4), fold * 0.7 * (1.0 - smoothstep(0.85, 1.0, t)));
           // the tip: the rolled layers as a spiral, pale batter between golden lines
           float cap = step(0.999, t) * (1.0 - smoothstep(0.9, 0.99, rn));
           float r = rn;
           float sp = fract(r * 2.2 - ang / 6.2832);
           float line = 1.0 - smoothstep(0.08, 0.2, min(sp, 1.0 - sp));
-          vec3 capCol = mix(vec3(1.0, 0.94, 0.8), vec3(0.88, 0.62, 0.36), line * smoothstep(0.08, 0.2, r));
+          vec3 capCol = mix(vec3(0.97, 0.82, 0.55), vec3(0.62, 0.3, 0.09), line * smoothstep(0.08, 0.2, r));
           col = mix(col, capCol, cap);
           diffuseColor.rgb = col;
         }`)

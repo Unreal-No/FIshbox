@@ -52,17 +52,23 @@ export function makeEyes(parent) {
   const hl = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), hlMat, 4);
   hl.frustumCulled = false; hl.renderOrder = 2;
   const lidGeo = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  const lidMat = new THREE.MeshPhysicalMaterial({ color: '#efc17c', roughness: 0.6, sheen: 0.3, sheenColor: new THREE.Color('#ffe2b0'), sheenRoughness: 0.6, side: THREE.DoubleSide });
+  const lidU = { uHappyLid: { value: 0 } };
+  const lidMat = new THREE.MeshPhysicalMaterial({ color: '#e59a40', roughness: 0.6, sheen: 0.2, sheenColor: new THREE.Color('#ffd79a'), sheenRoughness: 0.6, side: THREE.DoubleSide });
   lidMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLidV;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLidV = uv.y;');
+    Object.assign(sh.uniforms, lidU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLidV, vUpper;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLidV = uv.y; vUpper = gl_InstanceID < 2 ? 1.0 : 0.0;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vLidV;')
+      .replace('#include <common>', '#include <common>\nvarying float vLidV, vUpper;\nuniform float uHappyLid;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float lash = 1.0 - smoothstep(0.035, 0.11, vLidV);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.12, 0.1), lash * 0.92);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.12;');
+        // golden crepe lids, a soft crease above a crisp lash; when happy the upper lid meets the lower
+        // arch and hides its own lash so the eye reads as a clean ^
+        float lash = (1.0 - smoothstep(0.06, 0.13, vLidV)) * (1.0 - uHappyLid * vUpper);
+        float crease = exp(-pow((vLidV - 0.2) / 0.08, 2.0));
+        diffuseColor.rgb *= 0.94 - 0.1 * crease;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.1, 0.07), lash);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.06;');
   };
-  lidMat.customProgramCacheKey = () => 'crepe-manta-lid';
+  lidMat.customProgramCacheKey = () => 'crepe-manta-lid-2';
   const lids = new THREE.InstancedMesh(lidGeo, lidMat, 4);
   lids.frustumCulled = false; lids.renderOrder = 2;
   parent.add(eyes, hl, lids);
@@ -106,13 +112,15 @@ export function makeEyes(parent) {
       glint(hFill, 1, 0.14, i * 2 + 1, 0.3);
       // lids: upper rolls down from behind, lower rolls up; both a touch larger than the eye
       const lr = er * 1.05;
-      const lu = clamp(expr.lidU, 0, 1), ll = clamp(expr.lidL, 0, 1);
+      const hc = smooth(1.0, 1.25, expr.lidL); // happy: the upper lid drops to meet the arch
+      lidU.uHappyLid.value = hc;
+      const lu = Math.max(clamp(expr.lidU, 0, 1), 0.585 * hc), ll = clamp(expr.lidL, 0, 1);
       const upA = -1.0 + 1.12 * lu - 0.75 * (1 - smooth(0, 0.06, lu));
       const loA = 1.05 - 1.21 * ll + 0.75 * (1 - smooth(0, 0.06, ll)) - Math.max(0, expr.lidL - 1) * 0.8;
       qa.setFromAxisAngle(X, upA); qb.copy(S.q).multiply(qa);
-      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr)));
+      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr * (1 - 0.012 * hc)))); // happy: tucked under the lower lid so the ^ lash stays on top
       qa.setFromAxisAngle(X, Math.PI + loA); qb.copy(S.q).multiply(qa);
-      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * 0.995)));
+      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * (0.995 + 0.01 * hc))));
     });
     eyes.instanceMatrix.needsUpdate = true; hl.instanceMatrix.needsUpdate = true; lids.instanceMatrix.needsUpdate = true;
   }

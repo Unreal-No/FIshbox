@@ -26,7 +26,7 @@ export function marshmallow({ color = '#ffffff', vertexColors = true, lid = fals
     color, vertexColors, roughness: 0.82, metalness: 0, envMapIntensity: 0.38,
     sheen: 0.3, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffe4ef'),
   });
-  const U = { uGlow: { value: 0.07 }, uRim: { value: 0.3 }, uWarm: { value: new THREE.Color('#ffe8f0') } };
+  const U = { uGlow: { value: 0.07 }, uRim: { value: 0.3 }, uWarm: { value: new THREE.Color('#ffe8f0') }, uHap: { value: 0 } };
   m.userData.U = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -35,7 +35,7 @@ export function marshmallow({ color = '#ffffff', vertexColors = true, lid = fals
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvMPos = position;${lid ? '\nvLidV = uv.y; vLash = aLash;' : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vMPos; uniform float uGlow, uRim; uniform vec3 uWarm;
+        varying vec3 vMPos; uniform float uGlow, uRim, uHap; uniform vec3 uWarm;
         ${lid ? 'varying float vLidV; varying float vLash;' : ''}
         float mmHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -46,8 +46,13 @@ export function marshmallow({ color = '#ffffff', vertexColors = true, lid = fals
           float px = fwidth(q.x) + fwidth(q.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.98, 0.97), step(0.93, sp) * 0.22 * (1.0 - smoothstep(0.3, 0.7, px)));
           ${lid ? `// lash line along the moving lid edge
-          float lash = (1.0 - smoothstep(0.035, 0.09, vLidV)) * vLash;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.12, 0.2), lash);` : ''}
+          // (happy: the lower lid's arch carries a full-strength lash and the upper one's fades, so the
+          // closed eye reads as a clean ^ rather than a squint)
+          float lw = mix(vLash, vLash > 0.9 ? 0.0 : 1.0, uHap);
+          float lash = (1.0 - smoothstep(0.05, 0.11, vLidV)) * lw;
+          float crease = exp(-pow((vLidV - 0.17) / 0.07, 2.0));
+          diffuseColor.rgb *= 1.0 - 0.07 * crease;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.08, 0.16), lash);` : ''}
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
@@ -73,23 +78,24 @@ function radialTex(stops) {
 // Dark glossy eyes (no white, toy-like) with a deep plum iris glow low in the eye that shifts with the
 // gaze. The pattern lives in eye space (+Z = straight out), so it turns with the eyeball.
 function eyeMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ color: '#1c1430', roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.12, envMapIntensity: 0.35 });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#1c1430', roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.08, envMapIntensity: 0.25 });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEye = normalize(position);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEye;').replace('#include <color_fragment>', `#include <color_fragment>
       {
         float c = vEye.z;                       // 1 = centre of the eye
-        vec3 deep = vec3(0.045, 0.03, 0.085);
-        vec3 iris = vec3(0.2, 0.11, 0.27);      // plum, just lighter than the deep eye
-        vec3 glow = vec3(0.62, 0.38, 0.7);      // lilac light pooled low in the iris
+        vec3 deep = vec3(0.025, 0.015, 0.05);
+        vec3 iris = vec3(0.16, 0.07, 0.24);     // plum, just lighter than the deep eye
+        vec3 glow = vec3(0.55, 0.28, 0.68);     // lilac light pooled low in the iris
         float ir = smoothstep(0.7, 0.86, c) * (1.0 - smoothstep(0.95, 0.985, c));
-        float low = smoothstep(-0.05, -0.5, vEye.y) * smoothstep(0.62, 0.8, c);
+        float low = smoothstep(-0.05, -0.55, vEye.y) * smoothstep(0.66, 0.84, c);
         vec3 col = mix(deep, iris, ir * 0.7);
-        col = mix(col, glow, low * 0.55);
+        col = mix(col, glow, low * 0.6);
+        col *= 0.6 + 0.4 * smoothstep(0.55, 0.72, c); // a dark limbus round the edge of the eye
         diffuseColor.rgb = col;
       }`);
   };
-  m.customProgramCacheKey = () => 'seahorse-eye';
+  m.customProgramCacheKey = () => 'seahorse-eye-2';
   return m;
 }
 
@@ -433,10 +439,11 @@ export function makeRig(bodyMesh) {
     // upper lid: 0 open .. 1 closed; lower lid rises for happy (^ ^) and when fully asleep
     const restU = clamp(S.drowsy * 0.4 + S.asleep * 0.75 + (S.sub === 'bow' ? 0.18 : 0), 0, 1);
     lidU = damp(lidU, Math.max(restU, hap * 0.05), 6, dt);
-    const upper = Math.max(lidU, b);
+    const upper = Math.max(lidU, b, hap * 0.68); // happy: the upper lid comes down to meet the arch
     lidL = damp(lidL, Math.max(hap, S.asleep * 0.6), 10, dt);
     const alpha = THREE.MathUtils.lerp(70, -12, upper) * Math.PI / 180;            // upper lid covers φ > α
-    const beta = THREE.MathUtils.lerp(62, 2, lidL) * Math.PI / 180;              // lower lid covers φ < -β
+    const beta = (THREE.MathUtils.lerp(62, 2, lidL) - 14 * hap) * Math.PI / 180;
+    lidMat.userData.U.uHap.value = hap;              // lower lid covers φ < -β
     const betaC = Math.max(beta, -alpha + 0.02);                                     // they meet, never cross
 
     /* gaze */

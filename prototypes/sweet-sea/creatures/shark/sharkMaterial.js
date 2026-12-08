@@ -77,12 +77,30 @@ uniform vec3 uMouthP; // y centre, half width, min x
 varying vec3 vRest;
 varying float vZone;
 float hash13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+vec3 rgb2hsv(vec3 c) {
+  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  float d = q.x - min(q.w, q.y), e = 1.0e-10;
+  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+vec3 hsv2rgb(vec3 c) { vec3 p = abs(fract(c.xxx + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0); return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y); }
 `;
 
 // paint the face over the vertex colour; sets faceMask (where the sugar coat stays off) and glint
 const FRAG_FACE = /* glsl */`
-  float faceMask = 0.0, glint = 0.0;
+  float faceMask = 0.0, glint = 0.0, eyeDark = 0.0;
   {
+    /* blue-raspberry gummy: the baked aqua turned toward a deeper cobalt-raspberry blue, so the shark no
+       longer reads as the jelly's twin; the pale belly (low saturation) keeps its icy tint */
+    {
+      vec3 h = rgb2hsv(diffuseColor.rgb);
+      float k = smoothstep(0.12, 0.35, h.y);
+      h.x = mix(h.x, h.x + 0.042, k);
+      h.y = mix(h.y, min(1.0, h.y * 1.12), k);
+      h.z = mix(h.z, h.z * 0.9, k);
+      diffuseColor.rgb = hsv2rgb(h);
+    }
     vec3 pr = vec3(vRest.x, vRest.y, abs(vRest.z));
     /* blush (under the eyes) */
     float bl = (1.0 - smoothstep(0.25, 1.15, length((pr - uCheek) / uCheekR))) * uBlush;
@@ -99,20 +117,22 @@ const FRAG_FACE = /* glsl */`
     float yL = mix(-1.6, uLine.x, uLow) + mix(0.1, uLine.y, uLow) * x2;
     float open = (1.0 - smoothstep(yU - aay, yU + aay, e.y)) * smoothstep(yL - aay, yL + aay, e.y);
     float eyeVis = inEye * open;
-    vec3 ink = vec3(0.025, 0.03, 0.08);
-    vec3 eyeCol = mix(ink, vec3(0.2, 0.25, 0.55), smoothstep(-0.2, -0.95, e.y) * 0.8);
+    vec3 ink = vec3(0.02, 0.025, 0.08);
+    vec3 eyeCol = mix(ink, vec3(0.16, 0.22, 0.62), smoothstep(-0.2, -0.95, e.y) * 0.85);
+    eyeCol *= 1.0 - 0.45 * smoothstep(0.78, 1.0, rho); // a darker limbus: a rounded eyeball, not a flat disc
     // highlights: a big soft one up front, a small one below
-    float h1 = 1.0 - smoothstep(0.17, 0.24, length((e - vec2(0.24, 0.36)) * vec2(1.0, 0.85)));
-    float h2 = 1.0 - smoothstep(0.07, 0.11, length(e - vec2(-0.3, -0.36)));
+    float h1 = 1.0 - smoothstep(0.18, 0.215, length((e - vec2(0.24, 0.36)) * vec2(1.0, 0.85)));
+    float h2 = 1.0 - smoothstep(0.07, 0.095, length(e - vec2(-0.3, -0.36)));
     float hl = max(h1, 0.9 * h2);
     eyeCol = mix(eyeCol, vec3(1.0), hl);
     diffuseColor.rgb = mix(diffuseColor.rgb, eyeCol, eyeVis);
     glint = hl * eyeVis;
+    eyeDark = eyeVis * (1.0 - hl);
     // lash line along the closing lid, a soft fold above it
     float lw = 0.09 * (1.0 - 0.45 * x2) + 0.03 * uHappy;
     float line = (1.0 - smoothstep(lw - aay, lw + aay, abs(e.y - yU))) * smoothstep(0.04, 0.2, uLid) * (1.0 - smoothstep(0.92, 1.08, rho)) * front;
     diffuseColor.rgb = mix(diffuseColor.rgb, ink * 1.4, line);
-    faceMask = max(inEye, line);
+    faceMask = max(eyeVis, line); // the closed lid is skin: it keeps the body's tone and glow
     /* mouth */
     if (vRest.x > uMouthP.z) {
       float t = vRest.z / uMouthP.y, t2 = t * t;
@@ -170,6 +190,7 @@ const FRAG_GLOW = /* glsl */`
 const FRAG_TONE = /* glsl */`
   {
     float body = 1.0 - clamp(faceMask, 0.0, 1.0);
+    outgoingLight *= 1.0 - 0.6 * eyeDark;
     float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
     float Lk = L > uKnee ? uKnee + (L - uKnee) * 0.45 : L;
     vec3 c = outgoingLight * (Lk / max(L, 1e-4));
@@ -185,7 +206,7 @@ const FRAG_TONE = /* glsl */`
 export function makeSharkMaterial() {
   const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true, roughness: 0.34, metalness: 0, clearcoat: 0.85, clearcoatRoughness: 0.16,
-    sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color('#dff3ff'), envMapIntensity: 0.6,
+    sheen: 0.5, sheenRoughness: 0.35, sheenColor: new THREE.Color('#e4ebff'), envMapIntensity: 0.6,
   });
   const eyeV = new THREE.Vector3(0, 1, 0).addScaledVector(FACE.eyeN, -FACE.eyeN.y).normalize();
   const eyeU = new THREE.Vector3().crossVectors(eyeV, FACE.eyeN).normalize(); // toward the snout
@@ -194,7 +215,7 @@ export function makeSharkMaterial() {
     uBend: { value: new THREE.Vector2() }, uHead: { value: new THREE.Vector2() },
     uLid: { value: 0 }, uLow: { value: 0 }, uLine: { value: new THREE.Vector2(-0.28, 0.3) }, uHappy: { value: 0 },
     uBlush: { value: 0.35 }, uMouth: { value: 0.18 }, uSparkle: { value: 1 }, uGlow: { value: 0.18 }, uRim: { value: 0.3 },
-    uRimColor: { value: new THREE.Color('#dff4ff') }, uKnee: { value: 0.7 }, uSat: { value: 1.45 },
+    uRimColor: { value: new THREE.Color('#dfe6ff') }, uKnee: { value: 0.7 }, uSat: { value: 1.45 },
     uEyeC: { value: FACE.eyeC }, uEyeN: { value: FACE.eyeN }, uEyeU: { value: eyeU }, uEyeV: { value: eyeV }, uEyeR: { value: FACE.eyeR },
     uCheek: { value: FACE.cheek }, uCheekR: { value: FACE.cheekR },
     uMouthP: { value: new THREE.Vector3(FACE.mouthY, FACE.mouthW, FACE.mouthX) },
@@ -209,6 +230,6 @@ export function makeSharkMaterial() {
       .replace('#include <emissivemap_fragment>', FRAG_GLOW)
       .replace('#include <opaque_fragment>', FRAG_TONE + '#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'gummy-shark-1';
+  m.customProgramCacheKey = () => 'gummy-shark-2';
   return { material: m, U };
 }

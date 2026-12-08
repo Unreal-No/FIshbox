@@ -254,13 +254,19 @@ export function makeRig(bodyMesh) {
   hl.frustumCulled = false; hl.renderOrder = 2;
   inner.add(hl);
   const lidGeo = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  const lidMat = new THREE.MeshPhysicalMaterial({ color: '#ff8a3a', roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
+  const lidU = { uHappyLid: { value: 0 } };
+  const lidMat = new THREE.MeshPhysicalMaterial({ color: '#f99a4c', roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, side: THREE.DoubleSide });
   lidMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLidV;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLidV = uv.y;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLidV;')
+    Object.assign(sh.uniforms, lidU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLidV, vUpper;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLidV = uv.y; vUpper = gl_InstanceID < 2 ? 1.0 : 0.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLidV, vUpper;\nuniform float uHappyLid;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float lash = 1.0 - smoothstep(0.03, 0.1, vLidV);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.16, 0.12), lash * 0.9);`)
+        // a crisp lash line along the rim and a soft crease above it; when happy the upper lid meets the
+        // lower arch and hides its own lash, so the eye reads as a clean ^
+        float lash = (1.0 - smoothstep(0.06, 0.13, vLidV)) * (1.0 - uHappyLid * vUpper);
+        float crease = exp(-pow((vLidV - 0.2) / 0.08, 2.0));
+        diffuseColor.rgb *= 0.94 - 0.08 * crease;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.1, 0.08), lash);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.08;');
   };
   const lids = new THREE.InstancedMesh(lidGeo, lidMat, 4);
@@ -302,7 +308,9 @@ export function makeRig(bodyMesh) {
     placeFins(P);
     root.updateMatrixWorld(true);
     inner.getWorldQuaternion(invQ).invert();
-    const lu = clamp(E.lidU, 0, 1), ll = clamp(E.lidL, 0, 1);
+    const hc = smooth(1.0, 1.25, E.lidL); // happy: the upper lid drops to meet the arch
+    lidU.uHappyLid.value = hc;
+    const lu = Math.max(clamp(E.lidU, 0, 1), 0.585 * hc), ll = clamp(E.lidL, 0, 1);
     const openK = 1 - smooth(0.35, 0.75, Math.max(lu, ll * 0.9, (E.lidL - 0.9) * 2));
     sockets.forEach((S, i) => {
       // glints where the key / fill light would reflect toward the viewer, kept on the visible cap
@@ -321,9 +329,9 @@ export function makeRig(bodyMesh) {
       const upA = -1.0 + 1.12 * lu - 0.75 * (1 - smooth(0, 0.06, lu));
       const loA = 1.05 - 1.21 * ll + 0.75 * (1 - smooth(0, 0.06, ll)) - Math.max(0, E.lidL - 1) * 0.8;
       qa.setFromAxisAngle(ax, upA); qb.copy(S.quat).multiply(qa);
-      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr)));
+      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr * (1 - 0.012 * hc)))); // happy: tucked under the lower lid so the ^ lash stays on top
       qa.setFromAxisAngle(ax, Math.PI + loA); qb.copy(S.quat).multiply(qa);
-      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * 0.995)));
+      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * (0.995 + 0.01 * hc))));
     });
     hl.instanceMatrix.needsUpdate = true; lids.instanceMatrix.needsUpdate = true;
     const o = clamp(E.mouthO, 0, 1);

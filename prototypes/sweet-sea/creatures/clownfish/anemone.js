@@ -186,11 +186,14 @@ function gummyMaterial() {
 varying vec3 vObj;
 float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        // sugar coating: tiny sparkly crystals
-        vec3 cell = floor(vObj * 90.0);
+        // sugar coating: tiny round crystals (a soft dot at a jittered point in each cell, not square cells)
+        vec3 sp = vObj * 90.0, cell = floor(sp);
         float h = hash3(cell);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), step(0.96, h) * 0.4);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.04;');
+        vec3 jit = vec3(hash3(cell + 1.7), hash3(cell + 3.1), hash3(cell + 5.3)) * 0.5 + 0.25;
+        float dot1 = (1.0 - smoothstep(0.12, 0.3, length(fract(sp) - jit))) * step(0.9, h);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.98, 0.97), dot1 * 0.55);
+        float sugarSpark = dot1;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.04 + vec3(0.18) * sugarSpark;');
   };
   return m;
 }

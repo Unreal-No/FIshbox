@@ -234,17 +234,26 @@ export function makeRig(bodyMesh) {
   rig.add(hl);
   // lids: a hemisphere shell slightly larger than the eye; 4 instances (upper/lower × 2)
   const lidGeo = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  const lidMat = new THREE.MeshPhysicalMaterial({ roughness: 0.6, sheen: 0.6, sheenColor: new THREE.Color('#fff1f5'), sheenRoughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.0, side: THREE.DoubleSide });
+  const lidU = { uHappyLid: { value: 0 } };
+  const lidMat = new THREE.MeshPhysicalMaterial({ roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35, side: THREE.DoubleSide });
   // the rim of each lid (uv.y = 0 on the hemisphere's edge) carries a soft dark lash line, so a closed
   // eye reads as a curved line and a happy eye as a little arch
   lidMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLidV;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLidV = uv.y;');
+    Object.assign(sh.uniforms, lidU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLidV, vUpper;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLidV = uv.y; vUpper = gl_InstanceID < 2 ? 1.0 : 0.0;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vLidV;')
+      .replace('#include <common>', '#include <common>\nvarying float vLidV, vUpper;\nuniform float uHappyLid;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float lash = 1.0 - smoothstep(0.035, 0.11, vLidV);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.08, 0.16), lash * 0.92);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.1;');
+        // a crisp lash line along the rim (the closed eye's U, the happy ^) and a soft crease just above
+        // it; the dome itself a touch deeper than the skin so it melts into the face instead of reading
+        // as a pale disc
+        // when happy the upper lid comes down to meet the lower one's arch: its own lash fades so only the
+        // ^ is drawn
+        float lash = (1.0 - smoothstep(0.06, 0.13, vLidV)) * (1.0 - uHappyLid * vUpper);
+        float crease = exp(-pow((vLidV - 0.2) / 0.08, 2.0));
+        diffuseColor.rgb *= 0.9 - 0.08 * crease;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.07, 0.16), lash);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.06;');
   };
   const lids = new THREE.InstancedMesh(lidGeo, lidMat, 4);
   lids.frustumCulled = false; lids.renderOrder = 2;
@@ -410,13 +419,16 @@ export function makeRig(bodyMesh) {
       const lr = er * 1.045;
       // open lids hide behind the eye (inside the body); from the first few percent they sit on the
       // top / bottom edge of the visible eye, so a small value is already a visibly heavy lid
-      const lu = clamp(expr.lidU, 0, 1), ll = clamp(expr.lidL, 0, 1);
+      // happy (lidL pushed past 1): the upper lid drops to meet the arch so the eye reads as a clean ^
+      const hc = smooth(1.0, 1.25, expr.lidL);
+      lidU.uHappyLid.value = hc;
+      const lu = Math.max(clamp(expr.lidU, 0, 1), 0.585 * hc), ll = clamp(expr.lidL, 0, 1);
       const upA = -1.0 + 1.12 * lu - 0.75 * (1 - smooth(0, 0.06, lu));
       const loA = 1.05 - 1.21 * ll + 0.75 * (1 - smooth(0, 0.06, ll)) - Math.max(0, expr.lidL - 1) * 0.8;
       qa.setFromAxisAngle(v1.set(1, 0, 0), upA); qb.copy(S.quat).multiply(qa);
-      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr)));
+      lids.setMatrixAt(i, m4.compose(S.pos, qb, sc.setScalar(lr * (1 - 0.012 * hc)))); // happy: tucked under the lower lid so the ^ lash stays on top
       qa.setFromAxisAngle(v1.set(1, 0, 0), Math.PI + loA); qb.copy(S.quat).multiply(qa);
-      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * 0.995)));
+      lids.setMatrixAt(2 + i, m4.compose(S.pos, qb, sc.setScalar(lr * (0.995 + 0.01 * hc))));
     });
     eyeMesh.instanceMatrix.needsUpdate = true; hl.instanceMatrix.needsUpdate = true; lids.instanceMatrix.needsUpdate = true;
 
