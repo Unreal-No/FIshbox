@@ -16,7 +16,7 @@ const TOP = new THREE.Color('#7a62d8'), TOP_TIP = new THREE.Color('#6a51d0'), UN
  * A blade swept along a centreline. frame(s) → {o: centre, C: chord dir (leading edge), N: blade normal (top)}
  * hcL(s), hcT(s): half chord toward the leading / trailing edge, th(s): half thickness.
  */
-function blade(out, { NS, NA, frame, hcL, hcT, th, zone, edgeKnob, under = UNDER }) {
+function blade(out, { NS, NA, frame, hcL, hcT, th, zone, edgeKnob, under = UNDER, full = 0.5 }) {
   const base = out.pos.length / 3;
   const c = new THREE.Color();
   for (let i = 0; i <= NS; i++) {
@@ -26,8 +26,8 @@ function blade(out, { NS, NA, frame, hcL, hcT, th, zone, edgeKnob, under = UNDER
       const a = (j / NA) * Math.PI * 2;
       const ca = Math.cos(a), sa = Math.sin(a);
       const hc = ca > 0 ? hcL(s) : hcT(s);
-      // lens section, a touch fuller toward the leading edge
-      const t = th(s) * Math.sqrt(Math.max(0, 1 - ca * ca)) * (1 + 0.25 * ca);
+      // lens section, a touch fuller toward the leading edge (full < 0.5: a plumper, rounder rim)
+      const t = th(s) * Math.pow(Math.max(0, 1 - ca * ca), full) * (1 + 0.25 * ca);
       out.pos.push(o.x + C.x * hc * ca + N.x * t * Math.sign(sa), o.y + C.y * hc * ca + N.y * t * Math.sign(sa), o.z + C.z * hc * ca + N.z * t * Math.sign(sa));
       // top blueberry, underside cream, a cream rim right at the edge
       const top = sstep(-0.35, 0.35, sa);
@@ -74,7 +74,7 @@ function flipper(out, side) {
     NS: 30, NA: 18, frame, zone: side > 0 ? 3 : 4,
     hcL: (s) => 0.14 * (1 - 0.2 * s) * (0.75 + 0.25 * sstep(0, 0.3, s)) * tipRound(s) * knobs(s) + 0.004,
     hcT: (s) => 0.115 * (1 - 0.25 * s) * (0.7 + 0.3 * sstep(0, 0.3, s)) * tipRound(s) + 0.004,
-    th: (s) => 0.034 * (1 - 0.55 * s) * (0.35 + 0.65 * tipRound(s)) + 0.003,
+    th: (s) => 0.04 * (1 - 0.5 * s) * (0.35 + 0.65 * tipRound(s)) + 0.004, full: 0.42,
     edgeKnob: (s, ca) => (ca > 0 ? 0.9 : 0.35),
   });
 }
@@ -82,7 +82,7 @@ function flipper(out, side) {
 function fluke(out, side) {
   const root = new THREE.Vector3(-0.67, 0.095, 0);
   const o = new THREE.Vector3(), C = new THREE.Vector3(1, 0, 0), N = new THREE.Vector3(0, 1, 0);
-  const SPAN = 0.38;
+  const SPAN = 0.33;
   const frame = (s) => {
     // swept back, the tips lifting a little (a soft upward smile)
     o.set(root.x - 0.12 * s - 0.2 * s * s, root.y + 0.08 * s + 0.18 * s * s, side * (0.02 + SPAN * s * 0.94));
@@ -96,9 +96,10 @@ function fluke(out, side) {
   const scallop = (s) => 1 + 0.12 * Math.pow(Math.abs(Math.sin(s * Math.PI * 3.2)), 0.8) * sstep(0.2, 0.4, s);
   blade(out, {
     NS: 26, NA: 16, frame, zone: 5, under: FLUKE_UNDER,
-    hcL: (s) => 0.08 * (1 - 0.3 * s) * tipRound(s) + 0.004,
-    hcT: (s) => 0.12 * (1 - 0.45 * s) * tipRound(s) * scallop(s) * (0.45 + 0.55 * sstep(0.0, 0.22, s)) + 0.004,
-    th: (s) => 0.034 * (1 - 0.55 * s) * (0.4 + 0.6 * tipRound(s)) + 0.003,
+    hcL: (s) => 0.1 * (1 - 0.25 * s) * tipRound(s) + 0.004,
+    hcT: (s) => 0.16 * (1 - 0.4 * s) * tipRound(s) * scallop(s) * (0.45 + 0.55 * sstep(0.0, 0.22, s)) + 0.004,
+    // a plump, soft fluke: thick at the root where it grows out of the tail stock, rounded rims
+    th: (s) => 0.058 * (1 - 0.5 * s) * (0.45 + 0.55 * tipRound(s)) + 0.005, full: 0.36,
     edgeKnob: (s, ca) => (ca < 0 ? 0.75 : 0.3),
   });
 }

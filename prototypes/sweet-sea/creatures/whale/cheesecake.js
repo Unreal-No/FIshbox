@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { pastel } from './material.js';
 
 const PLATE_Y = 0.205, R = 0.47, CRUST = 0.065, H = 0.27, TOP_Y = PLATE_Y + H;
-const GAP_C = 0.42, GAP_W = 1.0; // the missing slice: centre angle (from +z toward +x) and width
+const GAP_C = 0.95, GAP_W = 0.7; // the missing slice: centre angle (from +z toward +x) and width; one neat slice, turned toward the front-right so the cake still reads whole
 export const SEAT_Y = TOP_Y + 0.01;
 
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
