@@ -56,6 +56,7 @@ try {
       home: new THREE.Vector3(), slotX: 0, size: 0, // home: bottom-centre on the taskbar (glides to slotX)
       state: 'here', since: 0, t: 0, pin: null, // state: here | arriving | leaving | away; pin: null | 'user' | 'auto'
       homeK: 1, off: new THREE.Vector3(), off0: 0, dur: 1, dir: 1, burst: false,
+      self: false, sinkT: -1, // self: the creature walks / swims in or off by itself (actions.arrive / actions.leave)
     });
   }
 } catch (e) {
@@ -129,6 +130,8 @@ const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const outQuad = (x) => 1 - (1 - x) * (1 - x);
 const outBack = (x) => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
 
+// creatures that provide actions.arrive(dir, fromEdge) / actions.leave(dir) travel by themselves
+const own = (L, k) => typeof L.c.actions?.[k] === 'function';
 function show(L, v) {
   L.layer.visible = v; L.homeLayer.visible = v; L.c.setVisible(v);
   if (!v) fx.releaseAll(L.def.id);
@@ -144,23 +147,28 @@ function arrive(L, near) {
     layout();
     show(L, true);
     L.dir = edgeDir(L.home.x);
-    L.c.actions.go();
-    L.off0 = L.dir * (env.hw + 1.8 * L.size) - L.c.focus().x;
-    if (Math.sign(L.off0) !== L.dir) L.off0 = L.dir * 1.8 * L.size;
+    L.self = own(L, 'arrive');
+    if (L.self) { L.c.actions.arrive(L.dir, true); L.off0 = 0; L.layer.visible = false; L.reveal = true; } // it starts just off screen and comes home itself (shown after its first update there)
+    else {
+      L.c.actions.go();
+      L.off0 = L.dir * (env.hw + 1.8 * L.size) - L.c.focus().x;
+      if (Math.sign(L.off0) !== L.dir) L.off0 = L.dir * 1.8 * L.size;
+    }
   } else {
     // called back while leaving: turn round from where it is
     L.off0 = L.off.x; L.burst = L.homeK > 0;
-    L.c.actions.go();
+    if (L.self && own(L, 'arrive')) L.c.actions.arrive(L.dir, false);
+    else { L.self = false; L.c.actions.go(); }
   }
   L.dur = Math.min(7, Math.max(3.2, Math.abs(L.off0) / 2.4));
   L.off.set(L.off0, 0, 0);
-  L.state = 'arriving'; L.t = 0; L.since = time;
+  L.state = 'arriving'; L.t = 0; L.since = time; L.sinkT = -1;
   V.cool = 1.5;
 }
 // a resident waves goodbye, swims off and its home sinks away
 function leave(L) {
   if (!present(L)) return;
-  L.state = 'leaving'; L.t = 0; L.since = time;
+  L.state = 'leaving'; L.t = 0; L.since = time; L.sinkT = -1; L.self = own(L, 'leave');
   L.dir = edgeDir(L.c.focus().x + L.off.x);
   L.c.actions.happy();
   V.cool = 1.5;
@@ -175,7 +183,16 @@ function gone(L) {
 function stepVisits(dt) {
   for (const L of [...row]) {
     L.t += dt;
-    if (L.state === 'arriving') {
+    if (L.state === 'arriving' && L.self) {
+      // it comes in by itself; its home grows up while it is on the way. (A slide left over from a
+      // leave that was called back eases away.) It is 'here' once the home stands; it lands on its own.
+      L.off.x *= Math.exp(-dt * 1.2);
+      if (L.t > 0.3) {
+        if (!L.burst) { L.burst = true; fx.burst(L.home.clone().add(new THREE.Vector3(0, 0.25 * L.size, 0.3)), L.size); }
+        L.homeK = Math.min(1, L.homeK + dt / 1.4);
+      }
+      if (L.homeK >= 1 && Math.abs(L.off.x) < 0.01 * L.size) { L.off.x = 0; L.state = 'here'; }
+    } else if (L.state === 'arriving') {
       // carried in on a current: quick while off screen, easing to a stop near its home
       const k = Math.min(1, L.t / L.dur);
       L.off.x = L.off0 * (1 - outQuad(k));
@@ -185,12 +202,16 @@ function stepVisits(dt) {
       }
       if (k >= 1 && L.homeK >= 1) { L.state = 'here'; L.c.actions.home(); }
     } else if (L.state === 'leaving') {
-      if (L.t > 0.8 && L.t - dt <= 0.8) L.c.actions.go(); // after the little wave
-      const v = 3.4 * L.size * Math.pow(Math.min(1, Math.max(0, L.t - 1) / 2.2), 2);
+      if (L.t > 0.8 && L.t - dt <= 0.8) { if (L.self) L.c.actions.leave(L.dir); else L.c.actions.go(); } // after the little wave
+      // its own walk / swim off; the slide only helps if it has not made it out after a long while
+      const t0 = L.self ? 14 : 1, v = 3.4 * L.size * Math.pow(Math.min(1, Math.max(0, L.t - t0) / 2.2), 2);
       L.off.x += L.dir * v * dt;
-      if (L.t > 1.8) L.homeK = Math.max(0, L.homeK - dt / 1.2);
-      const x = L.c.focus().x + L.off.x, out = L.dir > 0 ? x > env.hw + 1.8 * L.size : x < -env.hw - 1.8 * L.size;
-      if ((out && L.homeK <= 0) || L.t > 16) { gone(L); continue; }
+      const fx0 = L.c.focus().x;
+      // the home sinks once it has left it (well clear of it, or after a while)
+      if (L.sinkT < 0 && (L.self ? L.t > 1.2 && (Math.abs(fx0 + L.off.x - L.home.x) > 1.4 * L.size || L.t > 6) : L.t > 1.8)) L.sinkT = L.t;
+      if (L.sinkT >= 0) L.homeK = Math.max(0, L.homeK - dt / 1.2);
+      const x = fx0 + L.off.x, out = L.dir > 0 ? x > env.hw + 1.8 * L.size : x < -env.hw - 1.8 * L.size;
+      if ((out && L.homeK <= 0) || L.t > (L.self ? 24 : 16)) { gone(L); continue; }
     }
     // the home grows out of / sinks into the taskbar about its base; the creature layer slides
     const a = L.state === 'arriving' ? outBack(smooth(L.homeK)) : smooth(L.homeK);
@@ -266,6 +287,7 @@ function step(dt) {
   for (const L of row) { // away creatures are not in the row: they cost nothing
     w.sugars = held ? fx.free(L.def.id) : fx.sugars;
     L.c.update(dt, w);
+    if (L.reveal) { L.reveal = false; L.layer.visible = true; }
   }
   stepVisits(dt);
   fx.update(dt, { size: S.size, floorY: w.floorY + 0.5 * S.size, time });

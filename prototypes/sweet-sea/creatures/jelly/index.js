@@ -44,7 +44,7 @@ export default {
       setVisible(v) { jelly.visible = v; cup.group.visible = v; },
       focus: () => J.pos.clone().add(new THREE.Vector3(0, 0.25 * size, 0)),
       status: () => LABEL[J.state] ?? J.state,
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { if (J.state === 'home') brain.launch(); else brain.happy(); }
         else { cup.bump(2); brain.goHome(); }
