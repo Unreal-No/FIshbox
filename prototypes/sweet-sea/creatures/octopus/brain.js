@@ -71,7 +71,17 @@ export function createBrain() {
   function setState(s, dur = 0) { O.state = s; O.t = 0; O.stateDur = dur; events.push({ type: 'state', state: s }); }
   function poseTo(p, k = 1) { for (const key in p) O.pose[key] = k >= 1 ? p[key] : O.pose[key] + (p[key] - O.pose[key]) * k; }
 
+  // visits: travel = ±1 while it swims off screen that way (the return swim, aimed past the edge);
+  // loose = side walls off while it is outside the screen; entry = an arrival from that edge
+  let travel = 0, loose = false, entry = 0;
+  function leave(dir) {
+    loose = true;
+    if (O.state === 'home' || O.state === 'land') { launch(); travel = dir || 1; }
+    else { travel = dir || 1; O.homeCall = true; setState('return'); }
+  }
+  function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function launch() {
+    if (travel && O.state === 'return') { travel = 0; loose = false; }
     O.homeCall = false;
     if (O.state === 'return') { setState('swim', rand(20, 34)); return; }
     if (O.state !== 'home' && O.state !== 'land') return;
@@ -125,13 +135,13 @@ export function createBrain() {
     }
     // soft walls, then hard limits (the cherry is ~1 unit above the origin, the arms ~0.5 below)
     const m = 0.9 * S;
-    O.vel.x += (smooth(m, 0, O.pos.x + w.hw) - smooth(m, 0, w.hw - O.pos.x)) * 3.2 * S * dt;
+    if (!loose) O.vel.x += (smooth(m, 0, O.pos.x + w.hw) - smooth(m, 0, w.hw - O.pos.x)) * 3.2 * S * dt;
     O.vel.y -= smooth(m, 0, w.hh - 1.0 * S - O.pos.y) * 3.2 * S * dt;
     if (O.state !== 'crawl') O.vel.y += smooth(0.5 * S, -0.1 * S, O.pos.y - (w.floorY + 0.5 * S)) * 3.2 * S * dt;
     O.pos.addScaledVector(O.vel, dt);
     const lim = 0.45 * S;
-    if (O.pos.x < -w.hw + lim) { O.pos.x = -w.hw + lim; O.vel.x = Math.max(0, O.vel.x); }
-    if (O.pos.x > w.hw - lim) { O.pos.x = w.hw - lim; O.vel.x = Math.min(0, O.vel.x); }
+    if (!loose && O.pos.x < -w.hw + lim) { O.pos.x = -w.hw + lim; O.vel.x = Math.max(0, O.vel.x); }
+    if (!loose && O.pos.x > w.hw - lim) { O.pos.x = w.hw - lim; O.vel.x = Math.min(0, O.vel.x); }
     if (O.pos.y > w.hh - 1.0 * S) { O.pos.y = w.hh - 1.0 * S; O.vel.y = Math.min(0, O.vel.y); }
     const fl = w.floorY + (O.state === 'crawl' ? 0.2 : 0.38) * S;
     if (O.pos.y < fl) { O.pos.y = fl; O.vel.y = Math.max(0, O.vel.y); }
@@ -209,6 +219,13 @@ export function createBrain() {
     const C = O.crawl;
     let crawlW = 0;
 
+    if (entry) {
+      // swim in from just off screen on that side, a little above the homes, already heading inward
+      O.pos.set(entry * (world.hw + 1.4 * S), clamp(seat.y + 2.3 * S, world.floorY + 1.6 * S, world.hh - 1.4 * S), 0);
+      O.vel.set(-entry * 0.8 * S, 0, 0);
+      loose = true; entry = 0; O.homeCall = true; setState('return');
+    }
+    if (loose && !travel && Math.abs(O.pos.x) < world.hw - 1.0 * S) loose = false; // back inside the screen
     if (O.state === 'home') {
       homeOffV.x = springV(homeOff.x, homeOffV.x, 0, 7, 0.45, dt); homeOffV.y = springV(homeOff.y, homeOffV.y, 0, 7, 0.45, dt);
       homeOff.addScaledVector(homeOffV, dt);
@@ -239,7 +256,7 @@ export function createBrain() {
         poseTo(r.pose); sqT = r.sq; desiredTilt = 0.12; tiltW = 2;
         drapeT = 0; drapeRate = 14;
         water(dt, world, S, r.drag, r.sink);
-        if (O.t > 1.0) { setState('swim', rand(22, 36)); wander.mode = 'drift'; wander.t = 0; }
+        if (O.t > 1.0) { if (travel) { O.homeCall = true; setState('return'); } else setState('swim', rand(22, 36)); wander.mode = 'drift'; wander.t = 0; }
       }
     } else if (O.state === 'land') {
       // parachute down into the cup: arms up and wide, then they flop over the rim
@@ -335,6 +352,7 @@ export function createBrain() {
       }
       if (O.state === 'return') {
         goal = goalV.set(seat.x, seatY + 1.0 * S, 0);
+        if (travel) goal.set(travel * (world.hw + 4 * S), clamp(O.pos.y + 0.4 * S, world.floorY + 1.4 * S, world.hh - 1.3 * S), 0); // leaving: out past the edge
         exciteGoal = 0.25;
         if (O.pos.distanceTo(goal) < 0.55 * S && O.vel.length() < 1.2 * S) { landH = Math.max(0.2 * S, O.pos.y - seatY); setState('land'); }
       }
@@ -381,7 +399,7 @@ export function createBrain() {
             if (dist > 1e-5) d.multiplyScalar(1 / dist);
             // bend away from the walls before getting there
             const m = 1.6 * S;
-            d.x += (smooth(m, 0, O.pos.x + world.hw) - smooth(m, 0, world.hw - O.pos.x)) * 1.3;
+            if (!loose) d.x += (smooth(m, 0, O.pos.x + world.hw) - smooth(m, 0, world.hw - O.pos.x)) * 1.3;
             d.y -= smooth(m, 0, world.hh - 1.0 * S - O.pos.y) * 1.3;
             d.normalize();
             const chasing = O.state === 'chase';
@@ -430,7 +448,7 @@ export function createBrain() {
     return out;
   }
 
-  return {
+  return { leave, arrive,
     O, step, launch, goHome, happy,
     placeAt(p) { O.pos.copy(p); homeOff.set(0, 0, 0); homeOffV.set(0, 0, 0); seatY = null; seatYV = 0; },
   };

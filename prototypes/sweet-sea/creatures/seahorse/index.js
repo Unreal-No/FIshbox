@@ -37,7 +37,7 @@ export default {
       setVisible(v) { rig.root.visible = v; pop.group.visible = v; },
       focus: () => S.pos.clone().add(new THREE.Vector3(0, 0.15 * size, 0)),
       status: () => brain.status(),
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { if (S.state === 'home') brain.launch(); else brain.happy(); }
         else { pop.bump(1.4); brain.goHome(); }

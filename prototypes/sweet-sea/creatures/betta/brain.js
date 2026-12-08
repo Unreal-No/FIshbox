@@ -64,7 +64,17 @@ export function createBrain() {
 
   function setState(s, dur = 0) { if (B.state !== s) events.push({ type: 'state', state: s }); B.state = s; B.t = 0; B.dur = dur; }
 
+  // visits: travel = ±1 while it swims off screen that way (the return swim, aimed past the edge);
+  // loose = side walls off while it is outside the screen; entry = an arrival from that edge
+  let travel = 0, loose = false, entry = 0;
+  function leave(dir) {
+    loose = true;
+    if (B.state === 'home' || B.state === 'land') { launch(); travel = dir || 1; }
+    else { travel = dir || 1; B.homeCall = true; setState('return'); }
+  }
+  function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function launch() {
+    if (travel && B.state === 'return') { travel = 0; loose = false; }
     B.homeCall = false;
     if (B.state === 'return' || B.state === 'land') { setState('swim', rand(20, 32)); return; }
     if (B.state !== 'home') return;
@@ -110,7 +120,7 @@ export function createBrain() {
   // soft walls, then a hard stop just off screen
   function water(dt, w, S) {
     const m = 0.9 * S;
-    B.vel.x += (smooth(m, 0, B.pos.x + w.hw) - smooth(m, 0, w.hw - B.pos.x)) * 2.5 * S * dt;
+    if (!loose) B.vel.x += (smooth(m, 0, B.pos.x + w.hw) - smooth(m, 0, w.hw - B.pos.x)) * 2.5 * S * dt;
     B.vel.y -= smooth(m, 0, w.hh - B.pos.y) * 2.5 * S * dt;
     if (B.state !== 'land') B.vel.y += smooth(0.9 * S, 0.2 * S, B.pos.y - w.floorY) * 2.5 * S * dt;
     // others: drift apart gently
@@ -121,8 +131,8 @@ export function createBrain() {
     }
     B.pos.addScaledVector(B.vel, dt);
     const lx = 0.45 * S;
-    if (B.pos.x < -w.hw + lx) { B.pos.x = -w.hw + lx; B.vel.x = Math.max(0, B.vel.x); }
-    if (B.pos.x > w.hw - lx) { B.pos.x = w.hw - lx; B.vel.x = Math.min(0, B.vel.x); }
+    if (!loose && B.pos.x < -w.hw + lx) { B.pos.x = -w.hw + lx; B.vel.x = Math.max(0, B.vel.x); }
+    if (!loose && B.pos.x > w.hw - lx) { B.pos.x = w.hw - lx; B.vel.x = Math.min(0, B.vel.x); }
     if (B.pos.y > w.hh - 0.35 * S) { B.pos.y = w.hh - 0.35 * S; B.vel.y = Math.min(0, B.vel.y); }
     if (B.state !== 'land' && B.pos.y < w.floorY + 0.45 * S) { B.pos.y = w.floorY + 0.45 * S; B.vel.y = Math.max(0, B.vel.y); }
   }
@@ -174,6 +184,14 @@ export function createBrain() {
     B.flareT += dt;
     const flareEnv = smooth(0, 0.35, B.flareT) * (1 - smooth(1.5, 2.4, B.flareT));
 
+    if (entry) {
+      // swim in from just off screen on that side, a little above the homes, already heading inward
+      B.pos.set(entry * (w.hw + 1.4 * S), clamp(seatV.y + 2.3 * S, w.floorY + 1.6 * S, w.hh - 1.4 * S), 0);
+      B.vel.set(-entry * 0.6 * S, 0, 0);
+      B.F = B.Ft = -entry; B.Fv = 0;
+      loose = true; entry = 0; B.homeCall = true; setState('return');
+    }
+    if (loose && !travel && Math.abs(B.pos.x) < w.hw - 1.0 * S) loose = false; // back inside the screen
     if (B.state === 'home') {
       const k = Math.exp(-dt * 6);
       B.pos.lerp(seatV, 1 - k); B.vel.set(0, 0, 0);
@@ -192,11 +210,11 @@ export function createBrain() {
         B.pos.lerp(tmp.copy(seatV).setY(seatV.y - 0.04 * S * k), 1 - Math.exp(-dt * 10)); B.vel.set(0, 0, 0);
         pitchT = -0.1 * k;
       } else {
-        if (B.t - dt < 0.45) { B.vel.set(0.35 * S * sE, 1.05 * S * sE, 0); events.push({ type: 'bump', amount: 0.9 }); }
+        if (B.t - dt < 0.45) { B.vel.set((travel || 1) * 0.35 * S * sE, 1.05 * S * sE, 0); events.push({ type: 'bump', amount: 0.9 }); }
         B.vel.multiplyScalar(Math.exp(-dt * 0.9));
         water(dt, w, S);
         pitchT = 0.35; swimT = 0.8;
-        if (B.t > 1.5) { setState('swim', rand(22, 36)); wander.has = false; wander.mode = 'cruise'; }
+        if (B.t > 1.5) { if (travel) { B.homeCall = true; setState('return'); } else setState('swim', rand(22, 36)); wander.has = false; wander.mode = 'cruise'; }
       }
     } else if (B.state === 'land') {
       // ease onto the cream on a spring, turning to the home pose on the way
@@ -256,6 +274,7 @@ export function createBrain() {
       }
       if (B.state === 'return') {
         goal.copy(seatV); goal.y += 0.7 * S; goal.x -= 0.15 * S;
+        if (travel) goal.set(travel * (w.hw + 4 * S), clamp(B.pos.y + 0.4 * S, w.floorY + 1.4 * S, w.hh - 1.3 * S), 0); // leaving: out past the edge
         const d = steer(dt, goal, 0.95 * S * Math.max(0.8, sE), S, 0.9 * S);
         swimT = 0.3 + 0.5 * smooth(0, 1.2 * S, d);
         if (d < 0.45 * S && B.vel.length() < 0.8 * S) {
@@ -331,7 +350,7 @@ export function createBrain() {
     return LABEL[B.state] ?? B.state;
   }
 
-  return {
+  return { leave, arrive,
     B, step, launch, goHome, happy, status,
     placeAt(p) { B.pos.copy(p); B.vel.set(0, 0, 0); },
   };

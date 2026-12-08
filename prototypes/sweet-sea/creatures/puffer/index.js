@@ -52,7 +52,7 @@ export default {
         if (J.state === 'home' && mood.drowsy > 0.5) return 'ง่วงนอน';
         return LABEL[J.state] ?? J.state;
       },
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), puff: () => brain.startle(null) },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), puff: () => brain.startle(null) , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'home') { dango.bump(2); brain.goHome(); return; }
         // a burst of clicks is scary: three within ~1.3 s and it puffs up

@@ -65,7 +65,17 @@ export function createBrain() {
 
   function setState(s, dur = 0) { S.state = s; S.t = 0; S.stateDur = dur; events.push({ type: 'state', state: s }); }
 
+  // visits: travel = ±1 while it swims off screen that way (the return swim, aimed past the edge);
+  // loose = side walls off while it is outside the screen; entry = an arrival from that edge
+  let travel = 0, loose = false, entry = 0;
+  function leave(dir) {
+    loose = true;
+    if (S.state === 'home' || S.state === 'land') { launch(); travel = dir || 1; }
+    else { travel = dir || 1; S.homeCall = true; setState('return'); }
+  }
+  function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function launch() {
+    if (travel && S.state === 'return') { travel = 0; loose = false; }
     S.homeCall = false; quietT = 0;
     if (S.state === 'home' || S.state === 'land') { S.popped = false; setState('launch'); return; }
     if (S.state === 'return') setState('swim', rand(20, 34));
@@ -142,15 +152,15 @@ export function createBrain() {
     }
     // soft walls, then a hard stop
     const m = 0.8 * Z;
-    S.vel.x += (smooth(m, 0, S.pos.x + w.hw) - smooth(m, 0, w.hw - S.pos.x)) * 2.5 * Z * dt;
+    if (!loose) S.vel.x += (smooth(m, 0, S.pos.x + w.hw) - smooth(m, 0, w.hw - S.pos.x)) * 2.5 * Z * dt;
     S.vel.y -= smooth(m, 0, w.hh - 0.7 * Z - S.pos.y) * 2.5 * Z * dt;
     const low = w.floorY + (chase ? 0.25 : 0.75) * Z;
     S.vel.y += smooth(0.4 * Z, 0, S.pos.y - low) * 2.5 * Z * dt;
     S.pos.addScaledVector(S.vel, dt);
     S.pos.z = damp(S.pos.z, 0, 1.5, dt);
     const lim = 0.35 * Z;
-    if (S.pos.x < -w.hw + lim) { S.pos.x = -w.hw + lim; S.vel.x = Math.max(0, S.vel.x); }
-    if (S.pos.x > w.hw - lim) { S.pos.x = w.hw - lim; S.vel.x = Math.min(0, S.vel.x); }
+    if (!loose && S.pos.x < -w.hw + lim) { S.pos.x = -w.hw + lim; S.vel.x = Math.max(0, S.vel.x); }
+    if (!loose && S.pos.x > w.hw - lim) { S.pos.x = w.hw - lim; S.vel.x = Math.min(0, S.vel.x); }
     if (S.pos.y > w.hh - 0.7 * Z) { S.pos.y = w.hh - 0.7 * Z; S.vel.y = Math.min(0, S.vel.y); }
     if (S.pos.y < low - 0.15 * Z) { S.pos.y = low - 0.15 * Z; S.vel.y = Math.max(0, S.vel.y); }
     S.fin = damp(S.fin, effort, 4, dt);
@@ -190,6 +200,14 @@ export function createBrain() {
       - (nod.t >= 1.2 ? Math.pow(Math.sin(Math.PI * Math.min(1, (nod.t - 1.2) / 1.3)), 2) * 0.3 : 0) : 0;
     if (nodding) { blushGoal = 0.45; sub = 'bow'; }
 
+    if (entry) {
+      // swim in from just off screen on that side, a little above the homes, already heading inward
+      S.pos.set(entry * (world.hw + 1.4 * Z), clamp(seatV.y + 2.3 * Z, world.floorY + 1.6 * Z, world.hh - 1.4 * Z), 0);
+      S.vel.set(-entry * 0.5 * Z, 0, 0);
+      S.F = S.Fgoal = -entry;
+      loose = true; entry = 0; S.homeCall = true; setState('return');
+    }
+    if (loose && !travel && Math.abs(S.pos.x) < world.hw - 1.0 * Z) loose = false; // back inside the screen
     if (S.state === 'home') {
       // clinging to the stick, swaying with it; drowsy, then asleep after a long quiet time
       S.pos.copy(seatV); S.vel.set(0, 0, 0);
@@ -214,7 +232,7 @@ export function createBrain() {
         S.Fgoal = Math.sign(S.F || 1);
         swimPhysics(dt, world, Z, 0.3 * Z * Math.sign(S.F || 1), 0.6 * Z, 1, false);
         desBow = 0.06;
-        if (S.t > 1.3) { setState('swim', rand(22, 36)); wander.mode = 'drift'; wander.t = 0; }
+        if (S.t > 1.3) { if (travel) { S.homeCall = true; setState('return'); } else setState('swim', rand(22, 36)); wander.mode = 'drift'; wander.t = 0; }
       }
     } else if (S.state === 'land') {
       // ease onto the seat on a spring, turn to the home pose, then hook the tail round the stick
@@ -275,6 +293,7 @@ export function createBrain() {
       }
       if (S.state === 'return') {
         goal.copy(seatV); goal.x += 0.15 * Z; goal.y += 0.35 * Z;
+        if (travel) goal.set(travel * (world.hw + 4 * Z), clamp(S.pos.y + 0.4 * Z, world.floorY + 1.4 * Z, world.hh - 1.3 * Z), 0); // leaving: out past the edge
         target = goal; exciteGoal = 0.25; effort = 0.7;
         if (S.pos.distanceTo(goal) < 0.35 * Z && S.vel.length() < 0.8 * Z) { landFrom.copy(S.pos); setState('land'); }
       }
@@ -323,8 +342,8 @@ export function createBrain() {
     S.squashV += (-(S.squash - sqRest) * 60 - S.squashV * 5.5) * dt; S.squash += S.squashV * dt;
     if (S.squash < 0.8 || S.squash > 1.2) { S.squash = clamp(S.squash, 0.8, 1.2); S.squashV *= 0.5; }
     // bobbing: seahorses hang and bob in the water
-    const free = S.state !== 'home' && S.state !== 'land' && S.state !== 'launch';
-    S.bob = damp(S.bob, free ? 0.035 * Z * Math.sin(clock * TAU / 3.1 + 0.4) : 0, 2, dt);
+    const swimming = S.state !== 'home' && S.state !== 'land' && S.state !== 'launch';
+    S.bob = damp(S.bob, swimming ? 0.035 * Z * Math.sin(clock * TAU / 3.1 + 0.4) : 0, 2, dt);
     // flutter phase: the fin beats faster with effort (shown as a travelling wave)
     S.finPhase += dt * (2.2 + 9 * S.fin);
     S.excite = damp(S.excite, exciteGoal, exciteGoal > S.excite ? 3 : 0.8, dt);
@@ -340,7 +359,7 @@ export function createBrain() {
     return out;
   }
 
-  return {
+  return { leave, arrive,
     S, step, launch, goHome, happy,
     placeAt(p) { S.pos.copy(p); S.vel.set(0, 0, 0); },
     status() {

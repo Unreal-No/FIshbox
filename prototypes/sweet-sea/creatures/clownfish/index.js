@@ -76,7 +76,7 @@ export default {
         if (J.dance > 0.3) return 'เต้นดุ๊กดิ๊กดีใจ';
         return LABEL[J.state] ?? J.state;
       },
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'home') { home.bump(1.5); brain.goHome(); return; }
         brain.happy(); // a wiggle-dance (it stays home if it is home: shy)

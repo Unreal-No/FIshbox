@@ -56,7 +56,17 @@ export function createBrain() {
   }
   function dart(dir, mag) { J.vel.addScaledVector(dir, mag); flick(0.55 + 0.35 * Math.min(1, mag / 2)); }
 
+  // visits: travel = ±1 while it swims off screen that way (the return swim, aimed past the edge);
+  // loose = side walls off while it is outside the screen; entry = an arrival from that edge
+  let travel = 0, loose = false, entry = 0;
+  function leave(dir) {
+    loose = true;
+    if (J.state === 'home' || J.state === 'land') { launch(); travel = dir || 1; }
+    else { travel = dir || 1; J.homeCall = true; setState('return'); }
+  }
+  function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function launch() {
+    if (travel && J.state === 'return') { travel = 0; loose = false; }
     J.homeCall = false;
     if (J.state === 'return' || J.state === 'land') { setState('swim', rand(10, 16)); spot = null; return; }
     if (J.state !== 'home') return;
@@ -115,10 +125,10 @@ export function createBrain() {
       if (d < R && d > 1e-4) J.vel.addScaledVector(goal.copy(J.pos).sub(o.pos).normalize(), (R - d) / R * 3.0 * S * dt);
     }
     const m = 0.8 * S;
-    J.vel.x += (smooth(m, 0, J.pos.x + w.hw) - smooth(m, 0, w.hw - J.pos.x)) * 4 * S * dt;
+    if (!loose) J.vel.x += (smooth(m, 0, J.pos.x + w.hw) - smooth(m, 0, w.hw - J.pos.x)) * 4 * S * dt;
     J.vel.y += (smooth(m, 0, J.pos.y - w.floorY - 0.3 * S) - smooth(m, 0, w.hh - J.pos.y)) * 4 * S * dt;
     J.pos.addScaledVector(J.vel, dt);
-    J.pos.x = clamp(J.pos.x, -w.hw + 0.5 * S, w.hw - 0.5 * S);
+    if (!loose) J.pos.x = clamp(J.pos.x, -w.hw + 0.5 * S, w.hw - 0.5 * S);
     J.pos.y = clamp(J.pos.y, w.floorY + 0.35 * S, w.hh - 0.4 * S);
     J.pos.z = 0;
     // face the way it is going (with hysteresis), or toward the goal while hovering
@@ -135,6 +145,13 @@ export function createBrain() {
     seatV.copy(w.seat());
     let finRate = 2.4, finAmp = 0.35, finOut = 0.45, exciteGoal = 0, bendIdle = 0.04 * Math.sin(clock * 2.2), hugGoal = 0, pitchGoal = 0, rollGoal = 0;
 
+    if (entry) {
+      // swim in from just off screen on that side, a little above the homes, already heading inward
+      J.pos.set(entry * (w.hw + 1.4 * S), clamp(seatV.y + 2.3 * S, w.floorY + 1.6 * S, w.hh - 1.4 * S), 0);
+      J.vel.set(-entry * 1.0 * S, 0, 0);
+      loose = true; entry = 0; J.homeCall = true; setState('return');
+    }
+    if (loose && !travel && Math.abs(J.pos.x) < w.hw - 1.0 * S) loose = false; // back inside the screen
     if (J.state === 'home') {
       J.homeT += dt;
       J.drowsy = smooth(16, 24, J.homeT); J.asleep = smooth(24, 34, J.homeT);
@@ -187,7 +204,7 @@ export function createBrain() {
         J.vel.y -= 0.3 * S * dt;
         J.pos.addScaledVector(J.vel, dt);
         finRate = 4; finAmp = 0.5;
-        if (J.t > 0.7) { setState('swim', rand(9, 16)); spot = null; dartT = 0.3; }
+        if (J.t > 0.7) { if (travel) { J.homeCall = true; setState('return'); } else setState('swim', rand(9, 16)); spot = null; dartT = 0.3; }
       }
     } else if (J.state === 'land') {
       // nestle: ease down into the seat with a wiggle, the tentacles part and then close
@@ -260,6 +277,7 @@ export function createBrain() {
       } else if (J.state === 'return') {
         exciteGoal = 0.3;
         goal.copy(seatV); goal.y += 0.5 * S;
+        if (travel) goal.set(travel * (w.hw + 4 * S), clamp(J.pos.y + 0.4 * S, w.floorY + 1.4 * S, w.hh - 1.3 * S), 0); // leaving: out past the edge
         const d = swimTo(dt, w, S, goal, { row: 3.0 * Ee, dartMin: 0.3, dartMax: 2.6 * Math.sqrt(Ee), gap: [0.35 / Ee, 0.6 / Ee] });
         if (d < 0.3 * S) { land.from.copy(J.pos); land.dur = 1.0; setState('land'); events.push({ type: 'part', amount: 0.7 }); }
       }
@@ -310,5 +328,5 @@ export function createBrain() {
     return out;
   }
 
-  return { J, step, launch, goHome, happy, placeAt: (p) => { J.pos.copy(p); J.vel.set(0, 0, 0); } };
+  return { leave, arrive, J, step, launch, goHome, happy, placeAt: (p) => { J.pos.copy(p); J.vel.set(0, 0, 0); } };
 }

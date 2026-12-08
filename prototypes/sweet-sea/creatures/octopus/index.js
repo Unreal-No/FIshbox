@@ -104,7 +104,7 @@ export default {
         if (O.state === 'chase' && O.grab?.phase === 'carry') return 'หยิบน้ำตาลเข้าปาก';
         return LABEL[O.state] ?? O.state;
       },
-      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() },
+      actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy() , leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') brain.happy();
         else { cup.bump(1.4); brain.goHome(); }
