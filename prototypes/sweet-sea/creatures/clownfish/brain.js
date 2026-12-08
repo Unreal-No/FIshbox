@@ -54,7 +54,10 @@ export function createBrain() {
     J.tailFlick = Math.min(1.3, J.tailFlick * 0.5 + strength); J.tailPhase = 0;
     events.push({ type: 'flick', pos: J.pos.clone(), strength });
   }
-  function dart(dir, mag) { J.vel.addScaledVector(dir, mag); flick(0.55 + 0.35 * Math.min(1, mag / 2)); }
+  // a dart is a quick tail flick: its push is spread over about a tenth of a second (a kick, not a
+  // teleport of the velocity), so the fish shoots off briskly without a one-frame jolt
+  const dartQ = new THREE.Vector3();
+  function dart(dir, mag) { dartQ.addScaledVector(dir, mag); flick(0.55 + 0.35 * Math.min(1, mag / 2)); }
 
   // visits: travel = ±1 while it swims off screen that way (the return swim, aimed past the edge);
   // loose = side walls off while it is outside the screen; entry = an arrival from that edge
@@ -118,6 +121,8 @@ export function createBrain() {
       dart(dir, clamp(dist * 1.5, 0.7 * S, opt.dartMax * S));
       dartT = rand(opt.gap[0], opt.gap[1]);
     }
+    const dk = 1 - Math.exp(-dt * 16);
+    J.vel.addScaledVector(dartQ, dk); dartQ.multiplyScalar(1 - dk);
     J.vel.multiplyScalar(Math.exp(-dt * (2.3 + 0.5 * J.vel.length() / S)));
     for (const o of w.others ?? []) {
       if (o.id === 'clownfish') continue;
@@ -279,7 +284,7 @@ export function createBrain() {
         goal.copy(seatV); goal.y += 0.5 * S;
         if (travel) goal.set(travel * (w.hw + 4 * S), clamp(J.pos.y + 0.4 * S, w.floorY + 1.4 * S, w.hh - 1.3 * S), 0); // leaving: out past the edge
         const d = swimTo(dt, w, S, goal, { row: 3.0 * Ee, dartMin: 0.3, dartMax: 2.6 * Math.sqrt(Ee), gap: [0.35 / Ee, 0.6 / Ee] });
-        if (d < 0.3 * S) { land.from.copy(J.pos); land.dur = 1.0; setState('land'); events.push({ type: 'part', amount: 0.7 }); }
+        if (d < 0.3 * S) { land.from.copy(J.pos); land.dur = 1.0; dartQ.set(0, 0, 0); setState('land'); events.push({ type: 'part', amount: 0.7 }); }
       }
       if (J.state !== 'eat') J.mouth *= Math.exp(-dt * 10);
       // free swimming: fins row faster when moving, the body wiggles with every dart
