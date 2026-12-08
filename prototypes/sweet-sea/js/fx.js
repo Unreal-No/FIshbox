@@ -3,13 +3,21 @@
 // a handful of draw calls and no per-frame allocation. Colours carry a mid-tone rim or outline so they
 // read on the light pastel desktop and on the dark sea alike.
 //
-// API (unchanged): makeFx(scene) → { sugars, bubble(pos, size), burst(pos, size),
-//   dropSugar(pos, size) → {pos, eaten}, eat(sugar), update(dt, {size, floorY, time}) }
+// API: makeFx(scene) → { sugars, bubble(pos, size), burst(pos, size),
+//   dropSugar(pos, size) → {pos, eaten, heldBy}, eat(sugar), hold(sugar, ownerId), release(sugar),
+//   releaseAll(ownerId), free(ownerId?), update(dt, {size, floorY, time}) }
 //   bubble  a tiny glassy bubble that wobbles up and pops with a little glint
 //   burst   a happy cluster of bubbles and two glints (jelly clicked / ate)
 //   sugar   a puffy pastel sugar star that pops in, drifts down like a snowflake, settles on the
 //           floor with a soft bounce and twinkles inside a soft halo; brain.js reads .pos/.eaten
 //   eat     the star pops away into a ring of sparkles and a couple of hearts that float up and fade
+//           (works on a falling, landed or held star)
+//   hold    a creature picks a star up: it stops falling, sugar.heldBy = ownerId, and other creatures
+//           should leave it alone (the tank hides it from their world.sugars). The holder moves
+//           sugar.pos itself (e.g. to a claw tip every frame) and then calls eat() or release().
+//           Returns false if it is already eaten or held by someone else.
+//   release the star is let go and drifts down again from where it is
+//   free    the stars nobody holds or ate (plus the ones ownerId holds, when given)
 import * as THREE from 'three';
 
 const SUGAR = ['#ffb3c7', '#ffe08a', '#b9f3d0', '#c9b8ff', '#9fe7ff'];
@@ -101,7 +109,8 @@ function puffyStar() {
 }
 
 /**
- * @returns {{sugars: [{pos, eaten}], bubble(pos, size), burst(pos, size), dropSugar(pos, size), eat(sugar), update(dt, {size, floorY, time})}}
+ * @returns {{sugars: [{pos, eaten, heldBy}], bubble(pos, size), burst(pos, size), dropSugar(pos, size), eat(sugar),
+ *   hold(sugar, ownerId): boolean, release(sugar), releaseAll(ownerId), free(ownerId?), update(dt, {size, floorY, time})}}
  */
 export function makeFx(scene) {
   const T = { bubble: bubbleTex(), glow: glowTex(), spark: {}, heart: {} };
@@ -150,7 +159,7 @@ export function makeFx(scene) {
     const m = new THREE.Mesh(starGeo, starMat(col));
     m.position.copy(p); m.scale.setScalar(0.001); scene.add(m);
     const halo = sprite(T.glow, 0); halo.material.color.set(DEEP[col]); halo.renderOrder = 1;
-    const s = { m, pos: m.position, col, halo, size, t: 0, ph: rnd(0, 6.3), eaten: false, gone: 0, vy: 0, squash: 0, sv: 0, landed: false, nextTwinkle: rnd(0.4, 1) };
+    const s = { m, pos: m.position, col, halo, size, t: 0, ph: rnd(0, 6.3), eaten: false, heldBy: null, gone: 0, vy: 0, squash: 0, sv: 0, landed: false, nextTwinkle: rnd(0.4, 1) };
     sugars.push(s);
     for (let i = 0; i < 4; i++) { // a little "plink" as it appears
       const a = i * Math.PI / 2 + rnd(-0.3, 0.3);
@@ -160,9 +169,20 @@ export function makeFx(scene) {
     return s;
   }
   let time = 0;
+  function hold(s, owner) {
+    if (!s || s.eaten || s.gone || (s.heldBy && s.heldBy !== owner)) return false;
+    s.heldBy = owner ?? 'someone'; s.landed = false; s.vy = 0; s.squash = 0; s.sv = 0;
+    return true;
+  }
+  function releaseSugar(s) {
+    if (!s || !s.heldBy) return;
+    s.heldBy = null; s.landed = false; s.vy = 0;
+  }
+  function releaseAll(owner) { for (const s of sugars) if (s.heldBy === owner && !s.eaten) releaseSugar(s); }
+  const freeSugars = (owner) => sugars.filter((s) => !s.eaten && (!s.heldBy || s.heldBy === owner));
   function eat(s) {
-    if (s.gone) return;
-    s.eaten = true; s.gone = time + 0.28;
+    if (!s || s.gone) return;
+    s.eaten = true; s.heldBy = null; s.gone = time + 0.28;
     const at = s.pos.clone(); at.z += 0.35 * s.size;
     const size = s.size, n = 8, a0 = rnd(0, 1);
     for (let i = 0; i < n; i++) {
@@ -190,6 +210,10 @@ export function makeFx(scene) {
         const k = 1 - (s.gone - time) / 0.28; // a quick swell, then gone
         sc = s.size * (1 + 0.35 * Math.sin(Math.min(1, k) * Math.PI)) * Math.max(0, 1 - k * k);
         m.rotation.z += dt * 9;
+      } else if (s.heldBy) {
+        // held: the holder moves s.pos; it just settles upright with a small happy wobble
+        m.rotation.x *= Math.exp(-dt * 6); m.rotation.y *= Math.exp(-dt * 6);
+        m.rotation.z = m.rotation.z * Math.exp(-dt * 6) + Math.sin(t * 6 + s.ph) * 0.08 * (1 - Math.exp(-dt * 6));
       } else if (!s.landed) {
         // snowflake drift: slow fall that eases in, sideways sway, tilting into the sway
         s.vy = Math.min(s.vy + dt * 0.5, 1);
@@ -257,5 +281,5 @@ export function makeFx(scene) {
       }
     }
   }
-  return { sugars, bubble, burst, dropSugar, eat, update };
+  return { sugars, bubble, burst, dropSugar, eat, hold, release: releaseSugar, releaseAll, free: freeSugars, update };
 }
