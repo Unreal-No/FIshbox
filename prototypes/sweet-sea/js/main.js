@@ -53,7 +53,7 @@ try {
     for (const o of [...layer.children]) if (c.pick?.home && contains(o, c.pick.home)) homeLayer.add(o);
     loaded.push({
       def, c, layer, homeLayer, w: def.homeWidth ?? 1.4,
-      home: new THREE.Vector3(), slotX: 0, size: 0, // home: bottom-centre on the taskbar (glides to slotX)
+      home: new THREE.Vector3(), slotX: 0, hv: 0, size: 0, // home: bottom-centre on the taskbar (glides to slotX)
       state: 'here', since: 0, t: 0, pin: null, // state: here | arriving | leaving | away; pin: null | 'user' | 'auto'
       homeK: 1, off: new THREE.Vector3(), off0: 0, dur: 1, dir: 1, burst: false,
       self: false, sinkT: -1, // self: the creature walks / swims in or off by itself (actions.arrive / actions.leave)
@@ -109,18 +109,26 @@ function layout(snap = false) {
     x -= w / 2 + GAP * V.size;
     L.slotX = x;
     x -= w / 2;
-    if (snap || L.size === 0) L.home.x = L.slotX;
+    if (snap || L.size === 0) { L.home.x = L.slotX; L.hv = 0; }
     L.home.y = y; L.size = V.size;
     L.c.setHome(L.home, L.size);
   }
 }
-// homes glide to their new slots when the row changes
+// homes glide to their new slots when the row changes: a critically damped spring per home (its own
+// velocity L.hv), so a home (and whoever sits in it) eases into motion instead of jumping to full speed
+const HOME_W = 3; // spring rate (1/s): settles in about 1.5 s
 function slideHomes(dt) {
-  const k = 1 - Math.exp(-dt * 2.4);
   for (const L of row) {
     const d = L.slotX - L.home.x;
-    if (d === 0) continue;
-    L.home.x = Math.abs(d) < 0.002 ? L.slotX : L.home.x + d * k;
+    if (d === 0 && !L.hv) continue;
+    if (Math.abs(d) < 0.002 && Math.abs(L.hv) < 0.01) { L.home.x = L.slotX; L.hv = 0; }
+    else {
+      // exact step of x'' = w²·d − 2w·x' over dt (stable at any frame rate)
+      const w = HOME_W, e = Math.exp(-w * dt), c = L.hv + w * -d; // in terms of y = x − slot: y(t) = (y0 + c·t)·e^(−wt)
+      const y = (-d + c * dt) * e;
+      L.hv = (L.hv - w * c * dt) * e;
+      L.home.x = L.slotX + y;
+    }
     L.c.setHome(L.home, L.size);
   }
 }
