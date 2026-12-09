@@ -149,6 +149,7 @@ export function createBrain() {
   }
 
   let W = { size: 1 };
+  const popQ = new THREE.Vector3(); let popT = 0; // the launch push, spread over a tenth of a second
   function step(dt, world) {
     clock += dt; W = world;
     const S = world.size, E = world.energy;
@@ -203,11 +204,12 @@ export function createBrain() {
         popped = true; J.t = 0; J.squashRest = 1; kick(1.8);
         const dir = travel || Math.sign(-J.pos.x) || 1; // leaving: toward the way out
         J.face = wantFace = dir;
-        J.vel.set(dir * 0.5 * S, 1.7 * S * Math.sqrt(E), 0);
+        popQ.set(dir * 0.5 * S, 1.7 * S * Math.sqrt(E), 0); popT = 0.1; // the push comes in over a tenth of a second
         if (fromSeat) events.push({ type: 'cupBump', amount: 1.1 });
         events.push({ type: 'stroke', pos: J.pos.clone(), strength: 1 });
       }
       if (popped) {
+        if (popT > 0) { J.vel.addScaledVector(popQ, Math.min(dt, popT) / 0.1); popT -= dt; }
         effortGoal = 0.9; pitchGoal = 0.2;
         physics(dt, world, S);
         if (J.t > 1.1) { if (travel) { J.homeCall = true; setState('return'); } else setState('swim', rand(24, 40)); wander.mode = 'drift'; wander.t = 0; }

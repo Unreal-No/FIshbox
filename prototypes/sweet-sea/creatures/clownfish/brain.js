@@ -46,7 +46,7 @@ export function createBrain() {
   let dartT = 0, spot = null, dwell = 0, glanceT = 0, shyT = 0, nuzzleT = 0, nextNuzzle = rand(4, 8), peekT = 0, nextPeek = rand(6, 11), slept = false;
   let crouched = false, popT = 0;
   const popQ = new THREE.Vector3();
-  const land = { from: new THREE.Vector3(), dur: 1.1 };
+  const land = { from: new THREE.Vector3(), v: new THREE.Vector3(), dur: 1.1 };
   const tmp = new THREE.Vector3(), goal = new THREE.Vector3(), seatV = new THREE.Vector3();
 
   function setState(s, dur = 0) { J.state = s; J.t = 0; J.stateDur = dur; events.push({ type: 'state', state: s }); }
@@ -88,7 +88,7 @@ export function createBrain() {
     danceT = Math.min(1.8, Math.max(danceT, 0) + (spam ? 0.25 : 1.4));
     kick(spam ? -0.35 : -1.1); J.excite = 1;
     J.homeT = Math.min(J.homeT, 4); // a click wakes it up
-    if (!spam && J.state !== 'home' && J.state !== 'land' && J.state !== 'launch') J.vel.y += 0.9 * W.size; // a little joyful hop
+    if (!spam && J.state !== 'home' && J.state !== 'land' && J.state !== 'launch') dartQ.y += 0.9 * W.size; // a little joyful hop (a quick push, not a one-frame jolt)
     events.push({ type: 'happy' });
   }
   let W = { size: 1 };
@@ -197,7 +197,7 @@ export function createBrain() {
       if (!crouched) {
         // wiggle down into the tentacles, then pop out
         const k = smooth(0, 0.3, J.t);
-        J.pos.copy(seatV); J.pos.y -= 0.06 * S * k;
+        J.pos.copy(seatV); J.pos.y -= J.sink + 0.06 * S * k; // from where it was tucked in
         bendIdle = 0.35 * k * Math.sin(J.t * 22);
         hugGoal = 1 - k;
         if (J.t > 0.32) {
@@ -220,6 +220,8 @@ export function createBrain() {
       // nestle: ease down into the seat with a wiggle, the tentacles part and then close
       const k = smooth(0, land.dur, J.t);
       J.pos.lerpVectors(land.from, seatV, k);
+      // the speed it came in with carries on briefly and fades (no dead stop as the nestle begins)
+      J.pos.addScaledVector(land.v, 0.15 * (1 - Math.exp(-J.t / 0.15)) * (1 - k));
       J.pos.y += Math.sin(k * Math.PI) * 0.05 * S;
       bendIdle = 0.3 * Math.sin(J.t * 18) * (1 - k * 0.5);
       finRate = 3.5; finAmp = 0.45;
@@ -289,7 +291,7 @@ export function createBrain() {
         goal.copy(seatV); goal.y += 0.5 * S;
         if (travel) goal.set(travel * (w.hw + 4 * S), clamp(J.pos.y + 0.4 * S, w.floorY + 1.4 * S, w.hh - 1.3 * S), 0); // leaving: out past the edge
         const d = swimTo(dt, w, S, goal, { row: 3.0 * Ee, dartMin: 0.3, dartMax: 2.6 * Math.sqrt(Ee), gap: [0.35 / Ee, 0.6 / Ee] });
-        if (d < 0.3 * S) { land.from.copy(J.pos); land.dur = 1.0; dartQ.set(0, 0, 0); setState('land'); events.push({ type: 'part', amount: 0.7 }); }
+        if (d < 0.3 * S) { land.from.copy(J.pos); land.v.copy(J.vel); land.dur = 1.0; dartQ.set(0, 0, 0); setState('land'); events.push({ type: 'part', amount: 0.7 }); }
       }
       if (J.state !== 'eat') J.mouth *= Math.exp(-dt * 10);
       // free swimming: fins row faster when moving, the body wiggles with every dart

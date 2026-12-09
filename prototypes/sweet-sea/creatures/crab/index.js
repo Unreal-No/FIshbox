@@ -46,7 +46,7 @@ export default {
         if (!started || C.state === 'home') { brain.placeAt(home.seat(seat)); started = true; }
       },
       setVisible(v) { rig.root.visible = v; home.group.visible = v; if (!v) dropHeld(); },
-      focus: () => rig.root.position.clone().add(tmp.set(0, 0.38 * size, 0)),
+      focus: () => rig.root.position.clone().add(tmp.set(0, (0.26 + C.pose.body.y) * size, 0)), // the body, riding its legs
       status: () => (C.state === 'home' && asleep > 0.6 ? LABEL.sleep : LABEL[C.state] ?? C.state),
       actions: { go: () => brain.go(), home: () => brain.goHome(), happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {

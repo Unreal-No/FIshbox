@@ -33,6 +33,7 @@ const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
 const rand = (a, b) => a + Math.random() * (b - a);
+const rampT = (t, r = 0.1) => (t < r ? t * t / (2 * r) : t - r / 2); // time with a soft start (eases a push in)
 const smooth = (e0, e1, x) => { const k = clamp((x - e0) / (e1 - e0), 0, 1); return k * k * (3 - 2 * k); };
 const springV = (x, v, target, w, z, dt) => v + (w * w * (target - x) - 2 * z * w * v) * dt;
 const CAM_Z = 20;
@@ -123,7 +124,8 @@ export function createBrain() {
     if (J.on && J.kind === 'leave' && J.phase === 'crouch') { J.on = false; setState('home', rand(8, 14)); return; }
     C.homeCall = true;
     if (onGround() && !busy()) setState('return');
-    if (C.state === 'climb' && CL.phase !== 'dismount') { CL.phase = 'down'; CL.t = 0; }
+    if (C.state === 'climb' && ['up', 'cling'].includes(CL.phase)) { CL.phase = 'down'; CL.t = 0; }
+    else if (C.state === 'climb' && CL.phase === 'toWall') setState('return'); // not on the edge yet: just turn back
   }
   function happy() {
     const spam = clock - lastHappy < 0.45; lastHappy = clock;
@@ -173,8 +175,10 @@ export function createBrain() {
       return;
     }
     if (J.kind === 'enter') J.to.copy(W.seat);
-    const u = clamp(J.t / J.dur, 0, 1);
+    // the take-off is eased in over a tenth of a second (no one-frame jolt off the ground)
+    const u = clamp(rampT(J.t) / J.dur, 0, 1);
     const ex = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
+    const vyLand = ((J.to.y - J.from.y) - 4 * J.h) / J.dur; // vertical speed at touchdown
     C.root.x = lerp(J.from.x, J.to.x, ex);
     C.root.z = lerp(J.from.z, J.to.z, ex); C.z = C.root.z;
     C.root.y = lerp(J.from.y, J.to.y, u) + 4 * J.h * u * (1 - u);
@@ -182,14 +186,15 @@ export function createBrain() {
     if (u >= 1) {
       J.on = false;
       const strength = J.kind === 'hop' ? 0.6 : 1;
-      kick(-1.3 * strength); B.hV -= 1.2 * strength;
+      // the fall carries on into the legs (body height spring) instead of stopping dead
+      kick(-1.3 * strength); B.hV += Math.min(0, vyLand / S) * 0.8 - 0.4 * strength;
       events.push({ type: 'land', strength, kind: J.kind });
       if (J.kind === 'enter') {
         events.push({ type: 'homeBump', amount: 1.1 });
-        homeOff.set(0, 0, 0); homeOffV.set(0, -0.5 * S, 0);
+        homeOff.set(0, 0, 0); homeOffV.set(C.vx * 0.4, Math.min(-0.5 * S, vyLand * 0.6), 0);
         setState('home', rand(8, 16)); C.homeCall = false; outT = 0; return;
       }
-      C.vx = 0; plantFloor(true);
+      C.vx *= 0.4; plantFloor(true); // a little slide on, eased off by the creep
       if (J.kind === 'leave') { setState('creep'); pickTarget(); }
       else if (C.state !== 'happy') setState('pause', rand(0.6, 1.2));
     }
@@ -306,7 +311,8 @@ export function createBrain() {
       if (CW.t > 0.3) {
         CW.phase = 'roll'; CW.t = 0; kick(1.2);
         CW.contact = CW.dir > 0 ? 3 : 2; // the leading foot is the first pivot
-        CW.pivot.set(feet[CW.contact]?.p.x ?? C.root.x, tipY(), C.root.z);
+        toWorld(tipPoint(C.pose.arms, CW.contact, tmp), tmp2); // exactly where that tip is now
+        CW.pivot.set(tmp2.x, tmp2.y, C.root.z);
         events.push({ type: 'jump', kind: 'cartwheel' });
       }
       return;
@@ -320,11 +326,12 @@ export function createBrain() {
       B.roll = CW.theta; B.rollV = 0;
       // the tip ball on the taskbar rolls without slipping; the body turns about it
       CW.pivot.x += -TIP_R * S * dth;
+      CW.pivot.y += (tipY() - CW.pivot.y) * (1 - Math.exp(-dt * 14)); // and settles onto the taskbar
       const k = lowestTip(CW.theta);
       if (k !== CW.contact) {
         // the next tip has reached the taskbar: it takes over as the pivot
         toWorld(tipPoint(C.pose.arms, k, tmp), tmp2);
-        CW.contact = k; CW.pivot.set(tmp2.x, tipY(), C.root.z);
+        CW.contact = k; CW.pivot.set(tmp2.x, tmp2.y, C.root.z); // exactly where the tip is (no jump)
         events.push({ type: 'tipTouch', arm: k });
       }
       toWorld(tipPoint(C.pose.arms, CW.contact, tmp), tmp2);
@@ -332,6 +339,7 @@ export function createBrain() {
       C.vx = -TIP_R * S * dth / Math.max(dt, 1e-3) + (CW.dir * 1.6 * S);
       if (u >= 1) {
         CW.phase = 'settle'; CW.t = 0; B.roll = 0; CW.theta = 0;
+        B.h = (C.root.y - groundY(C.z)) / S; // the standing height picks up from where the roll left it
         C.vx = CW.dir * 0.15 * S;
         kick(-1.1); B.hV -= 0.8;
         plantFloor(false);
