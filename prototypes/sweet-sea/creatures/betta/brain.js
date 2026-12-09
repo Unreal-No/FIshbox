@@ -129,7 +129,8 @@ export function createBrain() {
     for (const o of w.others ?? []) {
       tmp.copy(B.pos).sub(o.pos); tmp.z = 0;
       const d = tmp.length();
-      if (d > 1e-4 && d < 1.3 * S) B.vel.addScaledVector(tmp, (1 - d / (1.3 * S)) * 1.2 * S * dt / d);
+      const R = (o.id === 'whale' ? 2.4 : 1.3) * S; // the whale is big: give it more room
+      if (d > 1e-4 && d < R) B.vel.addScaledVector(tmp, (1 - d / R) * 1.2 * S * dt / d);
     }
     B.pos.addScaledVector(B.vel, dt);
     const lx = 0.45 * S;

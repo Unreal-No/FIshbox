@@ -150,7 +150,8 @@ export function createBrain() {
     for (const o of w.others ?? []) {
       tmp.copy(S.pos).sub(o.pos); tmp.z = 0;
       const d = tmp.length();
-      if (d > 1e-3 && d < 1.6 * Z) S.vel.addScaledVector(tmp, (1.6 * Z - d) / d * 0.9 * dt);
+      const R = (o.id === 'whale' ? 2.6 : 1.6) * Z; // the whale is big: give it more room
+      if (d > 1e-3 && d < R) S.vel.addScaledVector(tmp, (R - d) / d * 0.9 * dt);
     }
     // soft walls, then a hard stop
     const m = 0.8 * Z;
