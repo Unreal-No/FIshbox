@@ -114,8 +114,9 @@ function finMaterial(U) {
     color: '#ffffff', roughness: 0.32, metalness: 0, transparent: true, side: THREE.DoubleSide, depthWrite: false,
     envMapIntensity: 0.7, iridescence: 0.8, iridescenceIOR: 1.35,
   });
-  // set after construction: newer three warns about (and ignores) it in the constructor
-  m.iridescenceThicknessRange = [260, 620];
+  // iridescence film thickness (nm): r187+ has min/max (the old range warns); r170 only the range
+  if ('iridescenceThicknessMinimum' in m) { m.iridescenceThicknessMinimum = 260; m.iridescenceThicknessMaximum = 620; }
+  else m.iridescenceThicknessRange = [260, 620];
   m.forceSinglePass = true;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
