@@ -13,6 +13,7 @@
 //   toward it, glowing brighter, holds it there a beat... then a quick lunge and a big gulp (the
 //   lantern flashes). A slow cursor nearby gets the same curious lantern-dangle (without the gulp).
 // - Launch: a lazy float up out of the geode. Landing: a spring onto the seat with a gummy squash.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -119,6 +120,7 @@ export function createBrain() {
       J.target.copy(J.pos);
       if (wander.t > wander.next) { wander.mode = 'drift'; wander.t = 0; wander.next = rand(5, 9); }
     }
+    dockSafe(w, J.target); // never behind the dock
     return wander.mode;
   }
   function nearestSugar(sugars) {
@@ -149,6 +151,7 @@ export function createBrain() {
   }
 
   let W = { size: 1 };
+  const popQ = new THREE.Vector3(); let popT = 0; // the launch push, spread over a tenth of a second
   function step(dt, world) {
     clock += dt; W = world;
     const S = world.size, E = world.energy;
@@ -203,11 +206,12 @@ export function createBrain() {
         popped = true; J.t = 0; J.squashRest = 1; kick(1.8);
         const dir = travel || Math.sign(-J.pos.x) || 1; // leaving: toward the way out
         J.face = wantFace = dir;
-        J.vel.set(dir * 0.5 * S, 1.7 * S * Math.sqrt(E), 0);
+        popQ.set(dir * 0.5 * S, 1.7 * S * Math.sqrt(E), 0); popT = 0.1; // the push comes in over a tenth of a second
         if (fromSeat) events.push({ type: 'cupBump', amount: 1.1 });
         events.push({ type: 'stroke', pos: J.pos.clone(), strength: 1 });
       }
       if (popped) {
+        if (popT > 0) { J.vel.addScaledVector(popQ, Math.min(dt, popT) / 0.1); popT -= dt; }
         effortGoal = 0.9; pitchGoal = 0.2;
         physics(dt, world, S);
         if (J.t > 1.1) { if (travel) { J.homeCall = true; setState('return'); } else setState('swim', rand(24, 40)); wander.mode = 'drift'; wander.t = 0; }

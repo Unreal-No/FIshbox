@@ -2,6 +2,7 @@
 // and is the tank's one walker: it scuttles sideways along the taskbar with a six-legged gait.
 // Modules: brain.js (behaviour, gait, body pose), rig.js (meshes, IK), face.js (eyes, lids,
 // moods, mouth, cheeks), home.js (the tower), materials.js (surfaces). Models: specs/ → media/.
+import { walkerSugars, claim } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeRig } from './rig.js';
@@ -45,7 +46,7 @@ export default {
         if (!started || C.state === 'home') { brain.placeAt(home.seat(seat)); started = true; }
       },
       setVisible(v) { rig.root.visible = v; home.group.visible = v; if (!v) dropHeld(); },
-      focus: () => rig.root.position.clone().add(tmp.set(0, 0.38 * size, 0)),
+      focus: () => rig.root.position.clone().add(tmp.set(0, (0.26 + C.pose.body.y) * size, 0)), // the body, riding its legs
       status: () => (C.state === 'home' && asleep > 0.6 ? LABEL.sleep : LABEL[C.state] ?? C.state),
       actions: { go: () => brain.go(), home: () => brain.goHome(), happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
@@ -57,8 +58,10 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat: home.seat(seat), floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others, sleep, hold,
+          hw: w.hw, hh: w.hh, sugars: walkerSugars(w, 'crab'), dock: w.dock ?? null, time: w.time, pointer: w.pointer, others: w.others, sleep, hold,
         });
+        // tell the swimmers which star it is going for (they leave a landed one to it)
+        if (['chase', 'wait', 'eat', 'leave'].includes(C.state)) claim(brain.sugar, 'crab', w.time);
         for (const e of events) {
           if (e.type === 'towerBump') home.bump(e.amount);
           else if (e.type === 'happy') { if (!e.spam && time - lastBurst > 0.35) { fx.burst(rig.out.mouthWorld.clone().multiplyScalar(size).add(rig.root.position), size * 0.8); lastBurst = time; } }

@@ -13,6 +13,7 @@
 // - Its home is the top of a macaron tower. It walks on the taskbar in a lane just in front of the
 //   homes (z > 0), so it passes in front of the other creatures' homes, never through them.
 //   Positions in that lane are corrected for perspective so its feet sit on the taskbar line.
+import { dockFloorEdge } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -24,6 +25,7 @@ export const LABEL = {
 const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 const rand = (a, b) => a + Math.random() * (b - a);
+const rampT = (t, r = 0.1) => (t < r ? t * t / (2 * r) : t - r / 2); // time with a soft start (eases a push in)
 const smooth = (e0, e1, x) => { const k = clamp((x - e0) / (e1 - e0), 0, 1); return k * k * (3 - 2 * k); };
 const springV = (x, v, target, w, z, dt) => v + (w * w * (target - x) - 2 * z * w * v) * dt;
 const CAM_Z = 20;              // the tank's camera distance (main.js)
@@ -64,7 +66,7 @@ export function createBrain() {
   };
   // feet: world-space plant points, swing state
   const feet = Array.from({ length: 6 }, () => ({ p: new THREE.Vector3(), from: new THREE.Vector3(), t: -1, dur: 0.2, h: 0.05 }));
-  let grounded = 0, groundedV = 0, planted = false;
+  let grounded = 0, groundedV = 0, planted = false, landV = 0;
   // claws: per side wrist (body space) on a spring, direction eased
   const claw = [0, 1].map(() => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), dir: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), open: 0, openV: 0 }));
   // jump
@@ -81,7 +83,7 @@ export function createBrain() {
   // world x at depth z that appears at screen x
   const laneX = (xs, z) => xs / persp(z);
   const screenX = (x, z) => x * persp(z);
-  const minX = () => -W.hw / persp(C.z) + 0.75 * S, maxX = () => W.hw / persp(C.z) - 0.75 * S;
+  const minX = () => Math.max(laneX(dockFloorEdge(W), C.z), -W.hw / persp(C.z) + 0.75 * S), maxX = () => W.hw / persp(C.z) - 0.75 * S; // minX: not behind the dock
   const onGround = () => !J.on && C.state !== 'home';
 
   /* ---------- actions ---------- */
@@ -152,6 +154,7 @@ export function createBrain() {
       J.crouch = k;
       if (J.t > 0.28) {
         J.phase = 'air'; J.t = 0; J.crouch = 0; kick(1.5);
+        B.lift -= 0.06 * S; // the crouch dip hands over to the lift spring (no hop of the body)
         J.from.copy(C.root);
         if (J.kind === 'leave') events.push({ type: 'towerBump', amount: 1.3 });
         events.push({ type: 'jump', kind: J.kind });
@@ -159,8 +162,10 @@ export function createBrain() {
       return;
     }
     if (J.phase === 'air') {
-      const u = clamp(J.t / J.dur, 0, 1);
+      // the take-off is eased in over a tenth of a second (no one-frame jolt off the ground)
+      const u = clamp(rampT(J.t) / J.dur, 0, 1);
       const ex = u * u * (3 - 2 * u) * 0.35 + u * 0.65; // mostly linear: ballistic, a touch of ease
+      const vyLand = ((J.to.y - J.from.y) - 4 * J.h) / J.dur; // vertical speed at touchdown
       C.root.x = THREE.MathUtils.lerp(J.from.x, J.to.x, ex);
       C.root.z = THREE.MathUtils.lerp(J.from.z, J.to.z, ex); C.z = C.root.z;
       C.root.y = THREE.MathUtils.lerp(J.from.y, J.to.y, u) + 4 * J.h * u * (1 - u);
@@ -169,10 +174,11 @@ export function createBrain() {
       if (u >= 1) {
         J.on = false;
         const strength = J.kind === 'hop' ? 0.6 : J.kind === 'catch' ? 0.8 : 1;
-        kick(-1.3 * strength); B.liftV -= 1.6 * strength * S;
+        // the fall carries on into the legs (the body's lift spring) instead of stopping dead
+        kick(-1.3 * strength); if (J.kind !== 'climb') landV = Math.min(0, vyLand) - 0.2 * strength * S; // handed to the lift next frame
         events.push({ type: 'land', strength, kind: J.kind });
-        if (J.kind === 'climb') { events.push({ type: 'towerBump', amount: 1.1 }); homeOff.set(0, 0, 0); homeOffV.set(0, -0.4 * S, 0); setState('home', rand(8, 16)); C.homeCall = false; outT = 0; return; }
-        C.vx = 0;
+        if (J.kind === 'climb') { events.push({ type: 'towerBump', amount: 1.1 }); homeOff.set(0, 0, 0); homeOffV.set(C.vx * 0.4, Math.min(-0.4 * S, vyLand * 0.6), 0); setState('home', rand(8, 16)); C.homeCall = false; outT = 0; return; }
+        C.vx *= 0.6; // a little scuttle on out of the landing, eased off by the walk
         replant();
         if (J.kind === 'catch') { if (C.held) { setState('eat'); eatPhase = 'carry'; eatT = 0; } else setState('wait'); }
         else if (J.kind === 'leave') { setState('walk'); pickTarget(); }
@@ -513,6 +519,7 @@ export function createBrain() {
     const P = C.pose;
     const sp = C.vx / S;
     B.liftV = springV(B.lift, B.liftV, liftT * S, 11, 0.6, dt); B.lift += B.liftV * dt;
+    if (landV) { B.liftV += landV; landV = 0; } // a landing's fall carries on into the legs
     B.bobV = springV(B.bob, B.bobV, 0, 20, 0.45, dt); B.bob += B.bobV * dt;
     const groundedT = onGround() ? 1 : 0;
     groundedV = springV(grounded, groundedV, groundedT, groundedT ? 18 : 10, 0.9, dt); grounded = clamp(grounded + groundedV * dt, 0, 1);

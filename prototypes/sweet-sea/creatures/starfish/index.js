@@ -5,6 +5,7 @@
 // Modules: brain.js (behaviour, gait, cartwheel, body pose), deform.js (arm bending, shared by
 // the shader and the IK), rig.js (meshes), face.js (eyes, lids, moods, mouth, cheeks),
 // home.js (the jar), materials.js (surfaces). Models: specs/ → media/.
+import { walkerSugars, claim } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeRig } from './rig.js';
@@ -43,6 +44,7 @@ export default {
     const homePos = new THREE.Vector3();
     let size = 1, time = 0, lastBurst = -9, lastBubble = 0, sleep = 0, asleep = 0, started = false, visible = true;
     const seat = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const focusP = new THREE.Vector3(), focusV = new THREE.Vector3(); let focusOn = false;
     const screenX = (p) => tmp.copy(p).multiplyScalar(20 / (20 - p.z)).setZ(0).clone();
     const mouthW = () => rig.out.mouthWorld.clone();
 
@@ -54,7 +56,7 @@ export default {
         if (!started || C.state === 'home') { brain.placeAt(home.seat(seat)); started = true; }
       },
       setVisible(v) { visible = v; rig.root.visible = v; rig.shadow.visible = v; home.group.visible = v; if (!v) dropHeld(); },
-      focus: () => rig.root.position.clone(),
+      focus: () => focusP.clone(), // the body centre, smoothed (the cartwheel pivot hops from tip to tip)
       status: () => (C.state === 'home' && asleep > 0.6 ? LABEL.sleep : LABEL[C.state] ?? C.state),
       actions: { go: () => brain.go(), home: () => brain.goHome(), happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
@@ -66,8 +68,10 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat: home.seat(seat), floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others, sleep, hold,
+          hw: w.hw, hh: w.hh, sugars: walkerSugars(w, 'starfish'), dock: w.dock ?? null, time: w.time, pointer: w.pointer, others: w.others, sleep, hold,
         });
+        // tell the swimmers which star it is going for (they leave a landed one to it)
+        if (['chase', 'wait', 'eat', 'leave'].includes(C.state)) claim(brain.sugar, 'starfish', w.time);
         for (const e of events) {
           if (e.type === 'homeBump') home.bump(e.amount);
           else if (e.type === 'happy') {
@@ -89,6 +93,13 @@ export default {
         }
         home.update(dt, { home: C.state === 'home' });
         rig.root.position.copy(C.root);
+        // a stiff, critically damped follower of the body centre: smooth for the camera and the others
+        if (!focusOn || focusP.distanceTo(C.root) > 3 * size) { focusP.copy(C.root); focusV.set(0, 0, 0); focusOn = true; }
+        else {
+          const k = Math.min(dt, 0.05), wn = 22;
+          focusV.addScaledVector(tmp.copy(C.root).sub(focusP), wn * wn * k).addScaledVector(focusV, -2 * wn * k);
+          focusP.addScaledVector(focusV, k);
+        }
         rig.root.scale.setScalar(size);
         rig.apply(C.pose);
         if (held) {

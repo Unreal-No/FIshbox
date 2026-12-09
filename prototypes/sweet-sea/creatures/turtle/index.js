@@ -4,6 +4,7 @@
 // its head in when the cursor rushes at it, and naps in a woven bread basket lined with gingham.
 // Modules: brain.js (behaviour + swimming), rig.js (shell, head, face, flippers), face.js (blinking,
 // gaze, moods), basket.js (home).
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeRig } from './rig.js';
@@ -71,8 +72,9 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others,
+          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
         });
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
         rig.mouth.getWorldPosition(mouthPos);
         rig.head.getWorldPosition(headPos);
         for (const e of events) {

@@ -16,6 +16,7 @@
 //   bobbing; now and then it turns to face you for a moment.
 // - Moods: courtship nods when the cursor lingers nearby; a twirl with a bounce when happy; drowsy
 //   and then asleep after a long quiet time at home.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -57,7 +58,7 @@ export function createBrain() {
   };
   let events = [];
   const tmp = new THREE.Vector3(), seatV = new THREE.Vector3(), goal = new THREE.Vector3();
-  const spin = { a: 0, v: 0, target: 0 };
+  const spin = { t: 9, amp: 0 }; // happy wiggle (it turns its face to you; a full twirl showed its back)
   const wander = { mode: 'drift', t: 0, next: rand(6, 10), nt: rand(0, 100), ph: [rand(0, TAU), rand(0, TAU), rand(0, TAU)] };
   const nod = { t: 9, cool: 3, side: 1 };
   let clock = 0, lastHappy = -9, lastTurn = -9, homeT = 0, quietT = 0, landFrom = new THREE.Vector3();
@@ -88,8 +89,8 @@ export function createBrain() {
   }
   function happy() {
     const spam = clock - lastHappy < 0.4; lastHappy = clock; quietT = 0;
-    // one twirl at most queued ahead, so many clicks never wind it up
-    spin.target = Math.min(spin.target + TAU, spin.a + TAU * 1.25);
+    // a happy wiggle facing you; repeated clicks make it a bit bigger, up to a cap
+    spin.amp = Math.min(1.35, (spin.t < 1.3 ? spin.amp : 0) + (spam ? 0.25 : 1)); spin.t = 0;
     S.squashV += spam ? -0.5 : -1.3; S.excite = 1; S.happyAge = 0;
     const free = S.state !== 'home' && S.state !== 'land' && S.state !== 'launch';
     if (!spam && free) S.vel.y += 0.75 * (W?.size ?? 1); // a little upright bounce
@@ -125,6 +126,7 @@ export function createBrain() {
       S.target.copy(S.pos);
       if (wander.t > wander.next) { wander.mode = 'drift'; wander.t = 0; wander.next = rand(6, 11); }
     }
+    dockSafe(w, S.target); // never behind the dock
     return wander.mode;
   }
 
@@ -148,7 +150,8 @@ export function createBrain() {
     for (const o of w.others ?? []) {
       tmp.copy(S.pos).sub(o.pos); tmp.z = 0;
       const d = tmp.length();
-      if (d > 1e-3 && d < 1.6 * Z) S.vel.addScaledVector(tmp, (1.6 * Z - d) / d * 0.9 * dt);
+      const R = (o.id === 'whale' ? 2.6 : 1.6) * Z; // the whale is big: give it more room
+      if (d > 1e-3 && d < R) S.vel.addScaledVector(tmp, (R - d) / d * 0.9 * dt);
     }
     // soft walls, then a hard stop
     const m = 0.8 * Z;
@@ -326,10 +329,12 @@ export function createBrain() {
     // facing: a slow, slightly damped spring (turning the whole body, ~1.5 s)
     S.FV = springV(S.F, S.FV, S.Fgoal, S.state === 'chase' ? 3.2 : 2.3, 0.92, dt); S.F += S.FV * dt;
     S.F = clamp(S.F, -1.05, 1.05);
-    spin.v = springV(spin.a, spin.v, spin.target, 6.2, 0.6, dt); spin.a += spin.v * dt;
-    if (spin.target >= TAU && Math.abs(spin.a - spin.target) < 0.003 && Math.abs(spin.v) < 0.02) { spin.a -= spin.target; spin.target = 0; }
-    S.spin = Math.abs(spin.target - spin.a) > 0.05 || Math.abs(spin.v) > 0.3 ? 1 : 0;
-    S.yaw = yawOf(S.F) + spin.a;
+    // happy: it turns to face you and wiggles from side to side
+    spin.t += dt;
+    const hEnv = smooth(0, 0.15, spin.t) * (1 - smooth(1.0, 1.5, spin.t));
+    const wig = Math.sin(spin.t * 13) * hEnv * Math.min(1, spin.amp);
+    S.spin = 0;
+    S.yaw = yawOf(S.F * (1 - 0.85 * hEnv)) + 0.4 * wig;
     S.bowV = springV(S.bow, S.bowV, desBow + S.nod, 3.2, 0.75, dt); S.bow += S.bowV * dt;
     // a gentle sway, slower and deeper when sleepy
     const rollT = 0.035 * Math.sin(clock * 0.7 + 1.3) * (1 + 1.5 * S.drowsy) - clamp(S.vel.x / Z, -1, 1) * 0.04;

@@ -15,8 +15,9 @@
 // - Sugar: it glides up with its mouth wide open, swallows the star in one big slow gulp (the throat
 //   pleats balloon out and slowly settle) and puffs a heart-shaped spout.
 // - Happy (click): a heart spout and a wave; when very happy (a click while out, after a meal) it
-//   breaches-lite: rises in a slow arc, rolls over showing its creamy belly and belly-flops back with
+//   breaches-lite: rises in a slow arc, rocks toward you showing its creamy belly (face still to you), belly-flops back with
 //   a ripple splash.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -136,6 +137,7 @@ export function createBrain() {
     const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
     const fx = Math.random() < 0.7 ? rand(0.45, 1) * side : rand(-1, 1);
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
+    dockSafe(w, W.wp); // never behind the dock
     W.wpT = rand(9, 15);
   }
   function nearestSugar(sugars) {
@@ -263,7 +265,7 @@ export function createBrain() {
         setState('home', rand(9, 18));
       }
     } else if (J.state === 'breach') {
-      // a slow arc up, a lazy barrel roll showing the creamy belly, a soft belly-flop back down
+      // a slow arc up, a happy rock toward you showing the creamy belly, a soft belly-flop back down
       exciteGoal = 1;
       const t = J.t, u = t / BREACH_T;
       J.breachT = t;
@@ -276,7 +278,10 @@ export function createBrain() {
       J.speed = J.vel.length();
       if (J.vel.lengthSq() > 1e-6) J.head = Math.atan2(J.vel.y, J.vel.x);
       facingGoal = breach.dir;
-      breach.roll = TAU * smooth(0.22, 0.78, u) * -1; // rolls toward the viewer
+      // rocks over toward the viewer, flashing a bit of the creamy belly with a happy wiggle, and back:
+      // its face stays toward you (a full barrel roll showed the belly and hid the face)
+      const rk = Math.sin(Math.PI * smooth(0.18, 0.82, u));
+      breach.roll = -(0.3 * rk + 0.12 * Math.sin(u * TAU * 3) * rk);
       sweepGoal = -0.2; nearGoal = 0.5 + 0.3 * Math.sin(u * Math.PI);
       if (t >= BREACH_T * 0.86 && t - dt < BREACH_T * 0.86) {
         events.push({ type: 'splash' }, { type: 'ripple', big: 1 });
@@ -413,7 +418,8 @@ export function createBrain() {
       if (W.waveT > dur) W.waveT = -1;
     }
     J.waving = waveAmt;
-    rollGoal = -0.55 * waveAmt * Math.sign(J.face || 1); // rolls the near flank up, belly toward the viewer
+    // rolls a little onto its side to wave (not far: the face stays toward the viewer), none mid-breach
+    rollGoal = -0.28 * waveAmt * Math.sign(J.face || 1) * (J.state === 'breach' ? 0 : 1);
     const lazy = 0.1 * Math.sin(clock * 0.45) + 0.04 * Math.sin(clock * 1.1 + 1);
     rollS.v = springV(rollS.x, rollS.v, rollGoal, 3.2, 0.8, dt); rollS.x += rollS.v * dt;
     J.roll = (clamp(-0.25 * J.turn * Math.sign(J.face || 1), -0.4, 0.4) + lazy) * (1 - J.hb) + rollS.x * (1 - J.hb) + breach.roll;

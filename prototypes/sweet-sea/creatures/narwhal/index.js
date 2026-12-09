@@ -3,6 +3,7 @@
 // material.js (body deformation, soft-serve surface, painted face, its JS twin deform()), face.js
 // (blinks, lids, gaze, moods), tusk.js (the twist tusk), spout.js (the sparkly blowhole mist),
 // sundae.js (home). Model: specs/body.json → media/body.gltf.json.
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL, MUNCH } from './brain.js';
 import { makeNarwhalMaterial, FACE, XM, deform } from './material.js';
@@ -82,9 +83,10 @@ export default {
         computeSeat();
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, hw: w.hw, hh: w.hh, floorY: w.floorY,
-          sugars: w.sugars, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'narwhal'),
+          sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'narwhal'),
           seat: seatPos, sleepy, tip: tipW,
         });
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
 
         /* pose: the swim pose cross-faded into lying on the sundae by J.hb */
         const hb = J.hb, k = hb * hb * (3 - 2 * hb);

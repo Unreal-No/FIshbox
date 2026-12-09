@@ -19,6 +19,7 @@
 //   its arms curl in and it breathes slowly.
 // It moves in a lane just in front of the homes (z > 0); positions there are corrected for
 // perspective so its tips sit on the taskbar line (like the crab, whose lane is further forward).
+import { dockFloorEdge } from '../manners.js';
 import * as THREE from 'three';
 import { makeArms, solveArm, tipPoint, ARM_ANG, TIP, TIP_R } from './deform.js';
 
@@ -33,6 +34,7 @@ const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
 const rand = (a, b) => a + Math.random() * (b - a);
+const rampT = (t, r = 0.1) => (t < r ? t * t / (2 * r) : t - r / 2); // time with a soft start (eases a push in)
 const smooth = (e0, e1, x) => { const k = clamp((x - e0) / (e1 - e0), 0, 1); return k * k * (3 - 2 * k); };
 const springV = (x, v, target, w, z, dt) => v + (w * w * (target - x) - 2 * z * w * v) * dt;
 const CAM_Z = 20;
@@ -90,7 +92,7 @@ export function createBrain() {
   const laneX = (xs, z) => xs / persp(z);
   const screenX = (x, z) => x * persp(z);
   const edge = () => W.hw / persp(C.z);
-  const minX = () => -edge() + 0.5 * S, maxX = () => edge() - 0.5 * S;
+  const minX = () => Math.max(laneX(dockFloorEdge(W), C.z), -edge() + 0.5 * S), maxX = () => edge() - 0.5 * S; // minX: not behind the dock
   const busy = () => ['eat', 'cartwheel', 'climb', 'leave', 'enter'].includes(C.state) || J.on;
   const onGround = () => !J.on && !['home', 'leave', 'enter'].includes(C.state);
 
@@ -116,6 +118,10 @@ export function createBrain() {
     travel = dir || 1; loose = true; C.homeCall = true;
     if (C.state === 'home') { if (!W) goQueued = true; else startJump('leave'); }
     else if (onGround() && !busy()) setState('return');
+    else if (C.state === 'climb') { // off the edge first (or, still on its way there, just turn to go)
+      if (CL.phase === 'toWall') setState('return');
+      else if (['up', 'cling'].includes(CL.phase)) { CL.phase = 'down'; CL.t = 0; }
+    }
   }
   function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function goHome() {
@@ -123,7 +129,8 @@ export function createBrain() {
     if (J.on && J.kind === 'leave' && J.phase === 'crouch') { J.on = false; setState('home', rand(8, 14)); return; }
     C.homeCall = true;
     if (onGround() && !busy()) setState('return');
-    if (C.state === 'climb' && CL.phase !== 'dismount') { CL.phase = 'down'; CL.t = 0; }
+    if (C.state === 'climb' && ['up', 'cling'].includes(CL.phase)) { CL.phase = 'down'; CL.t = 0; }
+    else if (C.state === 'climb' && CL.phase === 'toWall') setState('return'); // not on the edge yet: just turn back
   }
   function happy() {
     const spam = clock - lastHappy < 0.45; lastHappy = clock;
@@ -173,8 +180,10 @@ export function createBrain() {
       return;
     }
     if (J.kind === 'enter') J.to.copy(W.seat);
-    const u = clamp(J.t / J.dur, 0, 1);
+    // the take-off is eased in over a tenth of a second (no one-frame jolt off the ground)
+    const u = clamp(rampT(J.t) / J.dur, 0, 1);
     const ex = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
+    const vyLand = ((J.to.y - J.from.y) - 4 * J.h) / J.dur; // vertical speed at touchdown
     C.root.x = lerp(J.from.x, J.to.x, ex);
     C.root.z = lerp(J.from.z, J.to.z, ex); C.z = C.root.z;
     C.root.y = lerp(J.from.y, J.to.y, u) + 4 * J.h * u * (1 - u);
@@ -182,14 +191,15 @@ export function createBrain() {
     if (u >= 1) {
       J.on = false;
       const strength = J.kind === 'hop' ? 0.6 : 1;
-      kick(-1.3 * strength); B.hV -= 1.2 * strength;
+      // the fall carries on into the legs (body height spring) instead of stopping dead
+      kick(-1.3 * strength); B.hV += Math.min(0, vyLand / S) * 0.8 - 0.4 * strength;
       events.push({ type: 'land', strength, kind: J.kind });
       if (J.kind === 'enter') {
         events.push({ type: 'homeBump', amount: 1.1 });
-        homeOff.set(0, 0, 0); homeOffV.set(0, -0.5 * S, 0);
+        homeOff.set(0, 0, 0); homeOffV.set(C.vx * 0.4, Math.min(-0.5 * S, vyLand * 0.6), 0);
         setState('home', rand(8, 16)); C.homeCall = false; outT = 0; return;
       }
-      C.vx = 0; plantFloor(true);
+      C.vx *= 0.4; plantFloor(true); // a little slide on, eased off by the creep
       if (J.kind === 'leave') { setState('creep'); pickTarget(); }
       else if (C.state !== 'happy') setState('pause', rand(0.6, 1.2));
     }
@@ -290,7 +300,7 @@ export function createBrain() {
   /* ---------- cartwheel ---------- */
   function startCartwheel(dir, n) {
     setState('cartwheel'); CW.phase = 'crouch'; CW.t = 0; CW.dir = dir; CW.total = TAU * n; CW.theta = 0; CW.prev = 0;
-    CW.T = 0.95 * n * Math.sqrt(1.2 / (0.7 + 0.5 * W.energy));
+    CW.T = 0.95 * n * Math.sqrt(1.2 / (0.7 + 0.5 * W.energy)) * (travel ? 0.8 : 1); // leaving: brisker
     rollCool = rand(6, 12);
     events.push({ type: 'crouch', kind: 'cartwheel' });
   }
@@ -303,10 +313,11 @@ export function createBrain() {
   function stepCartwheel(dt) {
     CW.t += dt;
     if (CW.phase === 'crouch') {
-      if (CW.t > 0.3) {
+      if (CW.t > (travel ? 0.18 : 0.3)) {
         CW.phase = 'roll'; CW.t = 0; kick(1.2);
         CW.contact = CW.dir > 0 ? 3 : 2; // the leading foot is the first pivot
-        CW.pivot.set(feet[CW.contact]?.p.x ?? C.root.x, tipY(), C.root.z);
+        toWorld(tipPoint(C.pose.arms, CW.contact, tmp), tmp2); // exactly where that tip is now
+        CW.pivot.set(tmp2.x, tmp2.y, C.root.z);
         events.push({ type: 'jump', kind: 'cartwheel' });
       }
       return;
@@ -320,11 +331,12 @@ export function createBrain() {
       B.roll = CW.theta; B.rollV = 0;
       // the tip ball on the taskbar rolls without slipping; the body turns about it
       CW.pivot.x += -TIP_R * S * dth;
+      CW.pivot.y += (tipY() - CW.pivot.y) * (1 - Math.exp(-dt * 14)); // and settles onto the taskbar
       const k = lowestTip(CW.theta);
       if (k !== CW.contact) {
         // the next tip has reached the taskbar: it takes over as the pivot
         toWorld(tipPoint(C.pose.arms, k, tmp), tmp2);
-        CW.contact = k; CW.pivot.set(tmp2.x, tipY(), C.root.z);
+        CW.contact = k; CW.pivot.set(tmp2.x, tmp2.y, C.root.z); // exactly where the tip is (no jump)
         events.push({ type: 'tipTouch', arm: k });
       }
       toWorld(tipPoint(C.pose.arms, CW.contact, tmp), tmp2);
@@ -332,6 +344,7 @@ export function createBrain() {
       C.vx = -TIP_R * S * dth / Math.max(dt, 1e-3) + (CW.dir * 1.6 * S);
       if (u >= 1) {
         CW.phase = 'settle'; CW.t = 0; B.roll = 0; CW.theta = 0;
+        B.h = (C.root.y - groundY(C.z)) / S; // the standing height picks up from where the roll left it
         C.vx = CW.dir * 0.15 * S;
         kick(-1.1); B.hV -= 0.8;
         plantFloor(false);
@@ -340,9 +353,9 @@ export function createBrain() {
       }
       return;
     }
-    if (CW.phase === 'settle' && CW.t > 0.35) {
+    if (CW.phase === 'settle' && CW.t > (travel ? 0.15 : 0.35)) {
       if (C.state === 'cartwheel') {
-        if (sugar && !sugar.eaten) setState('chase');
+        if (sugar && !sugar.eaten) { setState('chase'); chaseRolled = false; } // still far: it may roll on
         else if (C.homeCall) setState('return');
         else setState('pause', rand(1.2, 2));
       }
@@ -484,11 +497,12 @@ export function createBrain() {
           const h = sugarHeight(sugar);
           C.look = sugar.pos; C.lookW = 1;
           // far away: race there with a cartwheel (once per chase)
-          if (C.state === 'chase' && !chaseRolled && Math.abs(dx) > ROLL_STEP * S * 1.15 && C.t > 0.3) {
-            const dir = Math.sign(dx), n = Math.abs(dx) > ROLL_STEP * S * 2.3 ? 2 : 1;
+          if (C.state === 'chase' && !chaseRolled && Math.abs(dx) > ROLL_STEP * S * 0.95 && C.t > 0.2) {
+            const dir = Math.sign(dx), n = Math.abs(dx) > ROLL_STEP * S * 2.1 ? 2 : 1;
             if (roomFor(n, dir) === dir) { chaseRolled = true; startCartwheel(dir, n); break; }
           }
-          const vfast = 0.6 * S * (0.75 + 0.25 * E);
+          // a star waiting on the taskbar is worth hurrying for
+          const vfast = (sugar.landed ? 0.8 : 0.6) * S * (0.75 + 0.25 * E);
           desiredV = clamp(dx * 2.2, -vfast, vfast); vRate = 3.5;
           if (C.state === 'chase') {
             if (Math.abs(dx) < 0.1 * S) {
@@ -554,9 +568,9 @@ export function createBrain() {
         case 'return': {
           if (travel) {
             // off on a visit: creep toward the edge, cartwheeling away whenever it can
-            desiredV = travel * vmax * 1.3;
-            rollCool = Math.min(rollCool, 1.0);
-            if (C.t > 0.5 && rollCool <= 0 && !J.on) startCartwheel(travel, 1);
+            // off on a visit: chained cartwheels toward the edge, a brisk creep in between
+            desiredV = travel * vmax * 2.4;
+            if (C.t > 0.15 && !J.on) startCartwheel(travel, 2);
             break;
           }
           const tx = laneX(W.seat.x, C.z), dx = tx - C.root.x;

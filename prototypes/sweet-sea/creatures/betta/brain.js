@@ -15,6 +15,7 @@
 // - Happy (click): a graceful barrel twirl, fins swirling round it. Sugar: a slow chase, a gentle
 //   bite. At home it lies on the cream of its parfait, fins draped over the rim; left alone it gets
 //   drowsy and falls asleep, breathing slowly, the odd tiny bubble rising.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -114,6 +115,7 @@ export function createBrain() {
       wander.target.set(clamp(B.pos.x + dx, A.x0, A.x1), clamp(B.pos.y + dy, A.y0, A.y1), 0);
       if (Math.abs(wander.target.x - B.pos.x) > 1 * S) break;
     }
+    dockSafe(w, wander.target); // never behind the dock
     wander.has = true;
   }
 
@@ -127,7 +129,8 @@ export function createBrain() {
     for (const o of w.others ?? []) {
       tmp.copy(B.pos).sub(o.pos); tmp.z = 0;
       const d = tmp.length();
-      if (d > 1e-4 && d < 1.3 * S) B.vel.addScaledVector(tmp, (1 - d / (1.3 * S)) * 1.2 * S * dt / d);
+      const R = (o.id === 'whale' ? 2.4 : 1.3) * S; // the whale is big: give it more room
+      if (d > 1e-4 && d < R) B.vel.addScaledVector(tmp, (1 - d / R) * 1.2 * S * dt / d);
     }
     B.pos.addScaledVector(B.vel, dt);
     const lx = 0.45 * S;

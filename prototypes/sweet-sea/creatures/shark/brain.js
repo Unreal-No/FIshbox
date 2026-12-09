@@ -13,6 +13,7 @@
 // - Sugar: an excited zoom, the mouth opening as it closes in, a happy chomp.
 // - Click: a happy barrel roll. Home: draped over the donut (index.js blends into that pose by
 //   J.hb); launch and landing cross-fade between the swim pose and the draped pose.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -103,6 +104,7 @@ export function createBrain() {
     const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
     const fx = Math.random() < 0.8 ? rand(0.55, 1) * side : rand(-1, 1);
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
+    dockSafe(w, W.wp); // never behind the dock
     W.wpT = rand(6, 11);
   }
   function nearestSugar(sugars) {
@@ -155,6 +157,7 @@ export function createBrain() {
     J.pos.y = clamp(J.pos.y, w.floorY + 0.35 * S, w.hh - lim);
   }
 
+  const popQ = new THREE.Vector3(); let popT = 0; // the launch push, spread over a tenth of a second
   function step(dt, w) {
     clock += dt;
     const S = w.size, E = w.energy;
@@ -190,13 +193,14 @@ export function createBrain() {
           const sg = travel || J.homeCall ? null : nearestSugar(w.sugars); // off toward a waiting sugar
           const side = travel || (sg ? Math.sign(sg.pos.x - J.pos.x) || 1 : J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1);
           J.head = Math.atan2(1.25, 0.6 * side); J.headV = 0;
-          J.speed = 3.2 * S * Math.sqrt(E); J.vel.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed);
+          J.speed = 3.2 * S * Math.sqrt(E); popQ.set(Math.cos(J.head), Math.sin(J.head), 0).multiplyScalar(J.speed); popT = 0.1; // pushed in over a tenth of a second
           J.face = side; facingGoal = side;
           events.push({ type: 'bump', amount: 1.5 }, { type: 'burst' });
           W.wp.set(J.pos.x + side * 3 * S, J.pos.y + 2.5 * S, 0); W.wpT = 2;
         }
       } else {
         J.hb = 1 - smooth(0, 0.75, J.t);
+        if (popT > 0) { J.vel.addScaledVector(popQ, Math.min(dt, popT) / 0.1); popT -= dt; }
         steer(dt, w, S, W.wp, 2.4 * S, { noFlat: true, turnW: 1.6 });
         physics(dt, w, S);
         if (J.t > 0.8) { J.hb = 0; if (travel) setState('leave'); else { setState('swim', rand(22, 36)); W.burstT = rand(4, 8); } }

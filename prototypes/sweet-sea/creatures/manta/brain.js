@@ -13,6 +13,7 @@
 // - Happy (click, after eating): a slow somersault (a full backward loop).
 // - Home: lying flat on top of the crepe stack like the top crepe, wings draped over the edge; asleep,
 //   only the wing edges ripple.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -107,11 +108,13 @@ export function createBrain() {
     const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
     const fx = Math.random() < 0.75 ? rand(0.45, 1) * side : rand(-1, 1);
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
+    dockSafe(w, W.wp); // never behind the dock
     W.wpT = rand(7, 13);
   }
+  const gaveUp = new WeakSet(); // sugars it chased too long without reaching (out of its way): left alone
   function nearestSugar(sugars) {
     let best = null, bd = Infinity;
-    for (const s of sugars) if (!s.eaten) { const d = s.pos.distanceToSquared(J.pos); if (d < bd) { bd = d; best = s; } }
+    for (const s of sugars) if (!s.eaten && !gaveUp.has(s)) { const d = s.pos.distanceToSquared(J.pos); if (d < bd) { bd = d; best = s; } }
     return best;
   }
 
@@ -267,7 +270,8 @@ export function createBrain() {
         J.pos.x = damp(J.pos.x, tmp.x, pull, dt); J.pos.y = damp(J.pos.y, tmp.y, pull, dt);
         scoopGoal = smooth(1.5 * S, 0.5 * S, d);
         mouthGoal = smooth(1.2 * S, 0.4 * S, d);
-        if (d < 0.3 * S) {
+        if (J.chaseT > 9 && d > 0.3 * S) { gaveUp.add(sugar); J.chaseT = 0; setState('swim', rand(16, 26)); newWaypoint(w, S); } // give up
+        else if (d < 0.3 * S) {
           J.chaseT = 0;
           sugar.eaten = true; eatT = 0;
           events.push({ type: 'eat', sugar });
@@ -278,7 +282,9 @@ export function createBrain() {
         tmp.set(travel * (w.hw + 4 * S), clamp(J.pos.y + 0.5 * S, w.floorY + 1.5 * S, w.hh - 1.3 * S), 0);
         force = 0.45 + smooth(0, 1.2 * S, tmp.y - J.pos.y) * 0.4;
         flapping = wings(dt, E, force);
-        steer(dt, w, S, tmp, 1.3 * S * sE, { maxRate: 1.6 });
+        steer(dt, w, S, tmp, 1.3 * S * sE, { maxRate: 2.4, turnW: 2.2 });
+        // head out at once: any drift the wrong way is braked off quickly (no lazy drift back first)
+        if (J.vel.x * travel < 0) J.vel.x = damp(J.vel.x, 0, 7, dt);
       } else if (J.state === 'return') {
         tmp.copy(w.seat); tmp.y += 1.0 * S; tmp.x += (J.pos.x > w.seat.x ? 0.7 : -0.7) * S;
         force = smooth(0, 1.5 * S, tmp.y - J.pos.y);
