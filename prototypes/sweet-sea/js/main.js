@@ -439,7 +439,9 @@ function frame(now) {
 requestAnimationFrame(frame);
 // for automated review: advance the simulation deterministically and reach every creature
 window.sea = {
-  step: (sec, fps = 60) => { for (let i = 0; i < sec * fps; i++) step(1 / fps); renderer.render(scene, viewCamera()); },
+  // (world matrices are refreshed after every sub-step, as a real frame's render would, so creatures that
+  // read matrixWorld / getWorldPosition see where things are now, not where they were at the last render)
+  step: (sec, fps = 60) => { for (let i = 0; i < sec * fps; i++) { step(1 / fps); scene.updateMatrixWorld(); } renderer.render(scene, viewCamera()); },
   creatures: Object.fromEntries(loaded.map((L) => [L.def.id, L.c])),
   closeup: (id, part = 'creature') => { closeup = id ? { id, part } : null; renderer.render(scene, viewCamera()); },
   dropSugar: (x, y) => dropSugar(new THREE.Vector3(x, y, 0)),
