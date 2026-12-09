@@ -44,7 +44,8 @@ export function createBrain() {
   let events = [];
   let clock = 0, lastHappy = -9, danceT = 0, nibbleT = 0, eatSugar = null;
   let dartT = 0, spot = null, dwell = 0, glanceT = 0, shyT = 0, nuzzleT = 0, nextNuzzle = rand(4, 8), peekT = 0, nextPeek = rand(6, 11), slept = false;
-  let crouched = false;
+  let crouched = false, popT = 0;
+  const popQ = new THREE.Vector3();
   const land = { from: new THREE.Vector3(), dur: 1.1 };
   const tmp = new THREE.Vector3(), goal = new THREE.Vector3(), seatV = new THREE.Vector3();
 
@@ -201,12 +202,14 @@ export function createBrain() {
         hugGoal = 1 - k;
         if (J.t > 0.32) {
           crouched = true; J.t = 0;
-          const sd = Math.random() < 0.5 ? -1 : 1;
-          J.vel.set(sd * 1.3 * S, 2.6 * S * Math.sqrt(E), 0);
+          const sd = travel || (Math.random() < 0.5 ? -1 : 1); // leaving: straight out the way it goes
+          // the pop is pushed in over about a tenth of a second (no one-frame jolt)
+          popQ.set(sd * 1.3 * S, 2.6 * S * Math.sqrt(E), 0); popT = 0.1;
           J.sideTarget = sd; flick(1.1); kick(1.4);
           events.push({ type: 'cupBump', amount: 1.3 }, { type: 'part', amount: 1 });
         }
       } else {
+        if (popT > 0) { J.vel.addScaledVector(popQ, Math.min(dt, popT) / 0.1); popT -= dt; }
         J.vel.multiplyScalar(Math.exp(-dt * 1.8));
         J.vel.y -= 0.3 * S * dt;
         J.pos.addScaledVector(J.vel, dt);

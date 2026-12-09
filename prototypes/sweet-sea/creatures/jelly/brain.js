@@ -194,6 +194,11 @@ export function createBrain() {
     const refill = B.on && B.t / B.dur > B.k ? 0.35 : 0;
     J.vel.multiplyScalar(Math.exp(-dt * (0.75 + 0.45 * spd + refill)));
     J.vel.y -= 0.2 * S * dt;
+    if (travel && (J.state === 'leave' || J.state === 'launch')) {
+      // leaving: head out at once; drift the wrong way is braked and a soft current carries it off
+      if (J.vel.x * travel < 0) J.vel.x *= Math.exp(-dt * 6);
+      J.vel.x += travel * 0.9 * S * dt;
+    }
     const m = 0.9 * S;
     if (!free) J.vel.x += (smooth(m, 0, J.pos.x + world.hw) - smooth(m, 0, world.hw - J.pos.x)) * 3.0 * S * dt;
     J.vel.y -= smooth(m, 0, world.hh - J.pos.y) * 3.0 * S * dt;

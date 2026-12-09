@@ -278,7 +278,9 @@ export function createBrain() {
         tmp.set(travel * (w.hw + 4 * S), clamp(J.pos.y + 0.5 * S, w.floorY + 1.5 * S, w.hh - 1.3 * S), 0);
         force = 0.45 + smooth(0, 1.2 * S, tmp.y - J.pos.y) * 0.4;
         flapping = wings(dt, E, force);
-        steer(dt, w, S, tmp, 1.3 * S * sE, { maxRate: 1.6 });
+        steer(dt, w, S, tmp, 1.3 * S * sE, { maxRate: 2.4, turnW: 2.2 });
+        // head out at once: any drift the wrong way is braked off quickly (no lazy drift back first)
+        if (J.vel.x * travel < 0) J.vel.x = damp(J.vel.x, 0, 7, dt);
       } else if (J.state === 'return') {
         tmp.copy(w.seat); tmp.y += 1.0 * S; tmp.x += (J.pos.x > w.seat.x ? 0.7 : -0.7) * S;
         force = smooth(0, 1.5 * S, tmp.y - J.pos.y);
