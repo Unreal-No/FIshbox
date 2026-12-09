@@ -356,7 +356,15 @@ canvas.addEventListener('pointerdown', (e) => {
 /* ---------- dock ---------- */
 const $ = (id) => document.getElementById(id);
 const roster = $('roster');
-const AWAY = { away: 'ไปเที่ยวที่อื่น', arriving: 'กำลังมาเยี่ยม', leaving: 'โบกมือลา' };
+// what the chip's tooltip says: the creature's own status() whenever it is the one acting (at home, or
+// walking / swimming in by itself); the tank's words while it waves goodbye (the first 0.8 s of a leave),
+// is on its way out, is carried in, or is away
+function stateText(L) {
+  if (L.state === 'away') return 'ไปเที่ยวที่อื่น';
+  if (L.state === 'leaving') return L.t < 0.8 ? 'โบกมือลา' : 'กำลังไปเที่ยว';
+  if (L.state === 'arriving' && !L.self) return 'กำลังมาเยี่ยม';
+  return L.c.status();
+}
 for (const L of loaded) {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pet' });
   const dot = document.createElement('i'); dot.className = 'dot'; dot.setAttribute('aria-hidden', 'true');
@@ -375,7 +383,7 @@ function renderRoster() {
   if (lastRoster >= 0 && time - lastRoster < 0.25) return; lastRoster = time;
   let home = 0, away = 0;
   for (const L of loaded) {
-    const st = AWAY[L.state] ?? L.c.status();
+    const st = stateText(L);
     const tip = `${L.def.label}: ${st}` + (L.pin ? ' · ติ๊กไว้ อยู่บ้านตลอด' : ' · แตะเพื่อให้อยู่บ้านตลอด');
     const b = L.chip;
     if (b.title !== tip) { b.title = tip; b.setAttribute('aria-label', tip); }
