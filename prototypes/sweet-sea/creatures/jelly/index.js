@@ -32,6 +32,9 @@ export default {
 
     const home = new THREE.Vector3();
     let size = 1, time = 0, lastBurst = -9;
+    // asleep at home: the face dozes off after 22–34 s of quiet at home (face.js); the status follows the
+    // same clock (face.js may report it as extra.asleep; otherwise it is mirrored here)
+    let homeT = 0, quietT = 0, asleep = 0;
     const seat = () => new THREE.Vector3(home.x, home.y + SEAT * size * cup.squash, 0);
 
     return {
@@ -44,7 +47,7 @@ export default {
       },
       setVisible(v) { jelly.visible = v; cup.group.visible = v; },
       focus: () => J.pos.clone().add(new THREE.Vector3(0, 0.25 * size, 0)),
-      status: () => LABEL[J.state] ?? J.state,
+      status: () => (J.state === 'home' && asleep > 0.6 ? 'หลับปุ๋ย' : LABEL[J.state] ?? J.state),
       actions: { go: () => brain.launch(), home: () => brain.goHome(), happy: () => brain.happy(), leave: (d) => brain.leave(d), arrive: (d, e) => brain.arrive(d, e) },
       onClick(part) {
         if (part === 'creature') { if (J.state === 'home') brain.launch(); else brain.happy(); }
@@ -69,6 +72,11 @@ export default {
         }
         cup.update(dt, { jellyHome: J.state === 'home', time, jellyPos: J.pos });
         const extra = face.update(dt, { time, J, pointer: w.pointer, events, size, sugars: w.sugars });
+        homeT = J.state === 'home' ? homeT + dt : 0; quietT += dt;
+        for (const e of events) if (e.type === 'happy' || e.type === 'crouch' || (e.type === 'state' && e.state === 'launch')) quietT = 0;
+        if (w.pointer?.active && w.pointer.pos.distanceTo(J.pos) < 3 * size) quietT = Math.min(quietT, 2);
+        const q = Math.min(homeT, quietT), k = Math.min(1, Math.max(0, (q - 22) / 12));
+        asleep = extra.asleep ?? (J.state === 'home' ? k * k * (3 - 2 * k) : 0);
         jm.update({ time, pulse: J.pulse, phase: J.phase, lag: J.lag, squash: J.squash * extra.squash, yaw: J.yaw + extra.yaw, glide: J.glide ?? 0 });
         jelly.position.copy(J.pos);
         jelly.rotation.set(0, J.yaw + extra.yaw, J.tilt + extra.tilt);
