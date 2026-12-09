@@ -109,9 +109,10 @@ export function createBrain() {
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
     W.wpT = rand(7, 13);
   }
+  const gaveUp = new WeakSet(); // sugars it chased too long without reaching (out of its way): left alone
   function nearestSugar(sugars) {
     let best = null, bd = Infinity;
-    for (const s of sugars) if (!s.eaten) { const d = s.pos.distanceToSquared(J.pos); if (d < bd) { bd = d; best = s; } }
+    for (const s of sugars) if (!s.eaten && !gaveUp.has(s)) { const d = s.pos.distanceToSquared(J.pos); if (d < bd) { bd = d; best = s; } }
     return best;
   }
 
@@ -267,7 +268,8 @@ export function createBrain() {
         J.pos.x = damp(J.pos.x, tmp.x, pull, dt); J.pos.y = damp(J.pos.y, tmp.y, pull, dt);
         scoopGoal = smooth(1.5 * S, 0.5 * S, d);
         mouthGoal = smooth(1.2 * S, 0.4 * S, d);
-        if (d < 0.3 * S) {
+        if (J.chaseT > 9 && d > 0.3 * S) { gaveUp.add(sugar); J.chaseT = 0; setState('swim', rand(16, 26)); newWaypoint(w, S); } // give up
+        else if (d < 0.3 * S) {
           J.chaseT = 0;
           sugar.eaten = true; eatT = 0;
           events.push({ type: 'eat', sugar });
