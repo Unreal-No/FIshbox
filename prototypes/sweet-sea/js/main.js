@@ -79,6 +79,17 @@ const row = []; // the homes on the taskbar, right to left (arriving and leaving
 const pxToWorldY = (px) => env.hh - (px / innerHeight) * 2 * env.hh;
 const GAP = 0.4;
 const slot = (L) => L.w + GAP;
+// world.dock: the dock's rectangle in world units {x0, x1, y0, y1} (y0 bottom, y1 top), or null while it
+// is hidden. Measured whenever the layout changes (resize, hide / show, the "more" section).
+let dockBox = null;
+function measureDock() {
+  const dock = document.getElementById('dock');
+  if (dock.hidden) { dockBox = null; return; }
+  const r = dock.getBoundingClientRect();
+  if (!r.width || !r.height) { dockBox = null; return; }
+  const wx = (px) => (px / innerWidth * 2 - 1) * env.hw;
+  dockBox = { x0: wx(r.left), x1: wx(r.right), y0: pxToWorldY(r.bottom), y1: pxToWorldY(r.top) };
+}
 // world-x span available for the home row: from the dock's right edge (or the screen edge) to the right.
 // When the dock floats above the homes (narrow screens lift it), the whole width is free.
 function rowSpace() {
@@ -87,7 +98,7 @@ function rowSpace() {
   const homeTopPx = innerHeight - env.barH - (1.7 * S.size / (2 * env.hh)) * innerHeight;
   const leftPx = r && r.bottom > homeTopPx ? r.right + 12 : 0;
   const left = (leftPx / innerWidth * 2 - 1) * env.hw;
-  return Math.max(1, env.hw - 0.6 - left);
+  return Math.max(0.5, env.hw - 0.6 - left);
 }
 // widest-first sum of n slots: the worst case, so the shared size does not change with who is home
 const worst = (n) => loaded.map(slot).sort((a, b) => b - a).slice(0, n).reduce((a, b) => a + b, 0);
@@ -97,11 +108,16 @@ function capacity() {
   while (n < loaded.length && worst(n + 1) * S.size * 0.92 <= rowSpace()) n++;
   return Math.max(1, V.on && n < loaded.length ? n - 1 : n);
 }
-// target x of every home in the row, and the one size they all share
+// target x of every home in the row, and the one size they all share. Homes never go under the dock:
+// when more are home than fit (e.g. all ticked), they all shrink until the row fits right of it. The
+// row keeps a gap at its left end too, and a little slack because some homes are drawn a touch wider
+// than their homeWidth (and pop slightly past full size as they grow in).
+const HOME_SLACK = 1.02;
 function layout(snap = false) {
+  measureDock();
   V.cap = capacity();
-  const need = Math.max(worst(Math.min(loaded.length, V.cap + (V.on ? 1 : 0))), row.reduce((a, L) => a + slot(L), 0));
-  V.size = S.size * Math.min(1, rowSpace() / (need * S.size));
+  const need = Math.max(worst(Math.min(loaded.length, V.cap + (V.on ? 1 : 0))), row.reduce((a, L) => a + slot(L), 0)) + GAP;
+  V.size = S.size * Math.min(1, rowSpace() / (need * S.size * HOME_SLACK));
   const y = pxToWorldY(innerHeight - env.barH) + 0.02;
   let x = env.hw - 0.6;
   for (const L of row) {
@@ -281,7 +297,7 @@ const focusOf = (L) => L.c.focus().clone().add(L.off);
 function world() {
   return {
     time, size: S.size, energy: S.energy, auto: S.auto, hw: env.hw, hh: env.hh,
-    floorY: pxToWorldY(innerHeight - env.barH), sugars: fx.sugars, pointer,
+    floorY: pxToWorldY(innerHeight - env.barH), sugars: fx.sugars, pointer, dock: dockBox,
     others: row.map((L) => ({ id: L.def.id, pos: focusOf(L) })), // away creatures are not here
   };
 }
@@ -432,5 +448,5 @@ window.sea = {
   visit: () => visitNow(),
   roster: () => loaded.map((L) => ({ id: L.def.id, state: L.state, pin: L.pin, x: +L.home.x.toFixed(2) })),
   pin: (id) => loaded.find((L) => L.def.id === id)?.chip.click(),
-  env, scene, camera, renderer, S, V, backdrop, setBackground, fx,
+  world, env, scene, camera, renderer, S, V, backdrop, setBackground, fx,
 };

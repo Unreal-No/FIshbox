@@ -56,7 +56,7 @@ export default {
 | `update(dt, world)` | every frame |
 | `start()` | optional: called once after the first `setHome` |
 
-`world` is `{ time, size, energy (0.4–1.8), auto (go out on its own now and then), hw, hh (half screen size in world units; the screen is x ∈ [−hw, hw], y ∈ [−hh, hh], z = 0 plane), floorY (top of the taskbar), sugars (minus the ones others hold), pointer {active, pos}, others: [{id, pos}] (only creatures that are here, your own entry included) }`.
+`world` is `{ time, size, energy (0.4–1.8), auto (go out on its own now and then), hw, hh (half screen size in world units; the screen is x ∈ [−hw, hw], y ∈ [−hh, hh], z = 0 plane), floorY (top of the taskbar), sugars (minus the ones others hold), pointer {active, pos}, others: [{id, pos}] (only creatures that are here, your own entry included), dock }`. `dock` is the glass control panel's rectangle in world units `{ x0, x1, y0, y1 }` (y0 its bottom, y1 its top), or `null` while it is hidden; swimmers should not wander behind it (see `creatures/manners.js`: `dockSafe`, `dockNudge`, `dockFloorEdge`).
 
 ### Visiting
 
