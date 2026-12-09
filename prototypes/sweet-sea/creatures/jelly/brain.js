@@ -50,7 +50,7 @@ function beatCurve(x, k) {
  *   sugars: [{pos: Vector3, eaten: bool}]
  *   pointer: {active, pos: Vector3}
  * output on J (read by main.js):
- *   pos, vel, tilt (roll in the screen plane, rad), yaw (rad, includes the happy spin),
+ *   pos, vel, tilt (roll in the screen plane, rad), yaw (rad, includes the happy wiggle),
  *   pulse (0 relaxed .. 1 squeezed), phase (0..1 through the current beat; holds 0 while gliding
  *   between beats), lag {x,y} (velocity in the jelly's local frame, smoothed, for trailing
  *   tentacles), squash (1 = rest, <1 squashed, >1 stretched), state
@@ -86,8 +86,9 @@ export function createBrain() {
 
   // beat engine
   const B = { on: false, t: 0, dur: 3.6, k: 0.3, amp: 0.25, push: 0, glide: 0, peaked: false, prevC: 0 };
-  // happy spin: a spring that chases a target angle (2π per happy), settles with a small wobble
-  const spin = { a: 0, v: 0, target: 0 };
+  // happy wiggle: a quick shimmy from side to side with a rock of the bell, the face kept toward you
+  // (a full spin would show its back); repeated clicks make it a bit bigger, up to a cap
+  const spin = { t: 9, amp: 0 };
   // wander
   const wander = { mode: 'drift', t: 0, next: rand(7, 12), ph: [rand(0, TAU), rand(0, TAU), rand(0, TAU), rand(0, TAU)], nt: rand(0, 100), loopC: new THREE.Vector3(), loopA: 0, loopDir: 1 };
   // launch
@@ -130,9 +131,9 @@ export function createBrain() {
   }
   let clock = 0, lastHappy = -9;
   function happy() {
-    // repeated clicks: one spin at most queued ahead, smaller squashes, no extra hops
+    // repeated clicks: the wiggle grows a little (capped), smaller squashes, no extra hops
     const spam = clock - lastHappy < 0.4; lastHappy = clock;
-    spin.target = Math.min(spin.target + TAU, spin.a + TAU * 1.25);
+    spin.amp = Math.min(1.35, (spin.t < 1.3 ? spin.amp : 0) + (spam ? 0.25 : 1)); spin.t = 0;
     kick(spam ? -0.6 : -1.6); J.excite = 1;
     if (!spam && J.state !== 'home' && J.state !== 'land' && J.state !== 'launch') {
       if (!B.on || (B.t / B.dur > 0.6 && B.prevC < 0.06)) startBeat(0.9, 0.22, 0.9, 0.8); // a little joyful hop
@@ -404,11 +405,13 @@ export function createBrain() {
     J.lag.x += (lx - J.lag.x) * (1 - Math.exp(-dt * 3));
     J.lag.y += (ly - J.lag.y) * (1 - Math.exp(-dt * 3));
 
-    // happy spin on top of the steering yaw: a spring with a little overshoot
-    spin.v = springV(spin.a, spin.v, spin.target, 7.5, 0.62, dt); spin.a += spin.v * dt;
-    if (spin.target >= TAU && Math.abs(spin.a - spin.target) < 0.002 && Math.abs(spin.v) < 0.01) { spin.a -= spin.target; spin.target = 0; }
-    J.yaw = J.yawBase + spin.a;
-    J.spin = Math.abs(spin.target - spin.a) > 0.05 || Math.abs(spin.v) > 0.3 ? 1 : 0; // spinning now (face.js damps gaze)
+    // happy wiggle on top of the steering yaw: it turns to face you and shimmies, the bell rocking
+    spin.t += dt;
+    const env = smooth(0, 0.12, spin.t) * (1 - smooth(0.95, 1.45, spin.t));
+    const wig = Math.sin(spin.t * 15) * env * Math.min(1, spin.amp);
+    J.yaw = J.yawBase * (1 - 0.8 * env) + 0.38 * wig;
+    J.happyTilt = 0.16 * Math.sin(spin.t * 15 + 0.9) * env * Math.min(1, spin.amp);
+    J.spin = 0; // (no spin any more: face.js keeps its gaze)
 
     J.excite += (exciteGoal - J.excite) * (1 - Math.exp(-dt * (exciteGoal > J.excite ? 3 : 0.8)));
     J.curious += (curiousGoal - J.curious) * (1 - Math.exp(-dt * 2));

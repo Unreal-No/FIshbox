@@ -80,7 +80,7 @@ export default {
         asleep = extra.asleep ?? (J.state === 'home' ? k * k * (3 - 2 * k) : 0);
         jm.update({ time, pulse: J.pulse, phase: J.phase, lag: J.lag, squash: J.squash * extra.squash, yaw: J.yaw + extra.yaw, glide: J.glide ?? 0 });
         jelly.position.copy(J.pos);
-        jelly.rotation.set(0, J.yaw + extra.yaw, J.tilt + extra.tilt);
+        jelly.rotation.set(0, J.yaw + extra.yaw, J.tilt + extra.tilt + (J.happyTilt ?? 0));
         jelly.scale.setScalar(size);
       },
       debug: { J, brain },
