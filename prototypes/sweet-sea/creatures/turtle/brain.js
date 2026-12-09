@@ -15,6 +15,7 @@
 // - Eating: it swims up to the sugar with its mouth opening and munches slowly, eyes happy.
 // - Launch: a push down into the napkin, then a power stroke up. Landing: a spring from the current
 //   velocity onto the napkin with a soft squash.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -178,6 +179,7 @@ export function createBrain() {
       J.target.copy(J.pos);
       if (wander.t > wander.next) { wander.mode = 'drift'; wander.t = 0; wander.next = rand(6, 11); }
     }
+    dockSafe(w, J.target); // never behind the dock
     return wander.mode;
   }
   function nearestSugar(sugars) {

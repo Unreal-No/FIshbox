@@ -13,6 +13,7 @@
 // - Its home is the top of a macaron tower. It walks on the taskbar in a lane just in front of the
 //   homes (z > 0), so it passes in front of the other creatures' homes, never through them.
 //   Positions in that lane are corrected for perspective so its feet sit on the taskbar line.
+import { dockFloorEdge } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -82,7 +83,7 @@ export function createBrain() {
   // world x at depth z that appears at screen x
   const laneX = (xs, z) => xs / persp(z);
   const screenX = (x, z) => x * persp(z);
-  const minX = () => -W.hw / persp(C.z) + 0.75 * S, maxX = () => W.hw / persp(C.z) - 0.75 * S;
+  const minX = () => Math.max(laneX(dockFloorEdge(W), C.z), -W.hw / persp(C.z) + 0.75 * S), maxX = () => W.hw / persp(C.z) - 0.75 * S; // minX: not behind the dock
   const onGround = () => !J.on && C.state !== 'home';
 
   /* ---------- actions ---------- */

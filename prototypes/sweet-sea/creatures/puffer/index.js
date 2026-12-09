@@ -1,7 +1,7 @@
 // Mochi pufferfish: a round, squishy strawberry-mochi pufferfish that lives on a skewer of hanami
 // dango. Modules: brain.js (behaviour + swimming + the puff), rig.js (body, puff deformation, eyes,
 // lids, mouth, blush, nubs, fins), face.js (blinking, gaze, moods), dango.js (home).
-import { swimmerSugars } from '../manners.js';
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeRig } from './rig.js';
@@ -69,6 +69,7 @@ export default {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY,
           hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
         });
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
         rig.mouth.getWorldPosition(mouthPos);
         for (const e of events) {
           if (e.type === 'crouch') dango.bump(0.4);

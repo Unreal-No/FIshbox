@@ -14,6 +14,7 @@
 //   then lets the water out slowly with a sigh.
 // - Launch: a squishy crouch into the dango, then a hop with fins whirring. Landing: a spring from the
 //   current velocity onto the seat, touching down with a soft mochi squash.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -135,6 +136,7 @@ export function createBrain() {
       J.target.copy(J.pos);
       if (wander.t > wander.next) { wander.mode = 'drift'; wander.t = 0; wander.next = rand(6, 11); }
     }
+    dockSafe(w, J.target); // never behind the dock
     return wander.mode;
   }
   function nearestSugar(sugars) {

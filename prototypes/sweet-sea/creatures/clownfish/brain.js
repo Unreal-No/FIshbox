@@ -10,6 +10,7 @@
 //   glance back home), a cursor that comes too close makes it dart away; brave for sugar.
 // - Home: it nestles into the gummy tentacles, now and then nuzzles deeper (a wiggle the tentacles
 //   answer), peeks at the cursor, and when left alone long enough it dozes, tucked deeper, rocking.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -105,6 +106,7 @@ export function createBrain() {
       const x = clamp(A.x + Math.cos(a) * r * 3.4 * S, -w.hw + 1.0 * S, w.hw - 1.0 * S);
       const y = clamp(A.y + Math.sin(a) * r * 1.6 * S + 0.3 * S, w.floorY + 0.9 * S, w.hh - 0.9 * S);
       const p = new THREE.Vector3(x, y, 0);
+      dockSafe(w, p); // never behind the dock
       if (!spot || p.distanceTo(spot) > 1.0 * S) return p;
     }
     return A.clone();

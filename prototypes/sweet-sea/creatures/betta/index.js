@@ -2,7 +2,7 @@
 // (lilac → pink → peach, with a soft shimmer). It lives on a parfait glass of layered jelly and
 // bubble-tea pearls, lying on the whipped cream with its fins draped over the rim.
 // Modules: brain.js (behaviour + swimming), rig.js (body, face, spring-chain fins), parfait.js (home).
-import { swimmerSugars } from '../manners.js';
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, MOUTH } from './brain.js';
 import { makeRig } from './rig.js';
@@ -52,6 +52,7 @@ export default {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY, hw: w.hw, hh: w.hh,
           sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'betta'),
         });
+        if (!['home', 'land', 'launch'].includes(B.state)) dockNudge(w, B.pos, B.vel, size, dt); // out from behind the dock
         for (const e of events) {
           if (e.type === 'happy') { if (time - lastBurst > 0.35) { fx.burst(B.pos.clone(), size); lastBurst = time; } }
           else if (e.type === 'eat') fx.eat(e.sugar);

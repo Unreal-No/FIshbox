@@ -15,6 +15,7 @@
 // - Happy (click): a graceful barrel twirl, fins swirling round it. Sugar: a slow chase, a gentle
 //   bite. At home it lies on the cream of its parfait, fins draped over the rim; left alone it gets
 //   drowsy and falls asleep, breathing slowly, the odd tiny bubble rising.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -114,6 +115,7 @@ export function createBrain() {
       wander.target.set(clamp(B.pos.x + dx, A.x0, A.x1), clamp(B.pos.y + dy, A.y0, A.y1), 0);
       if (Math.abs(wander.target.x - B.pos.x) > 1 * S) break;
     }
+    dockSafe(w, wander.target); // never behind the dock
     wander.has = true;
   }
 

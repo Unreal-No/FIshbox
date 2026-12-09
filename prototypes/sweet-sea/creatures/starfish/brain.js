@@ -19,6 +19,7 @@
 //   its arms curl in and it breathes slowly.
 // It moves in a lane just in front of the homes (z > 0); positions there are corrected for
 // perspective so its tips sit on the taskbar line (like the crab, whose lane is further forward).
+import { dockFloorEdge } from '../manners.js';
 import * as THREE from 'three';
 import { makeArms, solveArm, tipPoint, ARM_ANG, TIP, TIP_R } from './deform.js';
 
@@ -91,7 +92,7 @@ export function createBrain() {
   const laneX = (xs, z) => xs / persp(z);
   const screenX = (x, z) => x * persp(z);
   const edge = () => W.hw / persp(C.z);
-  const minX = () => -edge() + 0.5 * S, maxX = () => edge() - 0.5 * S;
+  const minX = () => Math.max(laneX(dockFloorEdge(W), C.z), -edge() + 0.5 * S), maxX = () => edge() - 0.5 * S; // minX: not behind the dock
   const busy = () => ['eat', 'cartwheel', 'climb', 'leave', 'enter'].includes(C.state) || J.on;
   const onGround = () => !J.on && !['home', 'leave', 'enter'].includes(C.state);
 

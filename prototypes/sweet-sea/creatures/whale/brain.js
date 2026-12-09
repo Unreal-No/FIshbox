@@ -17,6 +17,7 @@
 // - Happy (click): a heart spout and a wave; when very happy (a click while out, after a meal) it
 //   breaches-lite: rises in a slow arc, rolls over showing its creamy belly and belly-flops back with
 //   a ripple splash.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -136,6 +137,7 @@ export function createBrain() {
     const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
     const fx = Math.random() < 0.7 ? rand(0.45, 1) * side : rand(-1, 1);
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
+    dockSafe(w, W.wp); // never behind the dock
     W.wpT = rand(9, 15);
   }
   function nearestSugar(sugars) {

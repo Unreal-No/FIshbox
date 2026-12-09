@@ -7,7 +7,7 @@
 // deform()), fins.js (flippers + fluke), face.js (blinks, lids, gaze, moods), topping.js (the berries
 // on its head), song.js (spout, notes, ripples, hearts), cheesecake.js (home).
 // Model: specs/body.json → media/body.gltf.json.
-import { swimmerSugars } from '../manners.js';
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL, GULP } from './brain.js';
 import { makeWhaleMaterial, FACE, XM, deform } from './material.js';
@@ -94,6 +94,7 @@ export default {
           sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'whale'),
           seat: seatPos, sleepy, mouth: mouthW, hold: (s) => fx.hold(s, 'whale'),
         });
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
         if (J.state !== 'chase') fx.releaseAll('whale'); // only held while it is drawn into the mouth
 
         /* pose: the swim pose cross-faded into lying on the cake by J.hb */

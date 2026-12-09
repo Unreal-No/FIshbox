@@ -1,7 +1,7 @@
 // Jelly-cupcake: the reference creature. A pastel jellyfish (user-supplied model) that lives in a
 // piped-frosting cupcake. Modules: brain.js (behaviour + swimming), jellyMaterial.js (bell and
 // tentacle deformation, surface), face.js (eyelids, gaze, moods), cupcake.js (home).
-import { swimmerSugars } from '../manners.js';
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeJellyMaterial } from './jellyMaterial.js';
@@ -60,6 +60,7 @@ export default {
           size, energy: w.energy, auto: w.auto, seat, floorY: home.y + 0.4 * size,
           hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer,
         });
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
         for (const e of events) {
           if (e.type === 'pulse') {
             const n = Math.random() < 0.85 ? Math.max(1, Math.round((e.strength ?? 1) * 1.5)) : 0;

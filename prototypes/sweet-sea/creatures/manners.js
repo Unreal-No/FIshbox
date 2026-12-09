@@ -62,7 +62,7 @@ export function dockSafe(w, p, pad = 0.6) {
   const d = w.dock;
   if (!d || !inDock(w, p.x, p.y, pad)) return p;
   const toRight = d.x1 + pad - p.x, toTop = d.y1 + pad - p.y;
-  const topOk = d.y1 + pad < w.hh - 0.6;
+  const topOk = d.y1 + pad < w.hh - 2.2; // only when there is real room above it
   if (toRight <= toTop || !topOk) p.x = Math.min(d.x1 + pad, w.hw - 0.6); else p.y = d.y1 + pad;
   return p;
 }
@@ -73,7 +73,7 @@ export function dockPush(w, pos, S, out, pad = 0.5) {
   if (!d || !inDock(w, pos.x, pos.y, pad * S)) return out;
   // depth inside the padded box toward each free side; push toward the shallower one
   const r = d.x1 + pad * S - pos.x, u = d.y1 + pad * S - pos.y;
-  const topOk = d.y1 + pad * S < w.hh - 0.6 * S;
+  const topOk = d.y1 + pad * S < w.hh - 2.2 * S;
   if (r <= u || !topOk) out.x = Math.min(1, r / S) * 2.2 * S;
   else out.y = Math.min(1, u / S) * 2.2 * S;
   return out;
@@ -81,5 +81,15 @@ export function dockPush(w, pos, S, out, pad = 0.5) {
 /** the lowest x a floor walker may use when the dock comes down to the taskbar (else -Infinity) */
 export function dockFloorEdge(w, pad = 0.4) {
   const d = w.dock, S = w.size ?? 1;
-  return d && d.y0 < w.floorY + 1.2 * S ? d.x1 + pad * S : -Infinity;
+  // (only when the dock reaches down to the taskbar and still leaves the walkers room)
+  return d && d.y0 < w.floorY + 1.2 * S && d.x1 + pad * S < w.hw - 3 * S ? d.x1 + pad * S : -Infinity;
+}
+/** ease a free swimmer out of the dock: a soft push on its velocity and a little on its position */
+const _push = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
+export function dockNudge(w, pos, vel, S, dt) {
+  if (!w.dock) return;
+  const p = dockPush(w, pos, S, _push);
+  if (!p.x && !p.y) return;
+  if (vel) { vel.x += p.x * 2 * dt; vel.y += p.y * 2 * dt; }
+  pos.x += p.x * 0.4 * dt; pos.y += p.y * 0.4 * dt;
 }

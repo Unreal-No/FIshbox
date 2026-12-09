@@ -13,6 +13,7 @@
 //   toward it, glowing brighter, holds it there a beat... then a quick lunge and a big gulp (the
 //   lantern flashes). A slow cursor nearby gets the same curious lantern-dangle (without the gulp).
 // - Launch: a lazy float up out of the geode. Landing: a spring onto the seat with a gummy squash.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -119,6 +120,7 @@ export function createBrain() {
       J.target.copy(J.pos);
       if (wander.t > wander.next) { wander.mode = 'drift'; wander.t = 0; wander.next = rand(5, 9); }
     }
+    dockSafe(w, J.target); // never behind the dock
     return wander.mode;
   }
   function nearestSugar(sugars) {

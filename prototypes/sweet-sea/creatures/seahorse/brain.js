@@ -16,6 +16,7 @@
 //   bobbing; now and then it turns to face you for a moment.
 // - Moods: courtship nods when the cursor lingers nearby; a twirl with a bounce when happy; drowsy
 //   and then asleep after a long quiet time at home.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -125,6 +126,7 @@ export function createBrain() {
       S.target.copy(S.pos);
       if (wander.t > wander.next) { wander.mode = 'drift'; wander.t = 0; wander.next = rand(6, 11); }
     }
+    dockSafe(w, S.target); // never behind the dock
     return wander.mode;
   }
 

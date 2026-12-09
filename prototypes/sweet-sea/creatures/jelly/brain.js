@@ -17,6 +17,7 @@
 // - Launch: crouch into the cupcake (anticipation), then pop with a big contraction. Landing: a
 //   spring that starts from the current velocity, eases down onto the seat, touches down with a
 //   soft squash and a small overshoot that settles.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -178,6 +179,7 @@ export function createBrain() {
       J.target.set(wander.loopC.x + Math.cos(wander.loopA + wander.loopDir * 1.2) * R, wander.loopC.y + Math.sin(wander.loopA + wander.loopDir * 1.2) * R, 0);
       if (wander.t > wander.next) { wander.mode = 'drift'; wander.t = 0; wander.next = rand(7, 12); }
     }
+    dockSafe(w, J.target); // never behind the dock
     return wander.mode;
   }
 

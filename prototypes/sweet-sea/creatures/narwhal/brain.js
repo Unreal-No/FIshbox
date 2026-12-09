@@ -14,6 +14,7 @@
 //   and it munches (index.js draws the candy), then a happy spout.
 // - Click: a happy spin round its long axis and a sparkly spout. Now and then it spouts on its own;
 //   asleep at home it breathes slowly and gives the odd sleepy mini puff.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -112,6 +113,7 @@ export function createBrain() {
     const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
     const fx = Math.random() < 0.7 ? rand(0.45, 1) * side : rand(-1, 1);
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
+    dockSafe(w, W.wp); // never behind the dock
     W.wpT = rand(7, 12);
   }
   function nearestSugar(sugars) {

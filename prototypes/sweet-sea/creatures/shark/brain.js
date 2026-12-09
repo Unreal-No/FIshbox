@@ -13,6 +13,7 @@
 // - Sugar: an excited zoom, the mouth opening as it closes in, a happy chomp.
 // - Click: a happy barrel roll. Home: draped over the donut (index.js blends into that pose by
 //   J.hb); launch and landing cross-fade between the swim pose and the draped pose.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -103,6 +104,7 @@ export function createBrain() {
     const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
     const fx = Math.random() < 0.8 ? rand(0.55, 1) * side : rand(-1, 1);
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
+    dockSafe(w, W.wp); // never behind the dock
     W.wpT = rand(6, 11);
   }
   function nearestSugar(sugars) {

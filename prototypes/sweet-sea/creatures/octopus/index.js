@@ -2,7 +2,7 @@
 // living in a teacup of milk tea. Modules: brain.js (behaviour, jet swimming, walking, grabbing),
 // dome.js (the pudding's surface and its custard wobble), arms.js (eight procedural arms + suckers),
 // face.js (eyes, lids, mouth, blush, moods), teacup.js (home).
-import { swimmerSugars } from '../manners.js';
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeDome } from './dome.js';
@@ -121,6 +121,7 @@ export default {
           hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others, drowsy,
           grabTip: O.grab?.arm >= 0 ? grabTip : null,
         });
+        if (!['home', 'land', 'launch'].includes(O.state)) dockNudge(w, O.pos, O.vel, size, dt); // out from behind the dock
 
         /* events → effects */
         let poke = null;

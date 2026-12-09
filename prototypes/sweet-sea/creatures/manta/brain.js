@@ -13,6 +13,7 @@
 // - Happy (click, after eating): a slow somersault (a full backward loop).
 // - Home: lying flat on top of the crepe stack like the top crepe, wings draped over the edge; asleep,
 //   only the wing edges ripple.
+import { dockSafe } from '../manners.js';
 import * as THREE from 'three';
 
 export const LABEL = {
@@ -107,6 +108,7 @@ export function createBrain() {
     const side = J.pos.x > (A.x0 + A.x1) / 2 ? -1 : 1;
     const fx = Math.random() < 0.75 ? rand(0.45, 1) * side : rand(-1, 1);
     W.wp.set((A.x0 + A.x1) / 2 + fx * (A.x1 - A.x0) / 2, rand(A.y0, A.y1), 0);
+    dockSafe(w, W.wp); // never behind the dock
     W.wpT = rand(7, 13);
   }
   const gaveUp = new WeakSet(); // sugars it chased too long without reaching (out of its way): left alone

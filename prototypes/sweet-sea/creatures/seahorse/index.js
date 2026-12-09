@@ -1,7 +1,7 @@
 // Marshmallow seahorse: a chubby seahorse of stacked pastel marshmallows that lives on a swirly
 // lollipop, its tail hooked round the stick. Modules: brain.js (behaviour + swimming), rig.js
 // (body, face, fins, tail), lollipop.js (home).
-import { swimmerSugars } from '../manners.js';
+import { swimmerSugars, dockNudge } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain } from './brain.js';
 import { makeRig } from './rig.js';
@@ -53,6 +53,7 @@ export default {
           sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'seahorse'),
           snout: snoutW, head: headW, hold: (s) => fx.hold(s, 'seahorse'),
         });
+        if (!['home', 'land', 'launch'].includes(S.state)) dockNudge(w, S.pos, S.vel, size, dt); // out from behind the dock
         if (S.state !== 'slurp') fx.releaseAll('seahorse'); // only held while it flies in to the snout
         for (const e of events) {
           if (e.type === 'happy') { if (time - lastBurst > 0.35) { fx.burst(S.pos.clone().add(new THREE.Vector3(0, 0.2 * size, 0)), size); lastBurst = time; } }
