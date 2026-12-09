@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { FACE } from './rig.js';
-import { PALETTE, canvasTexture, gauss } from './materials.js';
+import { PALETTE, canvasTexture, gauss, inkLids } from './materials.js';
 
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -98,6 +98,8 @@ export function makeFace(rig) {
     mouthTex.userData.redraw((g, w, h) => drawMouth(g, w, h, mode, kq));
   }
   setMouth('smile');
+
+  const lidU = inkLids(rig.lids.material, PALETTE.ink);
 
   /* ---------- personality state ---------- */
   const blink = { next: rand(1.2, 3), t: -1, dur: [0.07, 0.04, 0.17], queue: 0, gap: 0 };
@@ -198,8 +200,12 @@ export function makeFace(rig) {
     const b = blinkValue(dt);
     const breath = Math.sin(time * Math.PI * 2 / 4.6);
     lidBase = damp(lidBase, clamp(drowsy * 0.45 + asleep * 0.6 - curious * 0.1 - (C.lookUp ? 0.15 : 0) + 0.2 * dizzy, 0, 1), 3, dt);
-    C.pose.lidUp = clamp(Math.max(lidBase + asleep * (0.4 + 0.03 * breath), b, happyLid * 0.3), 0, 1);
-    C.pose.lidLo = clamp(Math.max(asleep, smooth(0.45, 1, b), happyLid * 0.82, drowsy * 0.12), 0, 1);
+    // happy: both lids shut, the lash line arched into ^
+    C.pose.lidUp = clamp(Math.max(lidBase + asleep * (0.4 + 0.03 * breath), b, happyLid), 0, 1);
+    C.pose.lidLo = clamp(Math.max(asleep, smooth(0.45, 1, b), happyLid, drowsy * 0.12), 0, 1);
+    lidU.uLidOn.value = smooth(0.12, 0.35, C.pose.lidUp);
+    lidU.uLidU.value = smooth(0.8, 1, C.pose.lidUp) * smooth(0.55, 0.95, C.pose.lidLo);
+    lidU.uLidHappy.value = smooth(0.3, 0.9, happyLid);
     C.pose.pupil = damp(C.pose.pupil ?? 0.8, 0.76 + 0.1 * hap + 0.08 * curious + (C.look && C.lookW > 0.5 ? 0.06 : 0) - 0.1 * dizzy, 5, dt);
 
     /* mouth and cheeks */

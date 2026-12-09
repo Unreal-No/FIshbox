@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { BODY } from './rig.js';
-import { PALETTE, canvasTexture, gauss } from './materials.js';
+import { PALETTE, canvasTexture, gauss, inkLids } from './materials.js';
 
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -118,6 +118,8 @@ export function makeFace(rig) {
   }
   setMouth('smile');
 
+  const lidU = inkLids(rig.lids.material, PALETTE.ink);
+
   /* ---------- personality state ---------- */
   const blink = { next: rand(1.2, 3), t: -1, dur: [0.07, 0.04, 0.17], queue: 0, gap: 0 };
   let homeT = 0, quietT = 0, happyAge = 9, curious = 0, lidBase = 0, happyLid = 0, look = { t: rand(1.5, 3), x: 0, y: 0 };
@@ -210,7 +212,7 @@ export function makeFace(rig) {
     const acc = (C.vx - prevVx) / Math.max(dt, 1e-3) / S; prevVx = C.vx;
     for (let si = 0; si < 2; si++) {
       const s = si ? 1 : -1, st = stalk[si];
-      let dT = 0.95 * asleep + 0.25 * drowsy - 0.25 * (C.lookUp ? 1 : 0) - 0.12 * curious;
+      let dT = 0.5 * asleep + 0.25 * drowsy - 0.25 * (C.lookUp ? 1 : 0) - 0.12 * curious;
       dT += 0.06 * Math.sin(time * 0.9 + si * 1.7) * (1 - asleep) * (atHome ? 1 : 0.4);
       let sT = 0.05 * Math.sin(time * 0.7 + si * 2.1) + 0.12 * hap * Math.sin(happyAge * 14 + si * Math.PI) + 0.1 * curious * Math.sign(gx) * s;
       // inertia: the eyes swing back when it sets off and forward when it stops
@@ -232,9 +234,13 @@ export function makeFace(rig) {
     const b = blinkValue(dt);
     const breath = Math.sin(time * Math.PI * 2 / 4.4);
     lidBase = damp(lidBase, clamp(drowsy * 0.45 + asleep * 0.6 - curious * 0.1 - (C.lookUp ? 0.15 : 0), 0, 1), 3, dt);
-    const up = clamp(Math.max(lidBase + asleep * (0.4 + 0.03 * breath), b, happyLid * 0.28), 0, 1);
-    const lo = clamp(Math.max(asleep * 1.0, smooth(0.45, 1, b), happyLid * 0.8, drowsy * 0.12), 0, 1);
+    // happy: both lids shut, the lash line arched into ^
+    const up = clamp(Math.max(lidBase + asleep * (0.4 + 0.03 * breath), b, happyLid), 0, 1);
+    const lo = clamp(Math.max(asleep * 1.0, smooth(0.45, 1, b), happyLid, drowsy * 0.12), 0, 1);
     for (let si = 0; si < 2; si++) { C.pose.lidUp[si] = up; C.pose.lidLo[si] = lo; }
+    lidU.uLidOn.value = smooth(0.12, 0.35, up);
+    lidU.uLidU.value = smooth(0.8, 1, up) * smooth(0.55, 0.95, lo);
+    lidU.uLidHappy.value = smooth(0.3, 0.9, happyLid);
     // pupils widen when happy or curious, and when it spots sugar
     C.pose.pupil = damp(C.pose.pupil ?? 0.78, 0.74 + 0.1 * hap + 0.08 * curious + (C.look && C.lookW > 0.5 ? 0.06 : 0), 5, dt);
 

@@ -118,3 +118,54 @@ export function shadowMesh(w, d, draw) {
   m.rotation.x = -Math.PI / 2; m.raycast = () => {}; m.renderOrder = -1;
   return m;
 }
+
+// Eyelid lash line (the lids are SphereGeometry caps around +Y, front +Z, rim just below the equator;
+// instances 0-1 are the upper lids). Drawn on the upper lid in its own frame so it rides the lid:
+// along the rim while the lid droops or blinks, a soft U (bottom at the rim, ends up the lid) when
+// the eye is shut, a ^ arch when happy, with a soft crease above it. Returns the uniforms face.js
+// drives: uLidOn (line strength), uLidU (rim line -> U), uLidHappy (-> ^).
+export function inkLids(mat, ink) {
+  const U = { uLidOn: { value: 0 }, uLidU: { value: 0 }, uLidHappy: { value: 0 }, uLidInk: { value: new THREE.Color(ink) } };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLidP, vLidQ;\nvarying float vLidUp;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vLidP = position;
+        vLidUp = gl_InstanceID < 2 ? 1.0 : 0.0;
+        {
+          // an upright frame facing out of the eye (the stalk may roll the lid's own frame)
+          mat3 im = mat3(instanceMatrix);
+          vec3 f = normalize(im * vec3(0.0, 0.04, gl_InstanceID < 2 ? 1.0 : -1.0)); // the stalk's front (rig.js tilts shut lids 0.04 past it)
+          vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), f)), u = cross(f, r), d = im * position;
+          vLidQ = vec3(dot(d, r), dot(d, u), dot(d, f));
+        }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLidP, vLidQ;\nvarying float vLidUp;\nuniform float uLidOn, uLidU, uLidHappy;\nuniform vec3 uLidInk;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float lidInk = 0.0;
+      {
+        float face = gl_FrontFacing ? 1.0 : 0.0;
+        // open or blinking: a lash along the upper lid's rim (the lid's own frame)
+        vec3 q = normalize(vLidP);
+        float el = asin(clamp(q.y, -1.0, 1.0)), az = atan(q.x, q.z);
+        float t = clamp(abs(az) / 1.05, 0.0, 1.0), t2 = t * t;
+        float w = 0.052 * (1.0 - 0.55 * t2);
+        float aa = fwidth(el) * 1.2 + 1e-4;
+        float rim = (1.0 - smoothstep(w - aa, w + aa, abs(el + 0.025))) * vLidUp * (1.0 - smoothstep(0.86, 1.0, t));
+        // shut: an upright U (or ^ when happy) across both lids, with a soft crease above it
+        vec3 Q = normalize(vLidQ);
+        float el2 = asin(clamp(Q.y, -1.0, 1.0)), az2 = atan(Q.x, Q.z);
+        float s = clamp(abs(az2) / 1.05, 0.0, 1.0), s2 = s * s;
+        float yc = mix(0.0 + 0.44 * s2, 0.42 - 0.47 * s2, uLidHappy);
+        float w2 = 0.064 * (1.0 - 0.55 * s2) * (1.0 + 0.12 * uLidHappy);
+        float aa2 = fwidth(el2) * 1.2 + 1e-4;
+        float shut = (1.0 - smoothstep(w2 - aa2, w2 + aa2, abs(el2 - yc))) * (1.0 - smoothstep(0.86, 1.0, s));
+        lidInk = max(rim * (1.0 - uLidU), shut * uLidU) * uLidOn * face;
+        float above = el2 - yc - w2;
+        diffuseColor.rgb *= 1.0 - 0.13 * uLidU * uLidOn * face * (1.0 - s2) * step(0.0, above) * exp(-above / 0.1) * smoothstep(0.0, 0.03, above);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uLidInk, lidInk);
+      }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - lidInk;');
+  };
+  mat.customProgramCacheKey = () => 'lid-ink';
+  return U;
+}
