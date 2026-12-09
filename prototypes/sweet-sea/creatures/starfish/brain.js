@@ -117,6 +117,10 @@ export function createBrain() {
     travel = dir || 1; loose = true; C.homeCall = true;
     if (C.state === 'home') { if (!W) goQueued = true; else startJump('leave'); }
     else if (onGround() && !busy()) setState('return');
+    else if (C.state === 'climb') { // off the edge first (or, still on its way there, just turn to go)
+      if (CL.phase === 'toWall') setState('return');
+      else if (['up', 'cling'].includes(CL.phase)) { CL.phase = 'down'; CL.t = 0; }
+    }
   }
   function arrive(dir, fromEdge) { travel = 0; if (fromEdge) entry = dir || 1; goHome(); }
   function goHome() {
@@ -295,7 +299,7 @@ export function createBrain() {
   /* ---------- cartwheel ---------- */
   function startCartwheel(dir, n) {
     setState('cartwheel'); CW.phase = 'crouch'; CW.t = 0; CW.dir = dir; CW.total = TAU * n; CW.theta = 0; CW.prev = 0;
-    CW.T = 0.95 * n * Math.sqrt(1.2 / (0.7 + 0.5 * W.energy));
+    CW.T = 0.95 * n * Math.sqrt(1.2 / (0.7 + 0.5 * W.energy)) * (travel ? 0.8 : 1); // leaving: brisker
     rollCool = rand(6, 12);
     events.push({ type: 'crouch', kind: 'cartwheel' });
   }
@@ -308,7 +312,7 @@ export function createBrain() {
   function stepCartwheel(dt) {
     CW.t += dt;
     if (CW.phase === 'crouch') {
-      if (CW.t > 0.3) {
+      if (CW.t > (travel ? 0.18 : 0.3)) {
         CW.phase = 'roll'; CW.t = 0; kick(1.2);
         CW.contact = CW.dir > 0 ? 3 : 2; // the leading foot is the first pivot
         toWorld(tipPoint(C.pose.arms, CW.contact, tmp), tmp2); // exactly where that tip is now
@@ -348,7 +352,7 @@ export function createBrain() {
       }
       return;
     }
-    if (CW.phase === 'settle' && CW.t > 0.35) {
+    if (CW.phase === 'settle' && CW.t > (travel ? 0.15 : 0.35)) {
       if (C.state === 'cartwheel') {
         if (sugar && !sugar.eaten) { setState('chase'); chaseRolled = false; } // still far: it may roll on
         else if (C.homeCall) setState('return');
@@ -563,9 +567,9 @@ export function createBrain() {
         case 'return': {
           if (travel) {
             // off on a visit: creep toward the edge, cartwheeling away whenever it can
-            desiredV = travel * vmax * 1.3;
-            rollCool = Math.min(rollCool, 1.0);
-            if (C.t > 0.5 && rollCool <= 0 && !J.on) startCartwheel(travel, 1);
+            // off on a visit: chained cartwheels toward the edge, a brisk creep in between
+            desiredV = travel * vmax * 2.4;
+            if (C.t > 0.15 && !J.on) startCartwheel(travel, 2);
             break;
           }
           const tx = laneX(W.seat.x, C.z), dx = tx - C.root.x;
