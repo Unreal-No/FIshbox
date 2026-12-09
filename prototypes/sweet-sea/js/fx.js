@@ -5,11 +5,16 @@
 //
 // API: makeFx(scene) → { sugars, bubble(pos, size), burst(pos, size),
 //   dropSugar(pos, size) → {pos, eaten, heldBy}, eat(sugar), hold(sugar, ownerId), release(sugar),
-//   releaseAll(ownerId), free(ownerId?), update(dt, {size, floorY, time}) }
+//   releaseAll(ownerId), free(ownerId?), update(dt, {size, floorY, time, hw, hh}) }
 //   bubble  a tiny glassy bubble that wobbles up and pops with a little glint
 //   burst   a happy cluster of bubbles and two glints (jelly clicked / ate)
-//   sugar   a puffy pastel sugar star that pops in, drifts down like a snowflake, settles on the
-//           floor with a soft bounce and twinkles inside a soft halo; brain.js reads .pos/.eaten
+//   sugar   a puffy pastel sugar star (with a deeper outline and halo so it reads on the light desk)
+//           that pops in, drifts down like a snowflake (about 0.35 u/s at size 1: some 12 s from
+//           mid-screen to the taskbar), settles on the floor with a soft bounce and twinkles.
+//           Creatures read .pos / .eaten / .heldBy / .landed. sugar.landed is true while it rests on
+//           the floor (set by fx when it touches down; false again when it is picked up or let go).
+//           A sugar left off screen (e.g. after a resize) is brought back inside the screen edges
+//           (update's hw / hh); one that ends up far below the screen is dropped.
 //   eat     the star pops away into a ring of sparkles and a couple of hearts that float up and fade
 //           (works on a falling, landed or held star)
 //   hold    a creature picks a star up: it stops falling, sugar.heldBy = ownerId, and other creatures
@@ -104,8 +109,12 @@ function puffyStar() {
   }
   const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.1, curveSegments: 6, bevelEnabled: true, bevelThickness: 0.26, bevelSize: 0.13, bevelSegments: 5 });
   geo.center(); geo.computeVertexNormals();
-  geo.scale(0.12, 0.12, 0.12);
+  geo.scale(0.135, 0.135, 0.135);
   return geo;
+}
+// a slightly bigger, inverted shell drawn behind the star: a soft deeper outline on any background
+function outlineMat(hex) {
+  return new THREE.MeshBasicMaterial({ color: new THREE.Color(DEEP[hex]).multiplyScalar(0.82), side: THREE.BackSide, transparent: true, opacity: 0.9, toneMapped: false });
 }
 
 /**
@@ -118,8 +127,10 @@ export function makeFx(scene) {
   const heart = (hex) => (T.heart[hex] ??= heartTex(hex));
   const starGeo = puffyStar();
   const starMats = {};
+  const lineMats = {};
+  const lineMat = (hex) => (lineMats[hex] ??= outlineMat(hex));
   const starMat = (hex) => (starMats[hex] ??= new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(hex).lerp(new THREE.Color(DEEP[hex]), 0.6), emissive: hex, emissiveIntensity: 0.16, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.25,
+    color: new THREE.Color(hex).lerp(new THREE.Color(DEEP[hex]), 0.6), emissive: hex, emissiveIntensity: 0.22, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.25,
     sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.5, envMapIntensity: 0.8,
   }));
 
@@ -157,6 +168,7 @@ export function makeFx(scene) {
   function dropSugar(p, size) {
     const col = SUGAR[Math.floor(Math.random() * SUGAR.length)];
     const m = new THREE.Mesh(starGeo, starMat(col));
+    const line = new THREE.Mesh(starGeo, lineMat(col)); line.scale.set(1.13, 1.13, 1.05); m.add(line);
     m.position.copy(p); m.scale.setScalar(0.001); scene.add(m);
     const halo = sprite(T.glow, 0); halo.material.color.set(DEEP[col]); halo.renderOrder = 1;
     const s = { m, pos: m.position, col, halo, size, t: 0, ph: rnd(0, 6.3), eaten: false, heldBy: null, gone: 0, vy: 0, squash: 0, sv: 0, landed: false, nextTwinkle: rnd(0.4, 1) };
@@ -200,7 +212,7 @@ export function makeFx(scene) {
   const eOut = (x) => 1 - Math.pow(1 - x, 3);
   const elastic = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * Math.PI * 2.6);
 
-  function update(dt, { size, floorY }) {
+  function update(dt, { size, floorY, hw = Infinity, hh = Infinity }) {
     time += dt;
     /* sugars */
     for (const s of sugars) {
@@ -215,24 +227,31 @@ export function makeFx(scene) {
         m.rotation.x *= Math.exp(-dt * 6); m.rotation.y *= Math.exp(-dt * 6);
         m.rotation.z = m.rotation.z * Math.exp(-dt * 6) + Math.sin(t * 6 + s.ph) * 0.08 * (1 - Math.exp(-dt * 6));
       } else if (!s.landed) {
-        // snowflake drift: slow fall that eases in, sideways sway, tilting into the sway
-        s.vy = Math.min(s.vy + dt * 0.5, 1);
+        // snowflake drift: a gentle fall that eases in, sideways sway, tilting into the sway
+        s.vy = Math.min(s.vy + dt * 1.1, 1);
         const sway = Math.sin(t * 1.5 + s.ph);
-        m.position.y -= (0.1 + 0.035 * (1 + Math.cos(t * 3 + s.ph))) * size * s.vy * dt;
-        m.position.x += sway * 0.14 * size * dt;
+        m.position.y -= (0.25 + 0.09 * (1 + Math.cos(t * 3 + s.ph))) * size * s.vy * dt;
+        m.position.x += sway * 0.2 * size * dt;
         m.rotation.set(Math.sin(t * 1.1 + s.ph) * 0.16, Math.sin(t * 0.8 + s.ph) * 0.3, -sway * 0.35 + Math.sin(t * 0.37) * 0.2);
-        if (m.position.y <= floorY) { m.position.y = floorY; s.landed = true; s.sv = -2.2; }
+        if (m.position.y <= floorY) { m.position.y = floorY; s.landed = true; s.sv = -2.2; } // resting: creatures may read s.landed
       } else {
         m.position.y = floorY;
         s.sv += (-s.squash * 260 - s.sv * 9) * dt; s.squash += s.sv * dt; // soft settle bounce
         m.rotation.x *= Math.exp(-dt * 4); m.rotation.y += (Math.sin(t * 0.7 + s.ph) * 0.25 - m.rotation.y) * dt * 2; m.rotation.z *= Math.exp(-dt * 4);
       }
+      // keep free stars on screen (a resize can leave one outside); drop one far below the screen
+      if (!s.heldBy && !s.eaten) {
+        const mx = hw - 0.3 * s.size;
+        if (Math.abs(m.position.x) > mx) m.position.x = Math.sign(m.position.x) * mx;
+        if (m.position.y > hh + 0.5 * s.size) m.position.y = hh + 0.5 * s.size;
+        if (m.position.y < -hh - 1) { s.eaten = true; s.gone = time; }
+      }
       const sq = 1 + (s.landed && !s.eaten ? s.squash : 0);
       m.scale.set(sc / Math.sqrt(sq), sc * sq, sc / Math.sqrt(sq));
       // halo breathes; twinkles now and then
       const h = s.halo; h.position.copy(m.position); h.position.z -= 0.05 * s.size;
-      const hs = 0.62 * s.size * (1 + 0.06 * Math.sin(t * 2.3 + s.ph)) * Math.min(1, sc / s.size + 0.001);
-      h.scale.set(hs, hs, 1); h.material.opacity = 0.62 * Math.min(1, t * 3) * (s.eaten ? Math.max(0, (s.gone - time) / 0.28) : 1);
+      const hs = 0.74 * s.size * (1 + 0.06 * Math.sin(t * 2.3 + s.ph)) * Math.min(1, sc / s.size + 0.001);
+      h.scale.set(hs, hs, 1); h.material.opacity = 0.78 * Math.min(1, t * 3) * (s.eaten ? Math.max(0, (s.gone - time) / 0.28) : 1);
       if (!s.eaten && t > s.nextTwinkle) {
         s.nextTwinkle = t + rnd(0.7, 1.8);
         const a = rnd(0, Math.PI * 2), r = rnd(0.05, 0.1) * s.size;

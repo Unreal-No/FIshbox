@@ -290,7 +290,7 @@ function step(dt) {
     if (L.reveal) { L.reveal = false; L.layer.visible = true; }
   }
   stepVisits(dt);
-  fx.update(dt, { size: S.size, floorY: w.floorY + 0.5 * S.size, time });
+  fx.update(dt, { size: S.size, floorY: w.floorY + 0.5 * S.size, time, hw: env.hw, hh: env.hh });
   renderRoster();
 }
 

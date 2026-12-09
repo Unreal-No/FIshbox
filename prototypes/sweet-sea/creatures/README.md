@@ -29,6 +29,7 @@ export default {
   - `fx.bubble(pos, size)`, `fx.burst(pos, size)` (happy)
   - `fx.eat(sugar)`: call this when you eat a sugar (falling, landed or held); also set `sugar.eaten = true`
   - `fx.sugars`: the sugars currently out. Each is `{ pos, eaten, heldBy, landed }`; `pos` is live (read it, do not keep a copy).
+    Stars drift down at about 0.35 u/s at size 1 (some 12 s from mid-screen to the taskbar). `landed` is `true` while a star rests on the taskbar (fx sets it when it touches down, and clears it when the star is picked up or let go): that is the floor walkers' food. Free stars are kept inside the screen edges.
   - **Holding a sugar** (carry it in a claw, arm or snout before eating):
     - `fx.hold(sugar, id)` → `true` if you got it (`false` if it is eaten or someone else holds it). It stops falling and `sugar.heldBy = id`.
     - While you hold it, move it yourself every frame: `sugar.pos.copy(clawTipWorld)`. The star keeps its own look, halo and twinkles.
