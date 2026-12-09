@@ -2,6 +2,7 @@
 // chocolate outlines) that lives in a sweet sea anemone: gummy tentacles on whipped cream in a
 // mint sundae cup. Modules: brain.js (behaviour + swimming), rig.js (body paint, fins, eyes, lids,
 // mouth), anemone.js (home). The face (blinks, sleepy and happy eyes, nibbling mouth) is here.
+import { swimmerSugars } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeRig } from './rig.js';
@@ -86,7 +87,7 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others,
+          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
         });
         if (dbg.pose) Object.assign(J, dbg.pose); // review: hold a pose
         rig.mouth.getWorldPosition(mouthPos);

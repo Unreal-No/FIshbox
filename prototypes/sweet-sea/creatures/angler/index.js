@@ -8,6 +8,7 @@
 // The glow (0 off .. 1 normal .. ~1.8 flash) is decided here from the brain and the moods: brighter
 // when curious or luring, a flash on every gulp, dimming slowly at home to a soft nightlight that
 // fades on and off with its breathing while it sleeps.
+import { swimmerSugars } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeRig } from './rig.js';
@@ -71,7 +72,7 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others,
+          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
         });
         rig.mouth.getWorldPosition(mouthPos);
         for (const e of events) {

@@ -5,6 +5,7 @@
 // Modules: brain.js (behaviour, gait, cartwheel, body pose), deform.js (arm bending, shared by
 // the shader and the IK), rig.js (meshes), face.js (eyes, lids, moods, mouth, cheeks),
 // home.js (the jar), materials.js (surfaces). Models: specs/ → media/.
+import { walkerSugars, claim } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeRig } from './rig.js';
@@ -66,8 +67,10 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat: home.seat(seat), floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others, sleep, hold,
+          hw: w.hw, hh: w.hh, sugars: walkerSugars(w, 'starfish'), dock: w.dock ?? null, time: w.time, pointer: w.pointer, others: w.others, sleep, hold,
         });
+        // tell the swimmers which star it is going for (they leave a landed one to it)
+        if (['chase', 'wait', 'eat', 'leave'].includes(C.state)) claim(brain.sugar, 'starfish', w.time);
         for (const e of events) {
           if (e.type === 'homeBump') home.bump(e.amount);
           else if (e.type === 'happy') {

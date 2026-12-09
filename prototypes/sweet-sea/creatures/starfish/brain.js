@@ -342,7 +342,7 @@ export function createBrain() {
     }
     if (CW.phase === 'settle' && CW.t > 0.35) {
       if (C.state === 'cartwheel') {
-        if (sugar && !sugar.eaten) setState('chase');
+        if (sugar && !sugar.eaten) { setState('chase'); chaseRolled = false; } // still far: it may roll on
         else if (C.homeCall) setState('return');
         else setState('pause', rand(1.2, 2));
       }
@@ -484,11 +484,12 @@ export function createBrain() {
           const h = sugarHeight(sugar);
           C.look = sugar.pos; C.lookW = 1;
           // far away: race there with a cartwheel (once per chase)
-          if (C.state === 'chase' && !chaseRolled && Math.abs(dx) > ROLL_STEP * S * 1.15 && C.t > 0.3) {
-            const dir = Math.sign(dx), n = Math.abs(dx) > ROLL_STEP * S * 2.3 ? 2 : 1;
+          if (C.state === 'chase' && !chaseRolled && Math.abs(dx) > ROLL_STEP * S * 0.95 && C.t > 0.2) {
+            const dir = Math.sign(dx), n = Math.abs(dx) > ROLL_STEP * S * 2.1 ? 2 : 1;
             if (roomFor(n, dir) === dir) { chaseRolled = true; startCartwheel(dir, n); break; }
           }
-          const vfast = 0.6 * S * (0.75 + 0.25 * E);
+          // a star waiting on the taskbar is worth hurrying for
+          const vfast = (sugar.landed ? 0.8 : 0.6) * S * (0.75 + 0.25 * E);
           desiredV = clamp(dx * 2.2, -vfast, vfast); vRate = 3.5;
           if (C.state === 'chase') {
             if (Math.abs(dx) < 0.1 * S) {

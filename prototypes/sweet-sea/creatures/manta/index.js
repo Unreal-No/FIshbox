@@ -4,6 +4,7 @@
 // Modules: brain.js (behaviour + flight), body.js (procedural body, wing-wave shader, painted face,
 // rolls, tail), eyes.js (eyes, glints, lids), face.js (blinks, gaze, moods), stack.js (home),
 // crepe.js (the shared crepe paint).
+import { swimmerSugars } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeBody, makeRolls, makeTail, wingY } from './body.js';
@@ -90,7 +91,7 @@ export default {
         time += dt;
         seat();
         const events = brain.step(dt, {
-          size, energy: w.energy, auto: w.auto, hw: w.hw, hh: w.hh, floorY: w.floorY, sugars: w.sugars, pointer: w.pointer,
+          size, energy: w.energy, auto: w.auto, hw: w.hw, hh: w.hh, floorY: w.floorY, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer,
           others: (w.others ?? []).filter((o) => o.id !== 'manta'), seat: seatPos, mouth: mouthW, sleepy,
         });
 

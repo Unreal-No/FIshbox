@@ -7,6 +7,7 @@
 // deform()), fins.js (flippers + fluke), face.js (blinks, lids, gaze, moods), topping.js (the berries
 // on its head), song.js (spout, notes, ripples, hearts), cheesecake.js (home).
 // Model: specs/body.json → media/body.gltf.json.
+import { swimmerSugars } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL, GULP } from './brain.js';
 import { makeWhaleMaterial, FACE, XM, deform } from './material.js';
@@ -90,7 +91,7 @@ export default {
         computeSeat();
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, hw: w.hw, hh: w.hh, floorY: w.floorY,
-          sugars: w.sugars, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'whale'),
+          sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'whale'),
           seat: seatPos, sleepy, mouth: mouthW, hold: (s) => fx.hold(s, 'whale'),
         });
         if (J.state !== 'chase') fx.releaseAll('whale'); // only held while it is drawn into the mouth

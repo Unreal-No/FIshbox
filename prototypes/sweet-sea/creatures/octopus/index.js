@@ -2,6 +2,7 @@
 // living in a teacup of milk tea. Modules: brain.js (behaviour, jet swimming, walking, grabbing),
 // dome.js (the pudding's surface and its custard wobble), arms.js (eight procedural arms + suckers),
 // face.js (eyes, lids, mouth, blush, moods), teacup.js (home).
+import { swimmerSugars } from '../manners.js';
 import * as THREE from 'three';
 import { createBrain, LABEL } from './brain.js';
 import { makeDome } from './dome.js';
@@ -117,7 +118,7 @@ export default {
         O.sink = 0.06 * asleep;
         const events = brain.step(dt, {
           size: S, energy: w.energy, auto: w.auto, seat: seatW, floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: w.sugars, pointer: w.pointer, others: w.others, drowsy,
+          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others, drowsy,
           grabTip: O.grab?.arm >= 0 ? grabTip : null,
         });
 
