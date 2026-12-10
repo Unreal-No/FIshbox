@@ -127,7 +127,7 @@ export function createBrain() {
     if (!free) dir.x += (smooth(m, 0, J.pos.x + w.hw) - smooth(m, 0, w.hw - J.pos.x)) * 1.6;
     if (!opts.low) dir.y += smooth(m, 0, J.pos.y - w.floorY - 0.4 * S) * 1.6;
     dir.y -= smooth(m, 0, w.hh - J.pos.y) * 1.6;
-    for (const o of w.others ?? []) {
+    if (!opts.solo) for (const o of w.others ?? []) { // (not in the last swoop onto a sugar)
       tmp.copy(J.pos).sub(o.pos); tmp.z = 0;
       const d = tmp.length();
       if (d > 1e-3 && d < 2 * S) dir.addScaledVector(tmp, ((1 - d / (2 * S)) * 1.1) / d);
@@ -263,14 +263,14 @@ export function createBrain() {
         const d = w.mouth.distanceTo(sugar.pos);
         force = smooth(0.6 * S, -0.4 * S, tmp.y - J.pos.y) * 0.6 + 0.4 * smooth(1 * S, 3 * S, d);
         flapping = wings(dt, E, force);
-        steer(dt, w, S, tmp, (0.8 + 0.8 * smooth(0.6 * S, 2.5 * S, d)) * S * sE, { maxRate: 1.8, turnW: 2.2, arrive: true, arriveMin: 0.5 * S });
+        steer(dt, w, S, tmp, (0.8 + 0.8 * smooth(0.6 * S, 2.5 * S, d)) * S * sE, { maxRate: 1.8, turnW: 2.2, arrive: true, arriveMin: 0.5 * S, solo: d < 1.6 * S });
         // close in, the scooping fins draw it the last bit (no endless orbiting round the sugar)
         J.chaseT = (J.chaseT ?? 0) + dt;
         const pull = smooth(1.1 * S, 0.3 * S, d) * (1.2 + 0.4 * J.chaseT);
         J.pos.x = damp(J.pos.x, tmp.x, pull, dt); J.pos.y = damp(J.pos.y, tmp.y, pull, dt);
         scoopGoal = smooth(1.5 * S, 0.5 * S, d);
         mouthGoal = smooth(1.2 * S, 0.4 * S, d);
-        if (J.chaseT > 9 && d > 0.3 * S) { gaveUp.add(sugar); J.chaseT = 0; setState('swim', rand(16, 26)); newWaypoint(w, S); } // give up
+        if (J.chaseT > 14 && d > 0.3 * S) { gaveUp.add(sugar); J.chaseT = 0; setState('swim', rand(16, 26)); newWaypoint(w, S); } // give up
         else if (d < 0.3 * S) {
           J.chaseT = 0;
           sugar.eaten = true; eatT = 0;

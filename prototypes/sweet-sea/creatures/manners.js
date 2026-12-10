@@ -72,8 +72,8 @@ function cost(d, s, w, walkersHere, mean) {
   // satiety and the share: the one who just ate (or has had more lately) waits a little
   const full = d.walker ? FULL.walk : FULL.swim, since = t - d.ate;
   if (since < full) c += 7 * (1 - since / full);
-  if (t - d.stall < 6) c += 4; // it let its last one go (busy, sleepy, on its way home): others first
-  c += Math.max(-3, Math.min(6, 2 * (d.share - mean)));
+  if (t - d.stall < 6) c += 2; // it let its last one go (busy, sleepy, on its way home): others first
+  c += Math.max(-5, Math.min(6, 2.5 * (d.share - mean)));
   return c;
 }
 const saved = new Set(); // this frame's stars a walker has its eye on next
@@ -138,7 +138,8 @@ function table(w) {
     for (const s of free) {
       let c = cost(d, s, w, walkersHere, mean);
       if (!isFinite(c)) continue;
-      if (d.sugar === s) c -= d.walker ? 5 : 2;
+      // (a walker still in for a long wait gives way to a free swimmer: someone quicker got there)
+      if (d.sugar === s) c -= d.walker ? (walkerEta(d, s, w) < 6 ? 5 : 2) : 2;
       pairs.push([c, d, s]);
     }
   }
