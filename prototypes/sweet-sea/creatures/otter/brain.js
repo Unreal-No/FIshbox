@@ -372,7 +372,7 @@ export function createBrain() {
     J.squashV += (-(J.squash - J.squashRest) * 60 - J.squashV * 5.5) * dt; J.squash += J.squashV * dt;
     if (J.squash < 0.82 || J.squash > 1.18) { J.squash = clamp(J.squash, 0.82, 1.18); J.squashV *= 0.5; }
     J.excite += (0 - J.excite) * (1 - Math.exp(-dt * 0.8));
-    J.happyAge = happyAge;
+    J.happyAge = happyAge; J.leaving = !!travel; J.coming = loose && !travel;
 
     const out = events; events = [];
     return out;

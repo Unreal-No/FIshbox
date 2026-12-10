@@ -53,6 +53,8 @@ export default {
       },
       focus: () => J.pos.clone(),
       status() {
+        if (J.leaving) return 'ว่ายออกไปเที่ยว';
+        if (J.coming) return 'ว่ายมาเยี่ยม';
         if (J.held) return 'แทะเม็ดน้ำตาลบนพุง';
         if (J.clap > 0.1) return 'ตบมือแปะ ๆ อย่างมีความสุข';
         if (Math.abs(J.spinV) > 1.5) return 'หมุนตัวกลิ้งในน้ำ';

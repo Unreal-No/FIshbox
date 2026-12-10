@@ -186,7 +186,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
       .replace('#include <common>', '#include <common>\nvarying float vLidV, vUpper;\nuniform float uHappyLid;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         // a crisp cocoa lash line along the rim (closed: U, happy: ^) and a soft crease above it
-        float lash = (1.0 - smoothstep(0.06, 0.13, vLidV)) * (1.0 - uHappyLid * vUpper);
+        float lash = (1.0 - smoothstep(0.08, 0.16, vLidV)) * (1.0 - uHappyLid * vUpper);
         float crease = exp(-pow((vLidV - 0.2) / 0.08, 2.0));
         diffuseColor.rgb *= 0.93 - 0.07 * crease;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.09, 0.07), lash);`)
@@ -194,7 +194,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
   };
   const lids = new THREE.InstancedMesh(lidGeo, lidMat, 4);
   lids.frustumCulled = false; lids.renderOrder = 2;
-  for (let i = 0; i < 4; i++) lids.setColorAt(i, (eyes[i % 2].skin ?? new THREE.Color('#fcefd8')).clone().multiplyScalar(i < 2 ? 0.84 : 0.87));
+  for (let i = 0; i < 4; i++) lids.setColorAt(i, (eyes[i % 2].skin ?? new THREE.Color('#fcefd8')).clone().multiplyScalar(i < 2 ? 0.8 : 0.83));
   head.add(lids);
 
   /* ----- blush ----- */
@@ -207,13 +207,18 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
   const mouthA = surfaceToward(hgeo, dirAt(0, -0.44));
   const noseA = surfaceToward(hgeo, dirAt(0, -0.1));
   const mouth = new THREE.Group(); head.add(mouth);
+  // the nose: a little button, wider than tall (local X across the face, Y out of it, Z up)
+  const noseQ = (() => {
+    const n = noseA.n.clone().normalize(), X = new THREE.Vector3(0, 0, 1).addScaledVector(n, -n.z).normalize();
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, n, new THREE.Vector3().crossVectors(X, n)));
+  })();
   const lipMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
   lipMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.2;'); };
   // ω in the mouth frame (x out of the face, y up, z across): a cusp under the nose, two soft loops
   const wPts = []; for (let i = 0; i <= 16; i++) { const z = -1 + i / 8; wPts.push(new THREE.Vector3(0, -0.55 * Math.pow(Math.abs(Math.sin(Math.PI * z)), 0.85) + 0.12 * z * z, z)); }
   const wCurve = new THREE.CatmullRomCurve3(wPts);
-  const caps = [0, 1].map((t) => { const p = wCurve.getPoint(t); return painted(new THREE.SphereGeometry(0.13, 8, 6).translate(p.x, p.y, p.z), '#6b3530'); });
-  const smile = new THREE.Mesh(mergeGeometries([painted(new THREE.TubeGeometry(wCurve, 28, 0.13, 6, false), '#6b3530'), ...caps]), lipMat);
+  const caps = [0, 1].map((t) => { const p = wCurve.getPoint(t); return painted(new THREE.SphereGeometry(0.13, 8, 6).translate(p.x, p.y, p.z), '#4a2420'); });
+  const smile = new THREE.Mesh(mergeGeometries([painted(new THREE.TubeGeometry(wCurve, 28, 0.13, 6, false), '#4a2420'), ...caps]), lipMat);
   const oMouth = new THREE.Mesh(mergeGeometries([
     painted(new THREE.TorusGeometry(0.42, 0.14, 8, 18).rotateY(Math.PI / 2), '#8a4844'),
     painted(new THREE.CircleGeometry(0.44, 16).rotateY(Math.PI / 2).translate(-0.05, 0, 0), '#4a1d26'),
@@ -222,7 +227,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
   mouth.add(smile, oMouth);
   mouth.position.copy(mouthA.p).addScaledVector(mouthA.n, -0.003);
   mouth.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), mouthA.n);
-  mouth.scale.setScalar(0.028);
+  mouth.scale.setScalar(0.034);
 
   /* ----- limbs (arms, legs, tail) and paws (hands, feet, nose): two instanced meshes ----- */
   const ball = new THREE.SphereGeometry(1, 16, 12);
@@ -294,7 +299,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     bodyFwd.copy(xAxis).applyQuaternion(rigQ);
 
     /* head: curl on the neck, follow the body belly-down, upright and facing you on its back */
-    const curl = 0.1 * (1 - back) - 0.5 * back - 0.12 * J.nibble * back;
+    const curl = 0.1 * (1 - back) - 0.5 * back - 0.06 * J.nibble * back;
     qCurl.setFromAxisAngle(zAxis, curl);
     head.position.copy(HEAD_OFF).applyQuaternion(qCurl).add(PIVOT);
     // belly-down the head rides the body, but turns its face toward you as it swims across
@@ -303,7 +308,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     basisQ(v1, v2.set(0, 1, 0).applyQuaternion(qA), qA);
     // on its back: face you, a little toward its own front, chin dipping to the snack when it nibbles
     const fs = clamp(J.faceS, -1, 1);
-    f.set(0.42 * Math.sign(bodyFwd.x || fs) * Math.min(1, Math.abs(bodyFwd.x) * 1.4), -0.1 - 0.42 * J.nibble - 0.12 * sleepy, 1).normalize();
+    f.set((0.3 - 0.6 * J.nibble) * Math.sign(bodyFwd.x || fs) * Math.min(1, Math.abs(bodyFwd.x) * 1.4), -0.08 - 0.22 * J.nibble - 0.1 * sleepy, 1).normalize();
     basisQ(f, v1.set(-0.2 * sleepy * Math.sign(fs || 1), 1, 0).normalize(), qB);
     const b = smooth(0.3, -0.55, bodyUp.y);
     qH.copy(qA).slerp(qB, b);
@@ -369,7 +374,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     cheeks.forEach((C, i) => {
       frameFromNormal(C.n, qa);
       tmp.copy(C.p).addScaledVector(C.n, 0.005);
-      const s = 0.1 * (1 + 0.1 * J.nibble);
+      const s = 0.125 * (1 + 0.1 * J.nibble);
       blush.setMatrixAt(i, m4.compose(tmp, qa, sc.set(s, s * 0.7, 1)));
     });
     blush.instanceMatrix.needsUpdate = true;
@@ -387,8 +392,8 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     const side = Math.sign(fs || 1);
     let goalS = 0.13;
     if (J.dora === 'held') {
-      tgt.set(0.12, -0.31, 0); rig.localToWorld(tgt);
-      tgt.lerp(out.mouthW, 0.45 * J.nibble);
+      tgt.set(0.12, -0.34, 0); rig.localToWorld(tgt);
+      tgt.lerp(out.mouthW, 0.22 * J.nibble);
       tgt.y -= 0.04 * root.scale.y * J.nibble;
       // the disc's axis (its local +Y) leans toward you so both the crown and the layers show
       qa.setFromUnitVectors(yAxis, v1.set(-0.25 * side, 0.5, 0.85).normalize());
@@ -470,8 +475,8 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
 
     /* nose (rides the head) */
     tmp.copy(noseA.p).addScaledVector(noseA.n, -0.006).applyMatrix4(headInRig);
-    q.copy(head.quaternion).multiply(qa.setFromUnitVectors(yAxis, noseA.n));
-    paws.setMatrixAt(4, m4.compose(tmp, q, sc.set(0.038, 0.026, 0.03)));
+    q.copy(head.quaternion).multiply(noseQ);
+    paws.setMatrixAt(4, m4.compose(tmp, q, sc.set(0.034, 0.02, 0.023)));
 
     /* tail: a short flat paddle that sweeps with the strokes; lifts when it floats */
     const ta = 0.04 + (1 - back) * 0.28 * Math.sin(2 * J.paddle - 0.9) * clamp(J.kick, 0, 1) + back * 0.1;

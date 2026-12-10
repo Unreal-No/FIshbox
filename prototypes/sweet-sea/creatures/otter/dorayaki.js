@@ -28,7 +28,7 @@ function lathe(pts, cols, seg) {
 export function dorayakiGeometry(seg = 24) {
   // the top pancake from its underside (on the filling) out over the rim to the crown
   const top = [[0, 0.045], [0.62, 0.045], [0.86, 0.052], [0.95, 0.075], [0.995, 0.115], [0.99, 0.16], [0.95, 0.215], [0.84, 0.265], [0.62, 0.3], [0.32, 0.318], [0, 0.322]];
-  const topC = ['#f4dd9c', '#f4dd9c', '#f6dc94', '#f8de92', '#f7d98a', '#efc672', '#d38e3e', '#b8692a', '#a85a24', '#9e5221', '#9a4f20'];
+  const topC = ['#f4dd9c', '#f4dd9c', '#f6dc94', '#f8de92', '#f1cf80', '#dca253', '#c47a35', '#b0642a', '#a85a24', '#9e5221', '#9a4f20'];
   const bot = top.map(([r, y]) => [r, -y]).reverse();
   const botC = topC.slice().reverse();
   const fill = [[0, -0.062], [0.78, -0.062], [0.875, -0.04], [0.905, 0], [0.875, 0.04], [0.78, 0.062], [0, 0.062]];

@@ -136,7 +136,7 @@ export function makeFace() {
     mouthO = damp(mouthO, moT, nib > 0 ? 16 : 8, dt);
     smile = damp(smile, clamp(0.85 + 0.35 * hap - 0.3 * drowsy, 0, 1.2), 5, dt);
     expr.mouthO = mouthO; expr.smile = smile;
-    blush = damp(blush, clamp(0.6 + 0.35 * hap + 0.25 * nib + 0.15 * asleep, 0, 1), 4, dt);
+    blush = damp(blush, clamp(0.7 + 0.3 * hap + 0.25 * nib + 0.15 * asleep, 0, 1), 4, dt);
     expr.blush = blush;
 
     return { expr, headLook, drowsy, asleep };
