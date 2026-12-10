@@ -1,0 +1,315 @@
+{
+ "name": "seahorse-body",
+ "notes": "Marshmallow seahorse: head, snout, coronet, trunk and belly down to the tail base (the tail is a chain of procedural marshmallow pucks, the fins and eyes are separate meshes). Frame: snout +X, up +Y, left flank +Z. Origin = middle of the trunk. Tail base at (-0.09, -0.27, 0).",
+ "bounds": [
+  [
+   -0.32,
+   -0.4,
+   -0.27
+  ],
+  [
+   0.46,
+   0.77,
+   0.27
+  ]
+ ],
+ "resolution": 105,
+ "smooth": 2,
+ "colorSharpness": 22,
+ "material": {
+  "preset": "soft"
+ },
+ "parts": [
+  {
+   "id": "head",
+   "shape": "ellipsoid",
+   "center": [
+    0.0,
+    0.39,
+    0
+   ],
+   "radii": [
+    0.222,
+    0.212,
+    0.2
+   ],
+   "color": "#ff89b4",
+   "zone": "body"
+  },
+  {
+   "id": "brow",
+   "shape": "ellipsoid",
+   "center": [
+    -0.035,
+    0.47,
+    0
+   ],
+   "radii": [
+    0.17,
+    0.14,
+    0.165
+   ],
+   "blend": 0.1,
+   "color": "#ff8fb8",
+   "zone": "body"
+  },
+  {
+   "id": "nape",
+   "shape": "ellipsoid",
+   "center": [
+    -0.13,
+    0.34,
+    0
+   ],
+   "radii": [
+    0.1,
+    0.12,
+    0.11
+   ],
+   "blend": 0.08,
+   "color": "#f98abf",
+   "zone": "body"
+  },
+  {
+   "id": "cheek",
+   "shape": "ellipsoid",
+   "center": [
+    0.08,
+    0.32,
+    0.1
+   ],
+   "radii": [
+    0.12,
+    0.095,
+    0.09
+   ],
+   "blend": 0.08,
+   "mirror": true,
+   "color": "#ff89b4",
+   "zone": "body"
+  },
+  {
+   "id": "snout",
+   "shape": "roundCone",
+   "a": [
+    0.13,
+    0.33,
+    0
+   ],
+   "b": [
+    0.3,
+    0.305,
+    0
+   ],
+   "ra": 0.105,
+   "rb": 0.085,
+   "blend": 0.07,
+   "color": "#ff9dbf",
+   "zone": "body"
+  },
+  {
+   "id": "crown0",
+   "shape": "sphere",
+   "center": [
+    -0.065,
+    0.635,
+    0
+   ],
+   "radius": 0.062,
+   "blend": 0.025,
+   "color": "#fff1f7",
+   "zone": "crown"
+  },
+  {
+   "id": "crown1",
+   "shape": "sphere",
+   "center": [
+    -0.15,
+    0.595,
+    0.045
+   ],
+   "radius": 0.05,
+   "blend": 0.022,
+   "mirror": true,
+   "color": "#fff1f7",
+   "zone": "crown"
+  },
+  {
+   "id": "crown2",
+   "shape": "sphere",
+   "center": [
+    0.025,
+    0.615,
+    0.05
+   ],
+   "radius": 0.048,
+   "blend": 0.022,
+   "mirror": true,
+   "color": "#fff1f7",
+   "zone": "crown"
+  },
+  {
+   "id": "core",
+   "shape": "tube",
+   "points": [
+    [
+     -0.07,
+     0.27,
+     0
+    ],
+    [
+     -0.02,
+     0.08,
+     0
+    ],
+    [
+     -0.01,
+     -0.08,
+     0
+    ],
+    [
+     -0.09,
+     -0.26,
+     0
+    ]
+   ],
+   "radii": [
+    0.13,
+    0.15,
+    0.13,
+    0.08
+   ],
+   "jointBlend": 0.06,
+   "blend": 0.1,
+   "color": "#f28ec8",
+   "zone": "body"
+  },
+  {
+   "id": "puck0",
+   "shape": "ellipsoid",
+   "center": [
+    -0.035,
+    0.16,
+    0
+   ],
+   "radii": [
+    0.15,
+    0.085,
+    0.15
+   ],
+   "rotate": [
+    0,
+    0,
+    18
+   ],
+   "blend": 0.035,
+   "color": "#fb8dc3",
+   "zone": "body"
+  },
+  {
+   "id": "puck1",
+   "shape": "ellipsoid",
+   "center": [
+    0.02,
+    0.055,
+    0
+   ],
+   "radii": [
+    0.2,
+    0.095,
+    0.18
+   ],
+   "rotate": [
+    0,
+    0,
+    8
+   ],
+   "blend": 0.035,
+   "color": "#ef8ecd",
+   "zone": "body"
+  },
+  {
+   "id": "puck2",
+   "shape": "ellipsoid",
+   "center": [
+    0.025,
+    -0.06,
+    0
+   ],
+   "radii": [
+    0.2,
+    0.095,
+    0.175
+   ],
+   "rotate": [
+    0,
+    0,
+    -6
+   ],
+   "blend": 0.035,
+   "color": "#de8fdc",
+   "zone": "body"
+  },
+  {
+   "id": "puck3",
+   "shape": "ellipsoid",
+   "center": [
+    -0.03,
+    -0.165,
+    0
+   ],
+   "radii": [
+    0.16,
+    0.082,
+    0.142
+   ],
+   "rotate": [
+    0,
+    0,
+    -20
+   ],
+   "blend": 0.035,
+   "color": "#cb92ee",
+   "zone": "body"
+  },
+  {
+   "id": "puck4",
+   "shape": "ellipsoid",
+   "center": [
+    -0.085,
+    -0.25,
+    0
+   ],
+   "radii": [
+    0.118,
+    0.07,
+    0.106
+   ],
+   "rotate": [
+    0,
+    0,
+    -32
+   ],
+   "blend": 0.035,
+   "color": "#bd93f6",
+   "zone": "body"
+  },
+  {
+   "id": "belly",
+   "shape": "ellipsoid",
+   "center": [
+    0.115,
+    -0.02,
+    0
+   ],
+   "radii": [
+    0.165,
+    0.185,
+    0.14
+   ],
+   "blend": 0.06,
+   "color": "#ffd6d6",
+   "zone": "belly"
+  }
+ ]
+}

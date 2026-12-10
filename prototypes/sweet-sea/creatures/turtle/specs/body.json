@@ -1,0 +1,110 @@
+{
+ "name": "turtle-body",
+ "notes": "Melon-pan sea turtle: shell + plastron + tail only (head, flippers, face are separate). Frame: nose +X, up +Y, left flank +Z. Shell ~1.0 long, centre near the origin. Golden vertex colour marks the cookie crust; rig.js paints the diamond score lines, sugar and the crisp crust in its shader.",
+ "bounds": [
+  [
+   -0.7,
+   -0.3,
+   -0.58
+  ],
+  [
+   0.62,
+   0.44,
+   0.58
+  ]
+ ],
+ "resolution": 60,
+ "smooth": 3,
+ "colorSharpness": 34,
+ "material": {
+  "preset": "soft"
+ },
+ "parts": [
+  {
+   "id": "crust",
+   "shape": "ellipsoid",
+   "center": [
+    -0.02,
+    0.03,
+    0
+   ],
+   "radii": [
+    0.5,
+    0.3,
+    0.44
+   ],
+   "color": "#f0bd60",
+   "zone": "shell"
+  },
+  {
+   "id": "crown",
+   "shape": "ellipsoid",
+   "center": [
+    -0.04,
+    0.1,
+    0
+   ],
+   "radii": [
+    0.4,
+    0.22,
+    0.35
+   ],
+   "blend": 0.14,
+   "color": "#f2c266",
+   "zone": "shell"
+  },
+  {
+   "id": "rim",
+   "shape": "ellipsoid",
+   "center": [
+    -0.02,
+    -0.035,
+    0
+   ],
+   "radii": [
+    0.535,
+    0.13,
+    0.475
+   ],
+   "blend": 0.07,
+   "color": "#f6d8a2",
+   "zone": "rim"
+  },
+  {
+   "id": "plastron",
+   "shape": "ellipsoid",
+   "center": [
+    0.01,
+    -0.09,
+    0
+   ],
+   "radii": [
+    0.44,
+    0.11,
+    0.38
+   ],
+   "blend": 0.08,
+   "color": "#f0c987",
+   "zone": "belly"
+  },
+  {
+   "id": "tail",
+   "shape": "roundCone",
+   "a": [
+    -0.46,
+    -0.06,
+    0
+   ],
+   "b": [
+    -0.6,
+    -0.08,
+    0
+   ],
+   "ra": 0.07,
+   "rb": 0.032,
+   "blend": 0.05,
+   "color": "#45b885",
+   "zone": "skin"
+  }
+ ]
+}

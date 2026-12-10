@@ -1,0 +1,17 @@
+{
+  "name": "clownfish-body",
+  "notes": "Candy clownfish body only (fins, eyes, mouth are procedural; the candy bands, belly and blush are painted by the shader in index.js/rig.js). Frame: nose +X, up +Y, left flank +Z, body centre at the origin. Length ~2.1 here; the rig scales it by 0.42.",
+  "bounds": [[-1.16, -0.72, -0.62], [1.16, 0.74, 0.62]],
+  "resolution": 86,
+  "smooth": 2,
+  "colorSharpness": 30,
+  "parts": [
+    { "id": "trunk", "shape": "ellipsoid", "center": [-0.02, 0.03, 0], "radii": [0.8, 0.6, 0.47], "color": "#ffb07a", "zone": "body" },
+    { "id": "head", "shape": "ellipsoid", "center": [0.44, 0.05, 0], "radii": [0.5, 0.5, 0.45], "blend": 0.25, "color": "#ffb07a", "zone": "body" },
+    { "id": "belly", "shape": "ellipsoid", "center": [0.06, -0.18, 0], "radii": [0.62, 0.42, 0.44], "blend": 0.25, "color": "#ffc596", "zone": "body" },
+    { "id": "stalk", "shape": "roundCone", "a": [-0.45, 0.02, 0], "b": [-0.98, 0.04, 0], "ra": 0.3, "rb": 0.12, "blend": 0.22, "color": "#ffb07a", "zone": "tail" },
+    { "id": "cheek", "shape": "ellipsoid", "center": [0.56, -0.12, 0.2], "radii": [0.25, 0.2, 0.2], "blend": 0.2, "mirror": true, "color": "#ffb38a", "zone": "body" },
+    { "id": "snout", "shape": "ellipsoid", "center": [0.86, -0.1, 0], "radii": [0.17, 0.14, 0.2], "blend": 0.22, "color": "#ffb07a", "zone": "body" },
+    { "id": "brow", "shape": "ellipsoid", "center": [0.48, 0.26, 0], "radii": [0.36, 0.26, 0.34], "blend": 0.18, "color": "#ffb07a", "zone": "body" }
+  ]
+}

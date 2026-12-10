@@ -1,0 +1,4843 @@
+{
+ "name": "crab-macaron",
+ "notes": "One macaron, neutral colours (tinted in the shader by zone). Up +Y, base at y=0, radius 0.4.",
+ "bounds": [
+  [
+   -0.47,
+   -0.04,
+   -0.47
+  ],
+  [
+   0.47,
+   0.49,
+   0.47
+  ]
+ ],
+ "resolution": 132,
+ "smooth": 2,
+ "colorSharpness": 60,
+ "material": {
+  "preset": "soft"
+ },
+ "parts": [
+  {
+   "id": "dome",
+   "shape": "ellipsoid",
+   "center": [
+    0,
+    0.273,
+    0
+   ],
+   "radii": [
+    0.388,
+    0.17,
+    0.388
+   ],
+   "color": "#ffffff",
+   "zone": "shell"
+  },
+  {
+   "id": "dome-cut",
+   "op": "intersect",
+   "shape": "roundBox",
+   "center": [
+    0,
+    0.773,
+    0
+   ],
+   "half": [
+    1,
+    0.5,
+    1
+   ],
+   "round": 0,
+   "blend": 0.012
+  },
+  {
+   "id": "crown",
+   "shape": "ellipsoid",
+   "center": [
+    0,
+    0.383,
+    0
+   ],
+   "radii": [
+    0.2,
+    0.06,
+    0.2
+   ],
+   "color": "#ffffff",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-core",
+   "shape": "torus",
+   "center": [
+    0,
+    0.256,
+    0
+   ],
+   "major": 0.365,
+   "minor": 0.032,
+   "blend": 0.03,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-0",
+   "shape": "sphere",
+   "center": [
+    0.3853,
+    0.2711,
+    0.0003
+   ],
+   "radius": 0.0197,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-1",
+   "shape": "sphere",
+   "center": [
+    0.3823,
+    0.2658,
+    0.0487
+   ],
+   "radius": 0.0192,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-2",
+   "shape": "sphere",
+   "center": [
+    0.3755,
+    0.2698,
+    0.0825
+   ],
+   "radius": 0.0217,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-3",
+   "shape": "sphere",
+   "center": [
+    0.3685,
+    0.2718,
+    0.1177
+   ],
+   "radius": 0.0163,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-4",
+   "shape": "sphere",
+   "center": [
+    0.3525,
+    0.269,
+    0.1485
+   ],
+   "radius": 0.018,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-5",
+   "shape": "sphere",
+   "center": [
+    0.3289,
+    0.271,
+    0.1922
+   ],
+   "radius": 0.0196,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-6",
+   "shape": "sphere",
+   "center": [
+    0.3157,
+    0.2731,
+    0.2269
+   ],
+   "radius": 0.0212,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-7",
+   "shape": "sphere",
+   "center": [
+    0.2901,
+    0.2675,
+    0.2552
+   ],
+   "radius": 0.0154,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-8",
+   "shape": "sphere",
+   "center": [
+    0.2567,
+    0.268,
+    0.2939
+   ],
+   "radius": 0.0162,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-9",
+   "shape": "sphere",
+   "center": [
+    0.2205,
+    0.2705,
+    0.3135
+   ],
+   "radius": 0.0196,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-10",
+   "shape": "sphere",
+   "center": [
+    0.1833,
+    0.2735,
+    0.3341
+   ],
+   "radius": 0.0216,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-11",
+   "shape": "sphere",
+   "center": [
+    0.157,
+    0.2658,
+    0.3458
+   ],
+   "radius": 0.0217,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-12",
+   "shape": "sphere",
+   "center": [
+    0.1191,
+    0.2677,
+    0.3664
+   ],
+   "radius": 0.019,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-13",
+   "shape": "sphere",
+   "center": [
+    0.0736,
+    0.2714,
+    0.3733
+   ],
+   "radius": 0.0154,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-14",
+   "shape": "sphere",
+   "center": [
+    0.0417,
+    0.2748,
+    0.3842
+   ],
+   "radius": 0.0184,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-15",
+   "shape": "sphere",
+   "center": [
+    0.0008,
+    0.2655,
+    0.3834
+   ],
+   "radius": 0.0209,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-16",
+   "shape": "sphere",
+   "center": [
+    -0.0386,
+    0.268,
+    0.3859
+   ],
+   "radius": 0.0194,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-17",
+   "shape": "sphere",
+   "center": [
+    -0.0772,
+    0.2666,
+    0.381
+   ],
+   "radius": 0.0159,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-18",
+   "shape": "sphere",
+   "center": [
+    -0.1224,
+    0.2663,
+    0.3665
+   ],
+   "radius": 0.018,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-19",
+   "shape": "sphere",
+   "center": [
+    -0.1558,
+    0.2735,
+    0.3573
+   ],
+   "radius": 0.02,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-20",
+   "shape": "sphere",
+   "center": [
+    -0.1929,
+    0.2709,
+    0.3385
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-21",
+   "shape": "sphere",
+   "center": [
+    -0.2226,
+    0.2651,
+    0.3143
+   ],
+   "radius": 0.022,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-22",
+   "shape": "sphere",
+   "center": [
+    -0.2534,
+    0.2662,
+    0.2885
+   ],
+   "radius": 0.0156,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-23",
+   "shape": "sphere",
+   "center": [
+    -0.2904,
+    0.2701,
+    0.2535
+   ],
+   "radius": 0.0158,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-24",
+   "shape": "sphere",
+   "center": [
+    -0.3134,
+    0.2738,
+    0.2259
+   ],
+   "radius": 0.0227,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-25",
+   "shape": "sphere",
+   "center": [
+    -0.3356,
+    0.2707,
+    0.191
+   ],
+   "radius": 0.0189,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-26",
+   "shape": "sphere",
+   "center": [
+    -0.3491,
+    0.2715,
+    0.1662
+   ],
+   "radius": 0.023,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-27",
+   "shape": "sphere",
+   "center": [
+    -0.3639,
+    0.2664,
+    0.1129
+   ],
+   "radius": 0.0202,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-28",
+   "shape": "sphere",
+   "center": [
+    -0.3771,
+    0.2743,
+    0.0685
+   ],
+   "radius": 0.018,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-29",
+   "shape": "sphere",
+   "center": [
+    -0.3852,
+    0.2657,
+    0.0341
+   ],
+   "radius": 0.0173,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-30",
+   "shape": "sphere",
+   "center": [
+    -0.3849,
+    0.2713,
+    -0.004
+   ],
+   "radius": 0.0168,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-31",
+   "shape": "sphere",
+   "center": [
+    -0.3803,
+    0.2659,
+    -0.0452
+   ],
+   "radius": 0.0194,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-32",
+   "shape": "sphere",
+   "center": [
+    -0.3737,
+    0.2732,
+    -0.0765
+   ],
+   "radius": 0.0225,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-33",
+   "shape": "sphere",
+   "center": [
+    -0.3591,
+    0.2693,
+    -0.123
+   ],
+   "radius": 0.0218,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-34",
+   "shape": "sphere",
+   "center": [
+    -0.353,
+    0.2713,
+    -0.159
+   ],
+   "radius": 0.015,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-35",
+   "shape": "sphere",
+   "center": [
+    -0.3334,
+    0.2666,
+    -0.1924
+   ],
+   "radius": 0.0215,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-36",
+   "shape": "sphere",
+   "center": [
+    -0.3138,
+    0.275,
+    -0.2151
+   ],
+   "radius": 0.0199,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-37",
+   "shape": "sphere",
+   "center": [
+    -0.2855,
+    0.2742,
+    -0.2638
+   ],
+   "radius": 0.0229,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-38",
+   "shape": "sphere",
+   "center": [
+    -0.2631,
+    0.271,
+    -0.2761
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-39",
+   "shape": "sphere",
+   "center": [
+    -0.2281,
+    0.2655,
+    -0.3106
+   ],
+   "radius": 0.0155,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-40",
+   "shape": "sphere",
+   "center": [
+    -0.192,
+    0.2692,
+    -0.3308
+   ],
+   "radius": 0.0208,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-41",
+   "shape": "sphere",
+   "center": [
+    -0.1578,
+    0.2709,
+    -0.3492
+   ],
+   "radius": 0.018,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-42",
+   "shape": "sphere",
+   "center": [
+    -0.1074,
+    0.2695,
+    -0.3674
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-43",
+   "shape": "sphere",
+   "center": [
+    -0.0753,
+    0.2706,
+    -0.3755
+   ],
+   "radius": 0.0201,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-44",
+   "shape": "sphere",
+   "center": [
+    -0.0516,
+    0.2666,
+    -0.3774
+   ],
+   "radius": 0.0216,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-45",
+   "shape": "sphere",
+   "center": [
+    -0.0089,
+    0.2669,
+    -0.3884
+   ],
+   "radius": 0.0201,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-46",
+   "shape": "sphere",
+   "center": [
+    0.0484,
+    0.2731,
+    -0.3846
+   ],
+   "radius": 0.0158,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-47",
+   "shape": "sphere",
+   "center": [
+    0.0708,
+    0.2672,
+    -0.3812
+   ],
+   "radius": 0.0159,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-48",
+   "shape": "sphere",
+   "center": [
+    0.114,
+    0.2738,
+    -0.3631
+   ],
+   "radius": 0.0201,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-49",
+   "shape": "sphere",
+   "center": [
+    0.1618,
+    0.2726,
+    -0.3503
+   ],
+   "radius": 0.0207,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-50",
+   "shape": "sphere",
+   "center": [
+    0.1915,
+    0.2673,
+    -0.3373
+   ],
+   "radius": 0.0166,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-51",
+   "shape": "sphere",
+   "center": [
+    0.22,
+    0.2651,
+    -0.3177
+   ],
+   "radius": 0.0195,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-52",
+   "shape": "sphere",
+   "center": [
+    0.2687,
+    0.2702,
+    -0.2814
+   ],
+   "radius": 0.022,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-53",
+   "shape": "sphere",
+   "center": [
+    0.279,
+    0.2727,
+    -0.2657
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-54",
+   "shape": "sphere",
+   "center": [
+    0.3149,
+    0.2738,
+    -0.2145
+   ],
+   "radius": 0.0188,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-55",
+   "shape": "sphere",
+   "center": [
+    0.3432,
+    0.2689,
+    -0.1861
+   ],
+   "radius": 0.0187,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-56",
+   "shape": "sphere",
+   "center": [
+    0.3471,
+    0.2669,
+    -0.1562
+   ],
+   "radius": 0.0158,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-57",
+   "shape": "sphere",
+   "center": [
+    0.3675,
+    0.2705,
+    -0.13
+   ],
+   "radius": 0.0196,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-58",
+   "shape": "sphere",
+   "center": [
+    0.3798,
+    0.2658,
+    -0.0875
+   ],
+   "radius": 0.0217,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b0-59",
+   "shape": "sphere",
+   "center": [
+    0.3775,
+    0.2694,
+    -0.0452
+   ],
+   "radius": 0.0181,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-0",
+   "shape": "sphere",
+   "center": [
+    0.387,
+    0.2523,
+    0.0062
+   ],
+   "radius": 0.0222,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-1",
+   "shape": "sphere",
+   "center": [
+    0.3838,
+    0.2609,
+    0.0574
+   ],
+   "radius": 0.0178,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-2",
+   "shape": "sphere",
+   "center": [
+    0.3766,
+    0.2536,
+    0.0972
+   ],
+   "radius": 0.019,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-3",
+   "shape": "sphere",
+   "center": [
+    0.3586,
+    0.2557,
+    0.1436
+   ],
+   "radius": 0.0183,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-4",
+   "shape": "sphere",
+   "center": [
+    0.3498,
+    0.2573,
+    0.1622
+   ],
+   "radius": 0.0152,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-5",
+   "shape": "sphere",
+   "center": [
+    0.3362,
+    0.2526,
+    0.2
+   ],
+   "radius": 0.0167,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-6",
+   "shape": "sphere",
+   "center": [
+    0.3087,
+    0.257,
+    0.241
+   ],
+   "radius": 0.0198,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-7",
+   "shape": "sphere",
+   "center": [
+    0.2745,
+    0.2586,
+    0.2731
+   ],
+   "radius": 0.0224,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-8",
+   "shape": "sphere",
+   "center": [
+    0.2533,
+    0.2518,
+    0.2976
+   ],
+   "radius": 0.016,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-9",
+   "shape": "sphere",
+   "center": [
+    0.2167,
+    0.252,
+    0.3249
+   ],
+   "radius": 0.0224,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-10",
+   "shape": "sphere",
+   "center": [
+    0.1703,
+    0.26,
+    0.3447
+   ],
+   "radius": 0.0181,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-11",
+   "shape": "sphere",
+   "center": [
+    0.1396,
+    0.2588,
+    0.3634
+   ],
+   "radius": 0.0227,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-12",
+   "shape": "sphere",
+   "center": [
+    0.1061,
+    0.2542,
+    0.3706
+   ],
+   "radius": 0.0207,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-13",
+   "shape": "sphere",
+   "center": [
+    0.0603,
+    0.2582,
+    0.3788
+   ],
+   "radius": 0.016,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-14",
+   "shape": "sphere",
+   "center": [
+    0.0276,
+    0.2553,
+    0.3903
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-15",
+   "shape": "sphere",
+   "center": [
+    -0.0207,
+    0.252,
+    0.3838
+   ],
+   "radius": 0.0163,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-16",
+   "shape": "sphere",
+   "center": [
+    -0.0444,
+    0.2535,
+    0.3909
+   ],
+   "radius": 0.0202,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-17",
+   "shape": "sphere",
+   "center": [
+    -0.0901,
+    0.2582,
+    0.3759
+   ],
+   "radius": 0.021,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-18",
+   "shape": "sphere",
+   "center": [
+    -0.1386,
+    0.2565,
+    0.3685
+   ],
+   "radius": 0.0215,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-19",
+   "shape": "sphere",
+   "center": [
+    -0.1722,
+    0.2539,
+    0.3469
+   ],
+   "radius": 0.0222,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-20",
+   "shape": "sphere",
+   "center": [
+    -0.1991,
+    0.2554,
+    0.3342
+   ],
+   "radius": 0.0204,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-21",
+   "shape": "sphere",
+   "center": [
+    -0.2388,
+    0.2577,
+    0.3021
+   ],
+   "radius": 0.0172,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-22",
+   "shape": "sphere",
+   "center": [
+    -0.2644,
+    0.2599,
+    0.2786
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-23",
+   "shape": "sphere",
+   "center": [
+    -0.2928,
+    0.2555,
+    0.2565
+   ],
+   "radius": 0.0166,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-24",
+   "shape": "sphere",
+   "center": [
+    -0.3129,
+    0.2549,
+    0.222
+   ],
+   "radius": 0.0223,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-25",
+   "shape": "sphere",
+   "center": [
+    -0.3467,
+    0.2544,
+    0.1849
+   ],
+   "radius": 0.0178,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-26",
+   "shape": "sphere",
+   "center": [
+    -0.3567,
+    0.2547,
+    0.1397
+   ],
+   "radius": 0.0194,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-27",
+   "shape": "sphere",
+   "center": [
+    -0.378,
+    0.2573,
+    0.0993
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-28",
+   "shape": "sphere",
+   "center": [
+    -0.3797,
+    0.2519,
+    0.0624
+   ],
+   "radius": 0.016,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-29",
+   "shape": "sphere",
+   "center": [
+    -0.391,
+    0.2526,
+    0.0328
+   ],
+   "radius": 0.016,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-30",
+   "shape": "sphere",
+   "center": [
+    -0.3922,
+    0.2585,
+    -0.0045
+   ],
+   "radius": 0.0152,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-31",
+   "shape": "sphere",
+   "center": [
+    -0.3796,
+    0.2533,
+    -0.0517
+   ],
+   "radius": 0.0214,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-32",
+   "shape": "sphere",
+   "center": [
+    -0.3715,
+    0.2514,
+    -0.0934
+   ],
+   "radius": 0.0152,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-33",
+   "shape": "sphere",
+   "center": [
+    -0.3656,
+    0.2512,
+    -0.1315
+   ],
+   "radius": 0.0219,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-34",
+   "shape": "sphere",
+   "center": [
+    -0.3415,
+    0.2545,
+    -0.1793
+   ],
+   "radius": 0.0159,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-35",
+   "shape": "sphere",
+   "center": [
+    -0.3287,
+    0.2551,
+    -0.1973
+   ],
+   "radius": 0.0211,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-36",
+   "shape": "sphere",
+   "center": [
+    -0.3002,
+    0.2596,
+    -0.2448
+   ],
+   "radius": 0.0188,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-37",
+   "shape": "sphere",
+   "center": [
+    -0.2826,
+    0.2575,
+    -0.2685
+   ],
+   "radius": 0.0203,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-38",
+   "shape": "sphere",
+   "center": [
+    -0.252,
+    0.2556,
+    -0.2986
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-39",
+   "shape": "sphere",
+   "center": [
+    -0.2205,
+    0.2541,
+    -0.3261
+   ],
+   "radius": 0.0201,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-40",
+   "shape": "sphere",
+   "center": [
+    -0.1911,
+    0.2523,
+    -0.3399
+   ],
+   "radius": 0.02,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-41",
+   "shape": "sphere",
+   "center": [
+    -0.1517,
+    0.2583,
+    -0.3613
+   ],
+   "radius": 0.0166,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-42",
+   "shape": "sphere",
+   "center": [
+    -0.0945,
+    0.2546,
+    -0.3758
+   ],
+   "radius": 0.0167,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-43",
+   "shape": "sphere",
+   "center": [
+    -0.0785,
+    0.2523,
+    -0.3848
+   ],
+   "radius": 0.0191,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-44",
+   "shape": "sphere",
+   "center": [
+    -0.0171,
+    0.2525,
+    -0.3923
+   ],
+   "radius": 0.0222,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-45",
+   "shape": "sphere",
+   "center": [
+    0.0126,
+    0.2545,
+    -0.3889
+   ],
+   "radius": 0.0178,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-46",
+   "shape": "sphere",
+   "center": [
+    0.0452,
+    0.2536,
+    -0.3806
+   ],
+   "radius": 0.0155,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-47",
+   "shape": "sphere",
+   "center": [
+    0.0909,
+    0.2557,
+    -0.379
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-48",
+   "shape": "sphere",
+   "center": [
+    0.1353,
+    0.2586,
+    -0.3657
+   ],
+   "radius": 0.0224,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-49",
+   "shape": "sphere",
+   "center": [
+    0.1646,
+    0.2522,
+    -0.3511
+   ],
+   "radius": 0.0206,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-50",
+   "shape": "sphere",
+   "center": [
+    0.2013,
+    0.2574,
+    -0.3279
+   ],
+   "radius": 0.0171,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-51",
+   "shape": "sphere",
+   "center": [
+    0.2349,
+    0.253,
+    -0.3117
+   ],
+   "radius": 0.0169,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-52",
+   "shape": "sphere",
+   "center": [
+    0.2626,
+    0.2519,
+    -0.279
+   ],
+   "radius": 0.0155,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-53",
+   "shape": "sphere",
+   "center": [
+    0.2959,
+    0.2543,
+    -0.252
+   ],
+   "radius": 0.0228,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-54",
+   "shape": "sphere",
+   "center": [
+    0.3278,
+    0.2539,
+    -0.2128
+   ],
+   "radius": 0.0204,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-55",
+   "shape": "sphere",
+   "center": [
+    0.3466,
+    0.2549,
+    -0.1848
+   ],
+   "radius": 0.0211,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-56",
+   "shape": "sphere",
+   "center": [
+    0.3551,
+    0.2603,
+    -0.1504
+   ],
+   "radius": 0.0173,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-57",
+   "shape": "sphere",
+   "center": [
+    0.3747,
+    0.2597,
+    -0.1169
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-58",
+   "shape": "sphere",
+   "center": [
+    0.3768,
+    0.2559,
+    -0.0772
+   ],
+   "radius": 0.0153,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b1-59",
+   "shape": "sphere",
+   "center": [
+    0.3902,
+    0.2577,
+    -0.0214
+   ],
+   "radius": 0.0192,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-0",
+   "shape": "sphere",
+   "center": [
+    0.3891,
+    0.2467,
+    0.0231
+   ],
+   "radius": 0.0202,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-1",
+   "shape": "sphere",
+   "center": [
+    0.3783,
+    0.2401,
+    0.0603
+   ],
+   "radius": 0.0191,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-2",
+   "shape": "sphere",
+   "center": [
+    0.3718,
+    0.2376,
+    0.1176
+   ],
+   "radius": 0.0172,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-3",
+   "shape": "sphere",
+   "center": [
+    0.3614,
+    0.243,
+    0.1464
+   ],
+   "radius": 0.0187,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-4",
+   "shape": "sphere",
+   "center": [
+    0.3439,
+    0.2427,
+    0.1765
+   ],
+   "radius": 0.0183,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-5",
+   "shape": "sphere",
+   "center": [
+    0.3116,
+    0.2465,
+    0.2254
+   ],
+   "radius": 0.0162,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-6",
+   "shape": "sphere",
+   "center": [
+    0.2979,
+    0.2449,
+    0.2456
+   ],
+   "radius": 0.0176,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-7",
+   "shape": "sphere",
+   "center": [
+    0.2658,
+    0.2404,
+    0.2717
+   ],
+   "radius": 0.0217,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-8",
+   "shape": "sphere",
+   "center": [
+    0.2257,
+    0.2414,
+    0.309
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-9",
+   "shape": "sphere",
+   "center": [
+    0.2031,
+    0.2443,
+    0.3259
+   ],
+   "radius": 0.0159,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-10",
+   "shape": "sphere",
+   "center": [
+    0.1686,
+    0.2465,
+    0.3428
+   ],
+   "radius": 0.0163,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-11",
+   "shape": "sphere",
+   "center": [
+    0.1403,
+    0.2393,
+    0.3594
+   ],
+   "radius": 0.015,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-12",
+   "shape": "sphere",
+   "center": [
+    0.083,
+    0.2385,
+    0.3781
+   ],
+   "radius": 0.021,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-13",
+   "shape": "sphere",
+   "center": [
+    0.0617,
+    0.2388,
+    0.3752
+   ],
+   "radius": 0.0153,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-14",
+   "shape": "sphere",
+   "center": [
+    0.0226,
+    0.2457,
+    0.3891
+   ],
+   "radius": 0.0212,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-15",
+   "shape": "sphere",
+   "center": [
+    -0.0334,
+    0.2447,
+    0.3846
+   ],
+   "radius": 0.0171,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-16",
+   "shape": "sphere",
+   "center": [
+    -0.0588,
+    0.2382,
+    0.3792
+   ],
+   "radius": 0.0172,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-17",
+   "shape": "sphere",
+   "center": [
+    -0.1062,
+    0.2383,
+    0.3676
+   ],
+   "radius": 0.0219,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-18",
+   "shape": "sphere",
+   "center": [
+    -0.1481,
+    0.2442,
+    0.3599
+   ],
+   "radius": 0.0161,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-19",
+   "shape": "sphere",
+   "center": [
+    -0.1846,
+    0.2372,
+    0.3399
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-20",
+   "shape": "sphere",
+   "center": [
+    -0.2238,
+    0.2408,
+    0.3176
+   ],
+   "radius": 0.0201,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-21",
+   "shape": "sphere",
+   "center": [
+    -0.2467,
+    0.2427,
+    0.2915
+   ],
+   "radius": 0.0228,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-22",
+   "shape": "sphere",
+   "center": [
+    -0.2707,
+    0.2403,
+    0.2672
+   ],
+   "radius": 0.0189,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-23",
+   "shape": "sphere",
+   "center": [
+    -0.3045,
+    0.2467,
+    0.2402
+   ],
+   "radius": 0.0184,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-24",
+   "shape": "sphere",
+   "center": [
+    -0.3228,
+    0.2439,
+    0.202
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-25",
+   "shape": "sphere",
+   "center": [
+    -0.341,
+    0.2372,
+    0.1696
+   ],
+   "radius": 0.0195,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-26",
+   "shape": "sphere",
+   "center": [
+    -0.3613,
+    0.2407,
+    0.1362
+   ],
+   "radius": 0.0218,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-27",
+   "shape": "sphere",
+   "center": [
+    -0.3719,
+    0.2406,
+    0.0813
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-28",
+   "shape": "sphere",
+   "center": [
+    -0.3771,
+    0.2451,
+    0.0554
+   ],
+   "radius": 0.0167,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-29",
+   "shape": "sphere",
+   "center": [
+    -0.3804,
+    0.2421,
+    0.0088
+   ],
+   "radius": 0.0198,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-30",
+   "shape": "sphere",
+   "center": [
+    -0.3832,
+    0.2418,
+    -0.0354
+   ],
+   "radius": 0.0225,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-31",
+   "shape": "sphere",
+   "center": [
+    -0.3826,
+    0.2412,
+    -0.0616
+   ],
+   "radius": 0.021,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-32",
+   "shape": "sphere",
+   "center": [
+    -0.3711,
+    0.2421,
+    -0.1121
+   ],
+   "radius": 0.0205,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-33",
+   "shape": "sphere",
+   "center": [
+    -0.3581,
+    0.2413,
+    -0.1352
+   ],
+   "radius": 0.0203,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-34",
+   "shape": "sphere",
+   "center": [
+    -0.3414,
+    0.2428,
+    -0.1817
+   ],
+   "radius": 0.0202,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-35",
+   "shape": "sphere",
+   "center": [
+    -0.3086,
+    0.2444,
+    -0.221
+   ],
+   "radius": 0.0212,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-36",
+   "shape": "sphere",
+   "center": [
+    -0.2929,
+    0.2388,
+    -0.2513
+   ],
+   "radius": 0.0162,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-37",
+   "shape": "sphere",
+   "center": [
+    -0.2621,
+    0.2414,
+    -0.277
+   ],
+   "radius": 0.0183,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-38",
+   "shape": "sphere",
+   "center": [
+    -0.2376,
+    0.2402,
+    -0.2973
+   ],
+   "radius": 0.0212,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-39",
+   "shape": "sphere",
+   "center": [
+    -0.2001,
+    0.2382,
+    -0.3332
+   ],
+   "radius": 0.0163,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-40",
+   "shape": "sphere",
+   "center": [
+    -0.1766,
+    0.2465,
+    -0.3431
+   ],
+   "radius": 0.0205,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-41",
+   "shape": "sphere",
+   "center": [
+    -0.1354,
+    0.2417,
+    -0.3583
+   ],
+   "radius": 0.0157,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-42",
+   "shape": "sphere",
+   "center": [
+    -0.0918,
+    0.242,
+    -0.3786
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-43",
+   "shape": "sphere",
+   "center": [
+    -0.0609,
+    0.2417,
+    -0.3818
+   ],
+   "radius": 0.023,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-44",
+   "shape": "sphere",
+   "center": [
+    -0.014,
+    0.2463,
+    -0.3811
+   ],
+   "radius": 0.0193,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-45",
+   "shape": "sphere",
+   "center": [
+    0.0231,
+    0.2401,
+    -0.381
+   ],
+   "radius": 0.0194,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-46",
+   "shape": "sphere",
+   "center": [
+    0.0773,
+    0.239,
+    -0.3825
+   ],
+   "radius": 0.0197,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-47",
+   "shape": "sphere",
+   "center": [
+    0.1147,
+    0.2466,
+    -0.3686
+   ],
+   "radius": 0.0192,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-48",
+   "shape": "sphere",
+   "center": [
+    0.1541,
+    0.2377,
+    -0.351
+   ],
+   "radius": 0.0227,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-49",
+   "shape": "sphere",
+   "center": [
+    0.1841,
+    0.2379,
+    -0.3332
+   ],
+   "radius": 0.0161,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-50",
+   "shape": "sphere",
+   "center": [
+    0.2152,
+    0.2438,
+    -0.3217
+   ],
+   "radius": 0.0181,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-51",
+   "shape": "sphere",
+   "center": [
+    0.2519,
+    0.2439,
+    -0.2932
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-52",
+   "shape": "sphere",
+   "center": [
+    0.2743,
+    0.2385,
+    -0.2749
+   ],
+   "radius": 0.0195,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-53",
+   "shape": "sphere",
+   "center": [
+    0.3147,
+    0.247,
+    -0.2286
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-54",
+   "shape": "sphere",
+   "center": [
+    0.3301,
+    0.2444,
+    -0.2073
+   ],
+   "radius": 0.021,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-55",
+   "shape": "sphere",
+   "center": [
+    0.3479,
+    0.2397,
+    -0.1564
+   ],
+   "radius": 0.0204,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-56",
+   "shape": "sphere",
+   "center": [
+    0.3605,
+    0.2438,
+    -0.1339
+   ],
+   "radius": 0.0194,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-57",
+   "shape": "sphere",
+   "center": [
+    0.3732,
+    0.237,
+    -0.08
+   ],
+   "radius": 0.0203,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-58",
+   "shape": "sphere",
+   "center": [
+    0.3838,
+    0.2465,
+    -0.0466
+   ],
+   "radius": 0.0165,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-hi-b2-59",
+   "shape": "sphere",
+   "center": [
+    0.39,
+    0.2434,
+    -0.0194
+   ],
+   "radius": 0.0171,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "cream",
+   "shape": "ellipsoid",
+   "center": [
+    0,
+    0.19,
+    0
+   ],
+   "radii": [
+    0.378,
+    0.046,
+    0.378
+   ],
+   "blend": 0.025,
+   "color": "#fffaf2",
+   "zone": "cream"
+  },
+  {
+   "id": "cream-bulge",
+   "shape": "torus",
+   "center": [
+    0,
+    0.19,
+    0
+   ],
+   "major": 0.34,
+   "minor": 0.04,
+   "blend": 0.03,
+   "color": "#fffaf2",
+   "zone": "cream"
+  },
+  {
+   "id": "foot-lo-core",
+   "shape": "torus",
+   "center": [
+    0,
+    0.128,
+    0
+   ],
+   "major": 0.36,
+   "minor": 0.032,
+   "blend": 0.03,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-0",
+   "shape": "sphere",
+   "center": [
+    0.3751,
+    0.1433,
+    -0.0096
+   ],
+   "radius": 0.0174,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-1",
+   "shape": "sphere",
+   "center": [
+    0.3752,
+    0.1421,
+    0.0352
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-2",
+   "shape": "sphere",
+   "center": [
+    0.3647,
+    0.1441,
+    0.0854
+   ],
+   "radius": 0.0167,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-3",
+   "shape": "sphere",
+   "center": [
+    0.3695,
+    0.1454,
+    0.1095
+   ],
+   "radius": 0.0188,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-4",
+   "shape": "sphere",
+   "center": [
+    0.3403,
+    0.1415,
+    0.1577
+   ],
+   "radius": 0.0202,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-5",
+   "shape": "sphere",
+   "center": [
+    0.3205,
+    0.1455,
+    0.1983
+   ],
+   "radius": 0.0168,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-6",
+   "shape": "sphere",
+   "center": [
+    0.3143,
+    0.1386,
+    0.2191
+   ],
+   "radius": 0.0207,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-7",
+   "shape": "sphere",
+   "center": [
+    0.2845,
+    0.1465,
+    0.252
+   ],
+   "radius": 0.0211,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-8",
+   "shape": "sphere",
+   "center": [
+    0.2501,
+    0.1435,
+    0.2921
+   ],
+   "radius": 0.0215,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-9",
+   "shape": "sphere",
+   "center": [
+    0.2175,
+    0.1401,
+    0.3078
+   ],
+   "radius": 0.0191,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-10",
+   "shape": "sphere",
+   "center": [
+    0.1841,
+    0.1451,
+    0.3381
+   ],
+   "radius": 0.0202,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-11",
+   "shape": "sphere",
+   "center": [
+    0.1604,
+    0.139,
+    0.3494
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-12",
+   "shape": "sphere",
+   "center": [
+    0.1095,
+    0.1438,
+    0.36
+   ],
+   "radius": 0.0222,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-13",
+   "shape": "sphere",
+   "center": [
+    0.0715,
+    0.1428,
+    0.3677
+   ],
+   "radius": 0.0192,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-14",
+   "shape": "sphere",
+   "center": [
+    0.0336,
+    0.1399,
+    0.377
+   ],
+   "radius": 0.0154,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-15",
+   "shape": "sphere",
+   "center": [
+    0.0116,
+    0.1435,
+    0.3765
+   ],
+   "radius": 0.0157,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-16",
+   "shape": "sphere",
+   "center": [
+    -0.042,
+    0.1439,
+    0.3825
+   ],
+   "radius": 0.0165,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-17",
+   "shape": "sphere",
+   "center": [
+    -0.0718,
+    0.1425,
+    0.3757
+   ],
+   "radius": 0.0175,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-18",
+   "shape": "sphere",
+   "center": [
+    -0.1086,
+    0.1443,
+    0.3679
+   ],
+   "radius": 0.0217,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-19",
+   "shape": "sphere",
+   "center": [
+    -0.1569,
+    0.1387,
+    0.3403
+   ],
+   "radius": 0.0203,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-20",
+   "shape": "sphere",
+   "center": [
+    -0.1911,
+    0.1411,
+    0.3249
+   ],
+   "radius": 0.0169,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-21",
+   "shape": "sphere",
+   "center": [
+    -0.2186,
+    0.1469,
+    0.3116
+   ],
+   "radius": 0.0152,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-22",
+   "shape": "sphere",
+   "center": [
+    -0.2578,
+    0.1381,
+    0.279
+   ],
+   "radius": 0.0227,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-23",
+   "shape": "sphere",
+   "center": [
+    -0.2851,
+    0.1468,
+    0.2542
+   ],
+   "radius": 0.0213,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-24",
+   "shape": "sphere",
+   "center": [
+    -0.3094,
+    0.1376,
+    0.2147
+   ],
+   "radius": 0.0213,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-25",
+   "shape": "sphere",
+   "center": [
+    -0.3314,
+    0.144,
+    0.188
+   ],
+   "radius": 0.0206,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-26",
+   "shape": "sphere",
+   "center": [
+    -0.349,
+    0.1392,
+    0.1528
+   ],
+   "radius": 0.0209,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-27",
+   "shape": "sphere",
+   "center": [
+    -0.3641,
+    0.1442,
+    0.1258
+   ],
+   "radius": 0.0157,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-28",
+   "shape": "sphere",
+   "center": [
+    -0.3744,
+    0.1386,
+    0.0883
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-29",
+   "shape": "sphere",
+   "center": [
+    -0.3742,
+    0.1371,
+    0.0497
+   ],
+   "radius": 0.0217,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-30",
+   "shape": "sphere",
+   "center": [
+    -0.3773,
+    0.1429,
+    -0.0012
+   ],
+   "radius": 0.0223,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-31",
+   "shape": "sphere",
+   "center": [
+    -0.3758,
+    0.1423,
+    -0.0311
+   ],
+   "radius": 0.0157,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-32",
+   "shape": "sphere",
+   "center": [
+    -0.3717,
+    0.143,
+    -0.0788
+   ],
+   "radius": 0.0186,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-33",
+   "shape": "sphere",
+   "center": [
+    -0.3607,
+    0.1433,
+    -0.1052
+   ],
+   "radius": 0.0183,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-34",
+   "shape": "sphere",
+   "center": [
+    -0.3471,
+    0.1382,
+    -0.1544
+   ],
+   "radius": 0.0216,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-35",
+   "shape": "sphere",
+   "center": [
+    -0.3217,
+    0.1449,
+    -0.197
+   ],
+   "radius": 0.0193,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-36",
+   "shape": "sphere",
+   "center": [
+    -0.3071,
+    0.1416,
+    -0.2191
+   ],
+   "radius": 0.0187,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-37",
+   "shape": "sphere",
+   "center": [
+    -0.2793,
+    0.1382,
+    -0.2526
+   ],
+   "radius": 0.0162,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-38",
+   "shape": "sphere",
+   "center": [
+    -0.247,
+    0.1442,
+    -0.2858
+   ],
+   "radius": 0.0213,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-39",
+   "shape": "sphere",
+   "center": [
+    -0.2158,
+    0.1433,
+    -0.3078
+   ],
+   "radius": 0.0217,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-40",
+   "shape": "sphere",
+   "center": [
+    -0.1893,
+    0.1381,
+    -0.3357
+   ],
+   "radius": 0.0208,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-41",
+   "shape": "sphere",
+   "center": [
+    -0.1631,
+    0.1451,
+    -0.3467
+   ],
+   "radius": 0.0175,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-42",
+   "shape": "sphere",
+   "center": [
+    -0.1171,
+    0.1437,
+    -0.3628
+   ],
+   "radius": 0.0221,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-43",
+   "shape": "sphere",
+   "center": [
+    -0.0828,
+    0.138,
+    -0.3654
+   ],
+   "radius": 0.0218,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-44",
+   "shape": "sphere",
+   "center": [
+    -0.0356,
+    0.1389,
+    -0.3833
+   ],
+   "radius": 0.0163,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-45",
+   "shape": "sphere",
+   "center": [
+    0.0085,
+    0.1383,
+    -0.3773
+   ],
+   "radius": 0.0166,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-46",
+   "shape": "sphere",
+   "center": [
+    0.0414,
+    0.146,
+    -0.3724
+   ],
+   "radius": 0.0172,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-47",
+   "shape": "sphere",
+   "center": [
+    0.0889,
+    0.1377,
+    -0.3682
+   ],
+   "radius": 0.0169,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-48",
+   "shape": "sphere",
+   "center": [
+    0.1263,
+    0.1384,
+    -0.3598
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-49",
+   "shape": "sphere",
+   "center": [
+    0.1527,
+    0.141,
+    -0.3459
+   ],
+   "radius": 0.0215,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-50",
+   "shape": "sphere",
+   "center": [
+    0.1866,
+    0.1409,
+    -0.3307
+   ],
+   "radius": 0.0216,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-51",
+   "shape": "sphere",
+   "center": [
+    0.2215,
+    0.1456,
+    -0.3065
+   ],
+   "radius": 0.0168,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-52",
+   "shape": "sphere",
+   "center": [
+    0.2529,
+    0.1453,
+    -0.2782
+   ],
+   "radius": 0.0174,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-53",
+   "shape": "sphere",
+   "center": [
+    0.2869,
+    0.1407,
+    -0.2439
+   ],
+   "radius": 0.0151,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-54",
+   "shape": "sphere",
+   "center": [
+    0.3126,
+    0.1435,
+    -0.2137
+   ],
+   "radius": 0.02,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-55",
+   "shape": "sphere",
+   "center": [
+    0.3314,
+    0.1459,
+    -0.1792
+   ],
+   "radius": 0.0183,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-56",
+   "shape": "sphere",
+   "center": [
+    0.3416,
+    0.1401,
+    -0.1636
+   ],
+   "radius": 0.0154,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-57",
+   "shape": "sphere",
+   "center": [
+    0.3544,
+    0.1422,
+    -0.1271
+   ],
+   "radius": 0.0212,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-58",
+   "shape": "sphere",
+   "center": [
+    0.3703,
+    0.145,
+    -0.0681
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b0-59",
+   "shape": "sphere",
+   "center": [
+    0.3775,
+    0.1458,
+    -0.0417
+   ],
+   "radius": 0.0213,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-0",
+   "shape": "sphere",
+   "center": [
+    0.38,
+    0.1248,
+    0.0202
+   ],
+   "radius": 0.0213,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-1",
+   "shape": "sphere",
+   "center": [
+    0.3799,
+    0.124,
+    0.0575
+   ],
+   "radius": 0.019,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-2",
+   "shape": "sphere",
+   "center": [
+    0.3722,
+    0.1255,
+    0.0942
+   ],
+   "radius": 0.0177,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-3",
+   "shape": "sphere",
+   "center": [
+    0.3606,
+    0.1284,
+    0.1333
+   ],
+   "radius": 0.0221,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-4",
+   "shape": "sphere",
+   "center": [
+    0.345,
+    0.1233,
+    0.1772
+   ],
+   "radius": 0.0204,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-5",
+   "shape": "sphere",
+   "center": [
+    0.3254,
+    0.1281,
+    0.199
+   ],
+   "radius": 0.0151,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-6",
+   "shape": "sphere",
+   "center": [
+    0.3031,
+    0.128,
+    0.2404
+   ],
+   "radius": 0.0167,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-7",
+   "shape": "sphere",
+   "center": [
+    0.2719,
+    0.1231,
+    0.2691
+   ],
+   "radius": 0.0175,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-8",
+   "shape": "sphere",
+   "center": [
+    0.2442,
+    0.1278,
+    0.2899
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-9",
+   "shape": "sphere",
+   "center": [
+    0.2234,
+    0.1306,
+    0.3181
+   ],
+   "radius": 0.0162,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-10",
+   "shape": "sphere",
+   "center": [
+    0.18,
+    0.1243,
+    0.3424
+   ],
+   "radius": 0.0193,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-11",
+   "shape": "sphere",
+   "center": [
+    0.1397,
+    0.1318,
+    0.3544
+   ],
+   "radius": 0.0176,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-12",
+   "shape": "sphere",
+   "center": [
+    0.1081,
+    0.1253,
+    0.363
+   ],
+   "radius": 0.022,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-13",
+   "shape": "sphere",
+   "center": [
+    0.0636,
+    0.1264,
+    0.3785
+   ],
+   "radius": 0.0223,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-14",
+   "shape": "sphere",
+   "center": [
+    0.0215,
+    0.1285,
+    0.3853
+   ],
+   "radius": 0.0175,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-15",
+   "shape": "sphere",
+   "center": [
+    -0.0037,
+    0.1235,
+    0.3836
+   ],
+   "radius": 0.0184,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-16",
+   "shape": "sphere",
+   "center": [
+    -0.0601,
+    0.1251,
+    0.3747
+   ],
+   "radius": 0.02,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-17",
+   "shape": "sphere",
+   "center": [
+    -0.0844,
+    0.1258,
+    0.3767
+   ],
+   "radius": 0.0206,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-18",
+   "shape": "sphere",
+   "center": [
+    -0.1276,
+    0.1297,
+    0.358
+   ],
+   "radius": 0.0176,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-19",
+   "shape": "sphere",
+   "center": [
+    -0.167,
+    0.124,
+    0.3503
+   ],
+   "radius": 0.0171,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-20",
+   "shape": "sphere",
+   "center": [
+    -0.2105,
+    0.1289,
+    0.3271
+   ],
+   "radius": 0.0156,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-21",
+   "shape": "sphere",
+   "center": [
+    -0.2427,
+    0.128,
+    0.2913
+   ],
+   "radius": 0.0184,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-22",
+   "shape": "sphere",
+   "center": [
+    -0.2631,
+    0.1263,
+    0.2742
+   ],
+   "radius": 0.0229,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-23",
+   "shape": "sphere",
+   "center": [
+    -0.2974,
+    0.1328,
+    0.2455
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-24",
+   "shape": "sphere",
+   "center": [
+    -0.3121,
+    0.13,
+    0.2198
+   ],
+   "radius": 0.0214,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-25",
+   "shape": "sphere",
+   "center": [
+    -0.3365,
+    0.1306,
+    0.1821
+   ],
+   "radius": 0.0179,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-26",
+   "shape": "sphere",
+   "center": [
+    -0.3513,
+    0.1301,
+    0.1475
+   ],
+   "radius": 0.0201,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-27",
+   "shape": "sphere",
+   "center": [
+    -0.3711,
+    0.1248,
+    0.096
+   ],
+   "radius": 0.0185,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-28",
+   "shape": "sphere",
+   "center": [
+    -0.378,
+    0.128,
+    0.0706
+   ],
+   "radius": 0.0194,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-29",
+   "shape": "sphere",
+   "center": [
+    -0.3855,
+    0.1249,
+    0.0188
+   ],
+   "radius": 0.0207,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-30",
+   "shape": "sphere",
+   "center": [
+    -0.3874,
+    0.1291,
+    -0.0119
+   ],
+   "radius": 0.0198,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-31",
+   "shape": "sphere",
+   "center": [
+    -0.3815,
+    0.1261,
+    -0.0497
+   ],
+   "radius": 0.0198,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-32",
+   "shape": "sphere",
+   "center": [
+    -0.3712,
+    0.132,
+    -0.1025
+   ],
+   "radius": 0.0187,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-33",
+   "shape": "sphere",
+   "center": [
+    -0.3618,
+    0.1236,
+    -0.1215
+   ],
+   "radius": 0.0165,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-34",
+   "shape": "sphere",
+   "center": [
+    -0.3457,
+    0.1244,
+    -0.1671
+   ],
+   "radius": 0.0224,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-35",
+   "shape": "sphere",
+   "center": [
+    -0.32,
+    0.1258,
+    -0.2104
+   ],
+   "radius": 0.0181,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-36",
+   "shape": "sphere",
+   "center": [
+    -0.2956,
+    0.1321,
+    -0.2428
+   ],
+   "radius": 0.0151,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-37",
+   "shape": "sphere",
+   "center": [
+    -0.2678,
+    0.1255,
+    -0.2698
+   ],
+   "radius": 0.0176,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-38",
+   "shape": "sphere",
+   "center": [
+    -0.2476,
+    0.1327,
+    -0.2929
+   ],
+   "radius": 0.019,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-39",
+   "shape": "sphere",
+   "center": [
+    -0.203,
+    0.1234,
+    -0.3243
+   ],
+   "radius": 0.0206,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-40",
+   "shape": "sphere",
+   "center": [
+    -0.1695,
+    0.1323,
+    -0.3444
+   ],
+   "radius": 0.02,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-41",
+   "shape": "sphere",
+   "center": [
+    -0.1343,
+    0.1284,
+    -0.3646
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-42",
+   "shape": "sphere",
+   "center": [
+    -0.1121,
+    0.1284,
+    -0.3631
+   ],
+   "radius": 0.02,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-43",
+   "shape": "sphere",
+   "center": [
+    -0.0716,
+    0.1296,
+    -0.376
+   ],
+   "radius": 0.022,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-44",
+   "shape": "sphere",
+   "center": [
+    -0.0139,
+    0.1314,
+    -0.3805
+   ],
+   "radius": 0.0192,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-45",
+   "shape": "sphere",
+   "center": [
+    0.0161,
+    0.1321,
+    -0.3791
+   ],
+   "radius": 0.0168,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-46",
+   "shape": "sphere",
+   "center": [
+    0.0612,
+    0.1297,
+    -0.3828
+   ],
+   "radius": 0.0183,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-47",
+   "shape": "sphere",
+   "center": [
+    0.1057,
+    0.1255,
+    -0.3707
+   ],
+   "radius": 0.0218,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-48",
+   "shape": "sphere",
+   "center": [
+    0.1208,
+    0.1277,
+    -0.3614
+   ],
+   "radius": 0.0155,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-49",
+   "shape": "sphere",
+   "center": [
+    0.1762,
+    0.1257,
+    -0.337
+   ],
+   "radius": 0.0228,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-50",
+   "shape": "sphere",
+   "center": [
+    0.2017,
+    0.1284,
+    -0.325
+   ],
+   "radius": 0.0154,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-51",
+   "shape": "sphere",
+   "center": [
+    0.2435,
+    0.1233,
+    -0.2928
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-52",
+   "shape": "sphere",
+   "center": [
+    0.2644,
+    0.1247,
+    -0.2852
+   ],
+   "radius": 0.0203,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-53",
+   "shape": "sphere",
+   "center": [
+    0.2911,
+    0.1246,
+    -0.2438
+   ],
+   "radius": 0.0228,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-54",
+   "shape": "sphere",
+   "center": [
+    0.3116,
+    0.123,
+    -0.2163
+   ],
+   "radius": 0.0155,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-55",
+   "shape": "sphere",
+   "center": [
+    0.3429,
+    0.1326,
+    -0.1776
+   ],
+   "radius": 0.0156,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-56",
+   "shape": "sphere",
+   "center": [
+    0.3624,
+    0.1278,
+    -0.1334
+   ],
+   "radius": 0.0164,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-57",
+   "shape": "sphere",
+   "center": [
+    0.3704,
+    0.1317,
+    -0.0924
+   ],
+   "radius": 0.0214,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-58",
+   "shape": "sphere",
+   "center": [
+    0.3836,
+    0.1305,
+    -0.0609
+   ],
+   "radius": 0.0151,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b1-59",
+   "shape": "sphere",
+   "center": [
+    0.3844,
+    0.1273,
+    -0.0265
+   ],
+   "radius": 0.0205,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-0",
+   "shape": "sphere",
+   "center": [
+    0.378,
+    0.1138,
+    0.0234
+   ],
+   "radius": 0.0184,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-1",
+   "shape": "sphere",
+   "center": [
+    0.3676,
+    0.1101,
+    0.0769
+   ],
+   "radius": 0.0227,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-2",
+   "shape": "sphere",
+   "center": [
+    0.3632,
+    0.1173,
+    0.1105
+   ],
+   "radius": 0.0178,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-3",
+   "shape": "sphere",
+   "center": [
+    0.3456,
+    0.1091,
+    0.1447
+   ],
+   "radius": 0.0182,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-4",
+   "shape": "sphere",
+   "center": [
+    0.3282,
+    0.1155,
+    0.1828
+   ],
+   "radius": 0.0192,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-5",
+   "shape": "sphere",
+   "center": [
+    0.3155,
+    0.1101,
+    0.2126
+   ],
+   "radius": 0.0157,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-6",
+   "shape": "sphere",
+   "center": [
+    0.287,
+    0.115,
+    0.2507
+   ],
+   "radius": 0.0179,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-7",
+   "shape": "sphere",
+   "center": [
+    0.2703,
+    0.1135,
+    0.2699
+   ],
+   "radius": 0.0167,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-8",
+   "shape": "sphere",
+   "center": [
+    0.2213,
+    0.1124,
+    0.3024
+   ],
+   "radius": 0.0188,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-9",
+   "shape": "sphere",
+   "center": [
+    0.2077,
+    0.1147,
+    0.317
+   ],
+   "radius": 0.0221,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-10",
+   "shape": "sphere",
+   "center": [
+    0.171,
+    0.1172,
+    0.3352
+   ],
+   "radius": 0.0222,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-11",
+   "shape": "sphere",
+   "center": [
+    0.1352,
+    0.1149,
+    0.3498
+   ],
+   "radius": 0.0226,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-12",
+   "shape": "sphere",
+   "center": [
+    0.0775,
+    0.1112,
+    0.372
+   ],
+   "radius": 0.0204,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-13",
+   "shape": "sphere",
+   "center": [
+    0.0585,
+    0.1186,
+    0.3802
+   ],
+   "radius": 0.02,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-14",
+   "shape": "sphere",
+   "center": [
+    0.0223,
+    0.1151,
+    0.3833
+   ],
+   "radius": 0.0213,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-15",
+   "shape": "sphere",
+   "center": [
+    -0.0176,
+    0.115,
+    0.3775
+   ],
+   "radius": 0.0183,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-16",
+   "shape": "sphere",
+   "center": [
+    -0.0756,
+    0.1131,
+    0.3739
+   ],
+   "radius": 0.0161,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-17",
+   "shape": "sphere",
+   "center": [
+    -0.1165,
+    0.1099,
+    0.3584
+   ],
+   "radius": 0.0163,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-18",
+   "shape": "sphere",
+   "center": [
+    -0.1348,
+    0.1175,
+    0.3499
+   ],
+   "radius": 0.0172,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-19",
+   "shape": "sphere",
+   "center": [
+    -0.1795,
+    0.1119,
+    0.3406
+   ],
+   "radius": 0.0223,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-20",
+   "shape": "sphere",
+   "center": [
+    -0.2208,
+    0.1112,
+    0.3114
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-21",
+   "shape": "sphere",
+   "center": [
+    -0.248,
+    0.1125,
+    0.294
+   ],
+   "radius": 0.0218,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-22",
+   "shape": "sphere",
+   "center": [
+    -0.2734,
+    0.1141,
+    0.2586
+   ],
+   "radius": 0.0152,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-23",
+   "shape": "sphere",
+   "center": [
+    -0.2953,
+    0.1166,
+    0.2349
+   ],
+   "radius": 0.0161,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-24",
+   "shape": "sphere",
+   "center": [
+    -0.3274,
+    0.1182,
+    0.1911
+   ],
+   "radius": 0.0195,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-25",
+   "shape": "sphere",
+   "center": [
+    -0.3436,
+    0.1176,
+    0.1731
+   ],
+   "radius": 0.015,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-26",
+   "shape": "sphere",
+   "center": [
+    -0.3556,
+    0.1113,
+    0.1305
+   ],
+   "radius": 0.0175,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-27",
+   "shape": "sphere",
+   "center": [
+    -0.369,
+    0.1093,
+    0.0842
+   ],
+   "radius": 0.0188,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-28",
+   "shape": "sphere",
+   "center": [
+    -0.3765,
+    0.1135,
+    0.0463
+   ],
+   "radius": 0.016,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-29",
+   "shape": "sphere",
+   "center": [
+    -0.3803,
+    0.1151,
+    0.0153
+   ],
+   "radius": 0.023,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-30",
+   "shape": "sphere",
+   "center": [
+    -0.3801,
+    0.1149,
+    -0.0189
+   ],
+   "radius": 0.0191,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-31",
+   "shape": "sphere",
+   "center": [
+    -0.3781,
+    0.1137,
+    -0.0598
+   ],
+   "radius": 0.0225,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-32",
+   "shape": "sphere",
+   "center": [
+    -0.362,
+    0.1142,
+    -0.1159
+   ],
+   "radius": 0.0184,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-33",
+   "shape": "sphere",
+   "center": [
+    -0.3563,
+    0.118,
+    -0.1403
+   ],
+   "radius": 0.0202,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-34",
+   "shape": "sphere",
+   "center": [
+    -0.3421,
+    0.114,
+    -0.1759
+   ],
+   "radius": 0.0169,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-35",
+   "shape": "sphere",
+   "center": [
+    -0.3155,
+    0.1163,
+    -0.2069
+   ],
+   "radius": 0.0225,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-36",
+   "shape": "sphere",
+   "center": [
+    -0.2898,
+    0.1151,
+    -0.2542
+   ],
+   "radius": 0.0198,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-37",
+   "shape": "sphere",
+   "center": [
+    -0.2575,
+    0.1096,
+    -0.274
+   ],
+   "radius": 0.0155,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-38",
+   "shape": "sphere",
+   "center": [
+    -0.2277,
+    0.1096,
+    -0.3109
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-39",
+   "shape": "sphere",
+   "center": [
+    -0.2049,
+    0.1141,
+    -0.3193
+   ],
+   "radius": 0.0168,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-40",
+   "shape": "sphere",
+   "center": [
+    -0.1753,
+    0.1118,
+    -0.3405
+   ],
+   "radius": 0.0194,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-41",
+   "shape": "sphere",
+   "center": [
+    -0.13,
+    0.1135,
+    -0.3612
+   ],
+   "radius": 0.0158,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-42",
+   "shape": "sphere",
+   "center": [
+    -0.088,
+    0.1105,
+    -0.3743
+   ],
+   "radius": 0.0206,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-43",
+   "shape": "sphere",
+   "center": [
+    -0.0418,
+    0.1094,
+    -0.3735
+   ],
+   "radius": 0.0219,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-44",
+   "shape": "sphere",
+   "center": [
+    -0.0169,
+    0.1188,
+    -0.3821
+   ],
+   "radius": 0.0165,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-45",
+   "shape": "sphere",
+   "center": [
+    0.0412,
+    0.1129,
+    -0.3811
+   ],
+   "radius": 0.0172,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-46",
+   "shape": "sphere",
+   "center": [
+    0.064,
+    0.1127,
+    -0.378
+   ],
+   "radius": 0.0229,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-47",
+   "shape": "sphere",
+   "center": [
+    0.0984,
+    0.114,
+    -0.3617
+   ],
+   "radius": 0.0204,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-48",
+   "shape": "sphere",
+   "center": [
+    0.152,
+    0.1179,
+    -0.3502
+   ],
+   "radius": 0.0218,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-49",
+   "shape": "sphere",
+   "center": [
+    0.1823,
+    0.1146,
+    -0.3389
+   ],
+   "radius": 0.0225,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-50",
+   "shape": "sphere",
+   "center": [
+    0.2125,
+    0.1173,
+    -0.3172
+   ],
+   "radius": 0.0186,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-51",
+   "shape": "sphere",
+   "center": [
+    0.2422,
+    0.1093,
+    -0.2863
+   ],
+   "radius": 0.017,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-52",
+   "shape": "sphere",
+   "center": [
+    0.2768,
+    0.1147,
+    -0.2662
+   ],
+   "radius": 0.0207,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-53",
+   "shape": "sphere",
+   "center": [
+    0.2974,
+    0.1179,
+    -0.2426
+   ],
+   "radius": 0.0209,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-54",
+   "shape": "sphere",
+   "center": [
+    0.3137,
+    0.1188,
+    -0.2051
+   ],
+   "radius": 0.0218,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-55",
+   "shape": "sphere",
+   "center": [
+    0.3482,
+    0.1097,
+    -0.1571
+   ],
+   "radius": 0.0211,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-56",
+   "shape": "sphere",
+   "center": [
+    0.3555,
+    0.1183,
+    -0.1182
+   ],
+   "radius": 0.0223,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-57",
+   "shape": "sphere",
+   "center": [
+    0.3709,
+    0.1182,
+    -0.0941
+   ],
+   "radius": 0.0219,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-58",
+   "shape": "sphere",
+   "center": [
+    0.3825,
+    0.1134,
+    -0.0392
+   ],
+   "radius": 0.0156,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "foot-lo-b2-59",
+   "shape": "sphere",
+   "center": [
+    0.3813,
+    0.1184,
+    -0.0007
+   ],
+   "radius": 0.0205,
+   "blend": 0.012,
+   "color": "#f3eeee",
+   "zone": "shell"
+  },
+  {
+   "id": "bottom",
+   "shape": "ellipsoid",
+   "center": [
+    0,
+    0.068,
+    0
+   ],
+   "radii": [
+    0.38,
+    0.07,
+    0.38
+   ],
+   "blend": 0.03,
+   "color": "#f7f4f4",
+   "zone": "shell"
+  },
+  {
+   "id": "bottom-rim",
+   "shape": "torus",
+   "center": [
+    0,
+    0.07300000000000001,
+    0
+   ],
+   "major": 0.32,
+   "minor": 0.06,
+   "blend": 0.03,
+   "color": "#f7f4f4",
+   "zone": "shell"
+  }
+ ]
+}

@@ -1,0 +1,181 @@
+<meta charset="utf-8">
+<title>Sweet Sea</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500&display=swap">
+<style>
+/* layout: full-bleed transparent canvas over a swappable backdrop (default: mock desktop); one glass dock bottom-left */
+:root {
+  --ink: #eaf4ff;
+  --muted: #a5bbd0;
+  --glass: rgba(10, 24, 40, 0.7);
+  --line: rgba(165, 210, 255, 0.22);
+  --accent: #8be6ff;
+  --deep: #061320;
+  --home: #7fe6b4;
+  --visit: #ffc96b;
+  --display: "Mitr", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--deep); color: var(--ink); font-family: var(--body); overflow: hidden; }
+
+#backdrop { position: fixed; inset: 0; }
+#backdrop > div { position: absolute; inset: 0; }
+.bg-desk { background: radial-gradient(120% 90% at 20% 10%, #f6d9c4 0%, #e9c6d8 38%, #b9c4ea 70%, #8fa6d6 100%); }
+.bg-desk .win { position: absolute; background: rgba(255,255,255,0.86); border-radius: 10px; box-shadow: 0 18px 40px rgba(40,50,90,0.25); overflow: hidden; }
+.bg-desk .win i { display: block; height: 28px; background: rgba(230,234,245,0.95); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.bg-desk .win b { display: block; height: 9px; margin: 14px 18px 0; border-radius: 5px; background: #d9deea; }
+.bg-desk .win b:nth-child(odd) { width: 62%; }
+.bg-desk .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: rgba(250,250,255,0.72); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; gap: 10px; }
+.bg-desk .bar span { width: 28px; height: 28px; border-radius: 8px; background: #c8d1e8; }
+.bg-desk .bar span:first-child { background: #8aa4dd; }
+.bg-sea { background: radial-gradient(90% 70% at 50% 0%, #12406a 0%, #0a2340 45%, #040c18 100%); }
+.bg-sea::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(#0000, #02060c88); }
+.bg-grey { background: #e6e8ec; }
+
+canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
+canvas#stage.hot { cursor: pointer; }
+
+.dock[hidden] { display: none; }
+.dock {
+  position: fixed; max-height: calc(100vh - 90px); overflow-y: auto;
+  left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 62px);
+  width: min(320px, calc(100vw - 32px));
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px;
+  backdrop-filter: blur(14px) saturate(1.2);
+  padding: 12px 14px 14px; display: grid; gap: 12px; box-sizing: border-box;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+}
+.dock header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dock h1 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 18px; }
+.dock h1 small { font-family: var(--body); font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.dock label, .dock .lbl { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+.sp { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.status-unused { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 14px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.btn { border: 1px solid var(--line); background: rgba(139,230,255,0.1); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.btn:hover { background: rgba(139,230,255,0.2); }
+/* roster: a 2-column grid of compact chips. dot = where it is (filled: home, glowing amber: arriving or
+   leaving, hollow: away visiting); the box on the right is the tick (stays home for good).
+   The full status text is the chip's tooltip and aria-label. */
+.roster-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: -6px; }
+.legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.legend .dot + * { margin-left: 0; }
+.legend .dot:not(:first-child) { margin-left: 6px; }
+.roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.pet {
+  display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0;
+  padding: 5px 6px 5px 7px; border-radius: 9px; border: 1px solid transparent;
+  background: rgba(139,230,255,0.06); color: var(--ink); font: inherit; font-family: var(--display);
+  font-size: 12px; line-height: 1.4; text-align: left; cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.pet:hover { background: rgba(139,230,255,0.15); }
+.pet:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pet .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.3s; }
+.dot { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--home); box-shadow: 0 0 6px var(--home); transition: background 0.3s, box-shadow 0.3s; }
+.dot.visiting, .pet[data-state="arriving"] .dot, .pet[data-state="leaving"] .dot { background: var(--visit); box-shadow: 0 0 8px var(--visit); }
+.pet[data-state="arriving"] .dot, .pet[data-state="leaving"] .dot { animation: breathe 1.2s ease-in-out infinite; }
+.dot.away, .pet[data-state="away"] .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.pet[data-state="away"] .nm { color: var(--muted); }
+.pet .pin { flex: none; width: 12px; height: 12px; border-radius: 4px; box-sizing: border-box; border: 1.5px solid rgba(165,210,255,0.32); transition: background-color 0.2s, border-color 0.2s; }
+.pet[aria-pressed="true"] { background: rgba(139,230,255,0.13); border-color: rgba(139,230,255,0.4); }
+.pet[aria-pressed="true"] .pin {
+  border-color: var(--accent); background: var(--accent) center / 9px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2 4.1 7.2 8 2.8' fill='none' stroke='%23062030' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@keyframes breathe { 50% { opacity: 0.45; transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .pet .dot { animation: none !important; } }
+#rosterSum { margin-top: -6px; min-height: 1.5em; }
+.toggles { display: grid; gap: 6px; }
+.more summary { cursor: pointer; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; list-style: none; display: flex; align-items: center; gap: 6px; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform 0.2s; margin: 0 2px; }
+.more[open] summary::before { transform: rotate(45deg); }
+.more summary:hover { color: var(--ink); }
+.more[open] { display: grid; gap: 12px; }
+.more .sp:first-of-type { margin-top: 2px; }
+.hint { padding-top: 10px; border-top: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: rgba(139,230,255,0.18); border-color: var(--accent); }
+.ghost { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.dock .toggle { display: flex; justify-content: flex-start; align-items: center; gap: 8px; font-size: 12px; color: var(--ink); letter-spacing: 0; cursor: pointer; }
+.toggle input { margin: 0; accent-color: var(--accent); }
+.toggle:has(input:disabled) { opacity: 0.45; cursor: default; }
+.tiny { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+#show { position: fixed; left: max(16px, calc(env(safe-area-inset-left, 0px) + 16px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); border: 1px solid var(--line); background: var(--glass); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+/* narrow screens: the dock floats above the row of homes instead of beside it */
+@media (max-width: 640px) {
+  .dock, #show { bottom: calc(env(safe-area-inset-bottom, 0px) + 46px + 132px); }
+  .dock { max-height: calc(100vh - 200px); }
+}
+#loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); color: #3b4a6a; pointer-events: none; }
+</style>
+
+<div id="backdrop">
+  <div class="bg-desk" id="bg-desk">
+    <div class="win" style="left:8%;top:9%;width:38%;height:44%"><i></i><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="win" style="left:52%;top:18%;width:34%;height:46%"><i></i><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="bar"><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  <div class="bg-sea" id="bg-sea" hidden></div>
+  <div class="bg-grey" id="bg-grey" hidden></div>
+</div>
+<div id="loading">กำลังเตรียมตู้ขนมหวาน…</div>
+<canvas id="stage" aria-label="สัตว์ทะเลขนมหวานว่ายเล่นบนหน้าจอ แต่ละตัวมีบ้านเป็นขนม"></canvas>
+
+<section class="dock" id="dock" aria-label="ตั้งค่า">
+  <header>
+    <h1>FIshbox<small>แบบร่าง 4 · ทะเลขนมหวาน</small></h1>
+    <button class="ghost" id="hide" type="button">ซ่อน</button>
+  </header>
+  <div class="roster-head"><span class="lbl">สัตว์ในตู้</span><span class="legend" aria-hidden="true"><i class="dot"></i>อยู่บ้าน <i class="dot visiting"></i>มา/ไป <i class="dot away"></i>ไปเที่ยว</span></div>
+  <div class="roster" id="roster" role="group" aria-label="สัตว์ในตู้ แตะชื่อเพื่อติ๊กให้อยู่บ้านตลอด"></div>
+  <p class="tiny" id="rosterSum" aria-live="off"></p>
+  <div class="toggles">
+    <label class="toggle" for="visit"><input id="visit" type="checkbox" checked> สลับกันมาเยี่ยมทุกไม่กี่นาที</label>
+    <label class="toggle" for="auto"><input id="auto" type="checkbox" checked> ออกไปเล่นเองเป็นพัก ๆ</label>
+  </div>
+  <div class="btns">
+    <button class="btn" id="go" type="button">ทุกตัวไปเล่น</button>
+    <button class="btn" id="home" type="button">เรียกกลับบ้าน</button>
+  </div>
+  <details class="more" id="more">
+  <summary>ขนาด · ความซน · ฉากหลัง</summary>
+  <div class="sp">
+    <label for="size"><span>ขนาด</span><span id="sizeVal">100%</span></label>
+    <input id="size" type="range" min="60" max="200" value="100">
+    <label for="energy"><span>ความซน</span><span id="energyVal">100%</span></label>
+    <input id="energy" type="range" min="40" max="180" value="100">
+  </div>
+  <div class="sp">
+    <span class="lbl">ฉากหลัง (แอปจริงโปร่งใส เห็นเดสก์ท็อป)</span>
+    <div class="chips" id="bgs">
+      <button class="chip" type="button" data-bg="desk" aria-pressed="true">เดสก์ท็อปจำลอง</button>
+      <button class="chip" type="button" data-bg="sea" aria-pressed="false">น้ำเงินเข้ม</button>
+      <button class="chip" type="button" data-bg="grey" aria-pressed="false">เทาอ่อน</button>
+    </div>
+  </div>
+  </details>
+  <p class="tiny hint">คลิกที่ว่างเพื่อโยนเม็ดน้ำตาล · คลิกตัวไหน ตัวนั้นดีใจ · คลิกบ้านเพื่อเรียกเจ้าของกลับ</p>
+</section>
+<button id="show" type="button" hidden>แสดงแผง</button>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script>
+  addEventListener('error', (e) => { const l = document.getElementById('loading'); if (l) l.textContent = 'โหลดไม่สำเร็จ: ' + (e.message || e.target?.src || 'ไม่ทราบสาเหตุ'); }, true);
+  setTimeout(() => { const l = document.getElementById('loading'); if (l && l.textContent.startsWith('กำลัง')) l.textContent = 'ยังโหลดไม่เสร็จ… (ไลบรารี 3D หรือโมเดลอาจถูกบล็อก)'; }, 15000);
+</script>
+<script type="module" src="js/main.js"></script>

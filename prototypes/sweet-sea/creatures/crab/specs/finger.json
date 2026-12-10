@@ -1,0 +1,66 @@
+{
+ "name": "crab-finger",
+ "notes": "The moving (upper) finger: pivot at the origin, pointing +X, curling down to meet the lower one.",
+ "bounds": [
+  [
+   -0.06,
+   -0.08,
+   -0.07
+  ],
+  [
+   0.2,
+   0.07,
+   0.07
+  ]
+ ],
+ "resolution": 80,
+ "smooth": 2,
+ "colorSharpness": 70,
+ "material": {
+  "preset": "soft"
+ },
+ "parts": [
+  {
+   "id": "finger",
+   "shape": "tube",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0.08,
+     0.012,
+     0
+    ],
+    [
+     0.135,
+     -0.018,
+     0
+    ]
+   ],
+   "radii": [
+    0.042,
+    0.033,
+    0.019
+   ],
+   "jointBlend": 0.03,
+   "color": "#ffffff",
+   "zone": "shell"
+  },
+  {
+   "id": "tip",
+   "shape": "sphere",
+   "center": [
+    0.133,
+    -0.017,
+    0
+   ],
+   "radius": 0.021,
+   "blend": 0.01,
+   "color": "#fff3ea",
+   "zone": "tip"
+  }
+ ]
+}

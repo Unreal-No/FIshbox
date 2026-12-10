@@ -1,0 +1,128 @@
+{
+ "name": "turtle-head",
+ "notes": "Melon-pan sea turtle head + neck. Frame: nose +X, up +Y; the neck root (pivot) at the origin, buried in the shell opening. Eyes, lids, mouth and blush are procedural (rig.js).",
+ "bounds": [
+  [
+   -0.3,
+   -0.22,
+   -0.26
+  ],
+  [
+   0.5,
+   0.28,
+   0.26
+  ]
+ ],
+ "resolution": 46,
+ "smooth": 3,
+ "colorSharpness": 30,
+ "material": {
+  "preset": "soft"
+ },
+ "parts": [
+  {
+   "id": "neck",
+   "shape": "roundCone",
+   "a": [
+    -0.12,
+    -0.01,
+    0
+   ],
+   "b": [
+    0.1,
+    0.02,
+    0
+   ],
+   "ra": 0.105,
+   "rb": 0.12,
+   "color": "#45b885",
+   "zone": "skin"
+  },
+  {
+   "id": "head",
+   "shape": "ellipsoid",
+   "center": [
+    0.21,
+    0.05,
+    0
+   ],
+   "radii": [
+    0.18,
+    0.16,
+    0.17
+   ],
+   "blend": 0.1,
+   "color": "#4fbe8b",
+   "zone": "skin"
+  },
+  {
+   "id": "crown",
+   "shape": "ellipsoid",
+   "center": [
+    0.17,
+    0.11,
+    0
+   ],
+   "radii": [
+    0.14,
+    0.1,
+    0.14
+   ],
+   "blend": 0.08,
+   "color": "#3fae7c",
+   "zone": "skin"
+  },
+  {
+   "id": "snout",
+   "shape": "ellipsoid",
+   "center": [
+    0.33,
+    0.015,
+    0
+   ],
+   "radii": [
+    0.085,
+    0.075,
+    0.1
+   ],
+   "blend": 0.08,
+   "color": "#66c99c",
+   "zone": "skin"
+  },
+  {
+   "id": "cheek",
+   "shape": "ellipsoid",
+   "center": [
+    0.25,
+    -0.02,
+    0.05
+   ],
+   "radii": [
+    0.1,
+    0.085,
+    0.085
+   ],
+   "blend": 0.08,
+   "color": "#5fc697",
+   "zone": "skin",
+   "mirror": true
+  },
+  {
+   "id": "chin",
+   "shape": "ellipsoid",
+   "center": [
+    0.2,
+    -0.06,
+    0
+   ],
+   "radii": [
+    0.15,
+    0.08,
+    0.14
+   ],
+   "blend": 0.08,
+   "color": "#a3e2c2",
+   "zone": "belly"
+  }
+ ]
+}

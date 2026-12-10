@@ -1,0 +1,74 @@
+{
+  "name": "puffer-dango",
+  "notes": "Hanami dango: three soft rice dumplings (pink, white, green) along +X, pressed together where they touch. Centre of the middle ball at the origin. The skewer and plate are procedural in dango.js.",
+  "bounds": [
+    [
+      -0.64,
+      -0.25,
+      -0.25
+    ],
+    [
+      0.64,
+      0.25,
+      0.25
+    ]
+  ],
+  "resolution": 58,
+  "smooth": 3,
+  "colorSharpness": 60,
+  "material": {
+    "preset": "soft"
+  },
+  "parts": [
+    {
+      "id": "pink",
+      "shape": "ellipsoid",
+      "center": [
+        -0.37,
+        0,
+        0
+      ],
+      "radii": [
+        0.2,
+        0.19,
+        0.2
+      ],
+      "color": "#ff94b2",
+      "zone": "pink"
+    },
+    {
+      "id": "white",
+      "shape": "ellipsoid",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radii": [
+        0.2,
+        0.19,
+        0.2
+      ],
+      "blend": 0.035,
+      "color": "#fff6ea",
+      "zone": "white"
+    },
+    {
+      "id": "green",
+      "shape": "ellipsoid",
+      "center": [
+        0.37,
+        0,
+        0
+      ],
+      "radii": [
+        0.2,
+        0.19,
+        0.2
+      ],
+      "blend": 0.035,
+      "color": "#9fd27c",
+      "zone": "green"
+    }
+  ]
+}

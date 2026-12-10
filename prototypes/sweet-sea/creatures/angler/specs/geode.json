@@ -1,0 +1,18 @@
+{
+  "name": "angler-geode",
+  "notes": "The angler's home: half a cracked-open sugar geode lying on the taskbar. A soft lumpy plum shell, a cream agate band along the break, and a pink sugar-druzy hollow open toward the viewer (+Z) and the sky (+Y), with a taller back wall. Base at y=0, ~1.1 wide along X. The rock-candy crystals, glow and shadows are procedural in geode.js.",
+  "bounds": [[-0.68, -0.06, -0.5], [0.68, 0.7, 0.5]],
+  "resolution": 60,
+  "smooth": 3,
+  "colorSharpness": 36,
+  "material": { "preset": "soft" },
+  "parts": [
+    { "id": "shell", "shape": "ellipsoid", "center": [0, 0.2, -0.04], "radii": [0.55, 0.42, 0.4], "color": "#4a3c86", "zone": "shell" },
+    { "id": "lumpL", "shape": "ellipsoid", "center": [-0.36, 0.14, 0.05], "radii": [0.22, 0.2, 0.24], "blend": 0.1, "color": "#42357c", "zone": "shell" },
+    { "id": "lumpR", "shape": "ellipsoid", "center": [0.35, 0.16, -0.08], "radii": [0.23, 0.22, 0.25], "blend": 0.1, "color": "#51428f", "zone": "shell" },
+    { "id": "lumpB", "shape": "ellipsoid", "center": [0.08, 0.38, -0.22], "radii": [0.3, 0.2, 0.16], "blend": 0.12, "color": "#463983", "zone": "shell" },
+    { "id": "floor", "shape": "roundBox", "op": "intersect", "center": [0, 0.5, 0], "half": [0.9, 0.5, 0.7], "round": 0.02, "blend": 0.05 },
+    { "id": "band", "shape": "ellipsoid", "op": "sub", "center": [0, 0.5, 0.24], "radii": [0.48, 0.4, 0.42], "blend": 0.05, "color": "#c9a6e6", "zone": "band" },
+    { "id": "hollow", "shape": "ellipsoid", "op": "sub", "center": [0, 0.52, 0.25], "radii": [0.43, 0.37, 0.4], "blend": 0.03, "color": "#b8458f", "zone": "druzy" }
+  ]
+}

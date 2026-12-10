@@ -1,0 +1,145 @@
+{
+  "name": "puffer-body",
+  "notes": "Mochi pufferfish body only (eyes, lids, mouth, blush, nubs and fins are procedural in JS). Frame: nose +X, dorsal +Y, left flank +Z. Body centre at the origin, ~0.9 wide. The face sits on the nose side; the tank turns it toward the viewer.",
+  "bounds": [
+    [
+      -0.72,
+      -0.52,
+      -0.56
+    ],
+    [
+      0.6,
+      0.52,
+      0.56
+    ]
+  ],
+  "resolution": 55,
+  "smooth": 3,
+  "colorSharpness": 26,
+  "material": {
+    "preset": "soft"
+  },
+  "parts": [
+    {
+      "id": "ball",
+      "shape": "ellipsoid",
+      "center": [
+        0,
+        0.0,
+        0
+      ],
+      "radii": [
+        0.45,
+        0.405,
+        0.43
+      ],
+      "color": "#f3829f",
+      "zone": "body"
+    },
+    {
+      "id": "crown",
+      "shape": "ellipsoid",
+      "center": [
+        -0.04,
+        0.1,
+        0
+      ],
+      "radii": [
+        0.36,
+        0.3,
+        0.35
+      ],
+      "blend": 0.16,
+      "color": "#ee7899",
+      "zone": "body"
+    },
+    {
+      "id": "belly",
+      "shape": "ellipsoid",
+      "center": [
+        0.03,
+        -0.13,
+        0
+      ],
+      "radii": [
+        0.4,
+        0.29,
+        0.39
+      ],
+      "blend": 0.14,
+      "color": "#fff0e0",
+      "zone": "belly"
+    },
+    {
+      "id": "chin",
+      "shape": "ellipsoid",
+      "center": [
+        0.3,
+        -0.13,
+        0
+      ],
+      "radii": [
+        0.17,
+        0.15,
+        0.24
+      ],
+      "blend": 0.12,
+      "color": "#ffeedd",
+      "zone": "belly"
+    },
+    {
+      "id": "cheek",
+      "shape": "ellipsoid",
+      "center": [
+        0.21,
+        -0.07,
+        0.27
+      ],
+      "radii": [
+        0.15,
+        0.13,
+        0.11
+      ],
+      "blend": 0.13,
+      "mirror": true,
+      "color": "#f8a9bb",
+      "zone": "cheek"
+    },
+    {
+      "id": "snout",
+      "shape": "ellipsoid",
+      "center": [
+        0.39,
+        -0.05,
+        0
+      ],
+      "radii": [
+        0.08,
+        0.075,
+        0.1
+      ],
+      "blend": 0.1,
+      "color": "#f8b9c3",
+      "zone": "body"
+    },
+    {
+      "id": "stalk",
+      "shape": "roundCone",
+      "a": [
+        -0.28,
+        0.02,
+        0
+      ],
+      "b": [
+        -0.58,
+        0.04,
+        0
+      ],
+      "ra": 0.17,
+      "rb": 0.065,
+      "blend": 0.14,
+      "color": "#ee7899",
+      "zone": "tail"
+    }
+  ]
+}

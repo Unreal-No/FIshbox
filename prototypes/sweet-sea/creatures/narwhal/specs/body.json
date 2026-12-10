@@ -1,0 +1,22 @@
+{
+  "name": "narwhal-body",
+  "notes": "Ice-cream narwhal body + flippers + fluke. Frame: forward +X, dorsal +Y, left flank +Z (snout x~0.53, fluke tip x~-0.74). Face (eyes, lids, mouth, blush, speckles) is painted by material.js on the eye bulges and snout; keep FACE there in sync. The tusk is a separate mesh (tusk.js) rooted at TUSK_BASE.",
+  "bounds": [[-0.86, -0.36, -0.42], [0.62, 0.38, 0.42]],
+  "resolution": 86,
+  "smooth": 2,
+  "colorSharpness": 34,
+  "parts": [
+    { "id": "head", "shape": "ellipsoid", "center": [0.22, 0.03, 0], "radii": [0.29, 0.255, 0.255], "color": "#6f8deb", "zone": "body" },
+    { "id": "melon", "shape": "ellipsoid", "center": [0.31, 0.09, 0], "radii": [0.2, 0.17, 0.19], "blend": 0.12, "color": "#7894ec", "zone": "body" },
+    { "id": "trunk", "shape": "tube", "points": [[0.16, 0.0, 0], [-0.08, 0.0, 0], [-0.32, 0.03, 0], [-0.52, 0.05, 0]], "radii": [0.27, 0.245, 0.14, 0.06], "jointBlend": 0.14, "blend": 0.16, "color": "#6a88ea", "zone": "body" },
+    { "id": "back", "shape": "ellipsoid", "center": [-0.04, 0.09, 0], "radii": [0.4, 0.17, 0.19], "blend": 0.14, "color": "#5b7be6", "zone": "body" },
+    { "id": "belly", "shape": "ellipsoid", "center": [0.06, -0.14, 0], "radii": [0.42, 0.13, 0.19], "blend": 0.12, "color": "#ffe9c4", "zone": "belly" },
+    { "id": "chin", "shape": "ellipsoid", "center": [0.36, -0.12, 0], "radii": [0.16, 0.1, 0.13], "blend": 0.1, "color": "#ffe7c2", "zone": "belly" },
+    { "id": "cheek", "shape": "ellipsoid", "center": [0.33, -0.03, 0.12], "radii": [0.14, 0.11, 0.11], "blend": 0.1, "mirror": true, "color": "#7a95ec", "zone": "body" },
+    { "id": "eyeBulge", "shape": "sphere", "center": [0.39, 0.05, 0.125], "radius": 0.085, "blend": 0.06, "mirror": true, "color": "#7591eb", "zone": "eye" },
+    { "id": "ridge", "shape": "ellipsoid", "center": [-0.2, 0.19, 0], "radii": [0.17, 0.05, 0.045], "blend": 0.09, "color": "#5677e5", "zone": "body" },
+    { "id": "flipper", "shape": "ellipsoid", "center": [0.1, -0.16, 0.225], "radii": [0.14, 0.036, 0.08], "rotate": [-40, 25, 32], "blend": 0.05, "mirror": true, "color": "#6282e8", "zone": "fin" },
+    { "id": "fluke", "shape": "ellipsoid", "center": [-0.63, 0.05, 0.1], "radii": [0.13, 0.032, 0.15], "rotate": [0, -36, 0], "blend": 0.05, "mirror": true, "color": "#5c7ce6", "zone": "fluke" },
+    { "id": "blowhole", "op": "sub", "shape": "ellipsoid", "center": [0.12, 0.285, 0], "radii": [0.022, 0.02, 0.04], "blend": 0.02 }
+  ]
+}

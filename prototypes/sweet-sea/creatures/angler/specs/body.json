@@ -1,0 +1,18 @@
+{
+  "name": "angler-body",
+  "notes": "Candy-lantern anglerfish body only (eyes, lids, mouth, blush, fins and the lantern are procedural in JS). Frame: nose +X, dorsal +Y, left flank +Z. Body centre at the origin, ~0.9 wide. A plump blueberry-gummy ball with a soft, wide underbite chin and a lavender belly.",
+  "bounds": [[-0.7, -0.5, -0.55], [0.6, 0.5, 0.55]],
+  "resolution": 60,
+  "smooth": 3,
+  "colorSharpness": 24,
+  "material": { "preset": "soft" },
+  "parts": [
+    { "id": "ball", "shape": "ellipsoid", "center": [0.02, 0.0, 0], "radii": [0.42, 0.39, 0.44], "color": "#4136b0", "zone": "body" },
+    { "id": "crown", "shape": "ellipsoid", "center": [-0.05, 0.11, 0], "radii": [0.34, 0.28, 0.35], "blend": 0.16, "color": "#372ba3", "zone": "body" },
+    { "id": "belly", "shape": "ellipsoid", "center": [0.03, -0.2, 0], "radii": [0.35, 0.21, 0.37], "blend": 0.14, "color": "#a596e8", "zone": "belly" },
+    { "id": "chin", "shape": "ellipsoid", "center": [0.27, -0.15, 0], "radii": [0.17, 0.13, 0.3], "blend": 0.12, "color": "#b8aaf0", "zone": "belly" },
+    { "id": "cheek", "shape": "ellipsoid", "center": [0.2, -0.03, 0.27], "radii": [0.15, 0.13, 0.11], "blend": 0.13, "mirror": true, "color": "#5b4fcc", "zone": "cheek" },
+    { "id": "brow", "shape": "ellipsoid", "center": [0.16, 0.3, 0], "radii": [0.12, 0.08, 0.1], "blend": 0.12, "color": "#372ba3", "zone": "body" },
+    { "id": "stalk", "shape": "roundCone", "a": [-0.27, 0.02, 0], "b": [-0.55, 0.05, 0], "ra": 0.16, "rb": 0.06, "blend": 0.14, "color": "#3c30a8", "zone": "tail" }
+  ]
+}
