@@ -1,0 +1,16 @@
+{
+  "name": "otter-body",
+  "notes": "Dorayaki sea otter: torso only (head, limbs, tail, face are separate). Frame: nose +X, back +Y, left flank +Z, torso centre near the origin. Caramel back, vanilla-cream belly and chest.",
+  "bounds": [[-0.56, -0.33, -0.33], [0.46, 0.33, 0.33]],
+  "resolution": 54,
+  "smooth": 3,
+  "colorSharpness": 55,
+  "material": { "preset": "vinyl" },
+  "parts": [
+    { "id": "torso", "shape": "ellipsoid", "center": [-0.04, 0.0, 0], "radii": [0.36, 0.235, 0.25], "color": "#9a5a2a", "zone": "back" },
+    { "id": "chest", "shape": "roundCone", "a": [0.02, -0.01, 0], "b": [0.27, 0.03, 0], "ra": 0.235, "rb": 0.16, "blend": 0.12, "color": "#9a5a2a", "zone": "back" },
+    { "id": "hips", "shape": "ellipsoid", "center": [-0.27, -0.01, 0], "radii": [0.19, 0.2, 0.215], "blend": 0.12, "color": "#9a5a2a", "zone": "back" },
+    { "id": "belly", "shape": "ellipsoid", "center": [0.0, -0.06, 0], "radii": [0.355, 0.19, 0.238], "blend": 0.09, "color": "#fbecd2", "zone": "belly" },
+    { "id": "bib", "shape": "ellipsoid", "center": [0.2, -0.05, 0], "radii": [0.14, 0.16, 0.17], "blend": 0.08, "color": "#fdf1dc", "zone": "belly" }
+  ]
+}

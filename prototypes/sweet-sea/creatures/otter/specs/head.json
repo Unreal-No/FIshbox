@@ -1,0 +1,17 @@
+{
+  "name": "otter-head",
+  "notes": "Dorayaki sea otter head. Frame: face +X, up +Y, left +Z; the head centre at the origin (it turns about it). Caramel hood and ears, vanilla-cream face with puffy whisker pads and a cocoa nose. Eyes, lids, mouth and blush are procedural (rig.js).",
+  "bounds": [[-0.3, -0.27, -0.31], [0.32, 0.27, 0.31]],
+  "resolution": 46,
+  "smooth": 3,
+  "colorSharpness": 60,
+  "material": { "preset": "vinyl" },
+  "parts": [
+    { "id": "cranium", "shape": "ellipsoid", "center": [0, 0.005, 0], "radii": [0.215, 0.205, 0.232], "color": "#9a5a2a", "zone": "hood" },
+    { "id": "face", "shape": "ellipsoid", "center": [0.085, -0.04, 0], "radii": [0.158, 0.15, 0.19], "blend": 0.06, "color": "#fcefd8", "zone": "face" },
+    { "id": "jowl", "shape": "ellipsoid", "center": [0.03, -0.075, 0], "radii": [0.17, 0.12, 0.215], "blend": 0.07, "color": "#fcefd8", "zone": "face" },
+    { "id": "pad", "shape": "sphere", "center": [0.19, -0.07, 0.052], "radius": 0.06, "blend": 0.04, "mirror": true, "color": "#fff5e6", "zone": "face" },
+    { "id": "chin", "shape": "sphere", "center": [0.15, -0.125, 0], "radius": 0.05, "blend": 0.05, "color": "#fcefd8", "zone": "face" },
+    { "id": "ear", "shape": "ellipsoid", "center": [-0.035, 0.135, 0.185], "radii": [0.045, 0.052, 0.04], "rotate": [-35, 0, 0], "blend": 0.03, "mirror": true, "color": "#94552a", "zone": "hood" }
+  ]
+}
