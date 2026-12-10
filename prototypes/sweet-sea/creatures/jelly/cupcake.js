@@ -49,8 +49,10 @@ function swirlFrame(t, out) {
 const profile = (phi) => 1 - 0.21 * Math.pow(0.5 + 0.5 * Math.cos(SW.ridges * phi), 2.5);
 
 function buildSwirl() {
-  const NS = 200, NC = 56; // path segments, cross-section segments (8 per ridge) → ≈ 22k triangles
-  const pos = new Float32Array((NS + 1) * NC * 3 + 6), col = new Float32Array(pos.length), idx = [];
+  // the path is followed in NS steps (frames: the ridges' roll and the sprinkles' places), the mesh
+  // takes every STEP-th of them: NS/STEP rings of NC (7 per ridge) → ≈ 9.9k triangles
+  const NS = 200, STEP = 2, NC = 49, NR = NS / STEP;
+  const pos = new Float32Array((NR + 1) * NC * 3 + 6), col = new Float32Array(pos.length), idx = [];
   const fr = { p: new THREE.Vector3() }, a = { p: new THREE.Vector3() }, b = { p: new THREE.Vector3() };
   const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), v = new THREE.Vector3();
   const base = new THREE.Color('#f9f4ed'), deep = new THREE.Color('#dccab4'), c = new THREE.Color();
@@ -64,24 +66,26 @@ function buildSwirl() {
     if (i) tw += fr.p.distanceTo(frames[i - 1].p) * SW.twist / Math.max(0.6, fr.r / SW.r0); // ridges roll around the tube as it is piped
     const twist = tw;
     frames.push({ p: fr.p.clone(), N: N.clone(), B: B.clone(), T: T.clone(), r: fr.r, t, tw });
+    if (i % STEP) continue;
+    const ri = i / STEP;
     for (let j = 0; j < NC; j++) {
       const phi = (j / NC) * Math.PI * 2;
       const rr = fr.r * profile(phi + twist);
       v.copy(fr.p).addScaledVector(N, Math.cos(phi) * rr).addScaledVector(B, Math.sin(phi) * rr * SW.flat);
-      const k = (i * NC + j) * 3; pos[k] = v.x; pos[k + 1] = v.y; pos[k + 2] = v.z;
+      const k = (ri * NC + j) * 3; pos[k] = v.x; pos[k + 1] = v.y; pos[k + 2] = v.z;
       // soft shading baked in: creases and the underside (resting on the coil below) go warm-deeper
       const crease = Math.pow(0.5 + 0.5 * Math.cos(SW.ridges * (phi + twist)), 1.6);
       const under = smooth(-0.35, -1, Math.sin(phi)) * 0.7;
       c.copy(base).lerp(deep, Math.min(1, crease * 0.55 + under));
       col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
-      if (i < NS) {
-        const j2 = (j + 1) % NC, a0 = i * NC + j, a1 = i * NC + j2, b0 = a0 + NC, b1 = a1 + NC;
+      if (ri < NR) {
+        const j2 = (j + 1) % NC, a0 = ri * NC + j, a1 = ri * NC + j2, b0 = a0 + NC, b1 = a1 + NC;
         idx.push(a0, a1, b0, a1, b1, b0); // wound so normals face out
       }
     }
   }
   // round cap at the tucked-in start (it faces the back, mostly hidden)
-  const s = frames[0], ci = (NS + 1) * NC;
+  const s = frames[0], ci = (NR + 1) * NC;
   v.copy(s.p).addScaledVector(s.T, -s.r * 0.7);
   pos.set([v.x, v.y, v.z], ci * 3); col.set([deep.r, deep.g, deep.b], ci * 3);
   for (let j = 0; j < NC; j++) idx.push(ci, j, (j + 1) % NC);
@@ -183,7 +187,7 @@ export function makeCupcake(cupMesh) {
   // sprinkles: little rounded rods lying on the cream (pastels matching the sugar stars)
   const R = rng(7);
   const SPR = ['#ff94b6', '#ffd05e', '#7fe0b0', '#ad96ff', '#ff9fbd', '#8fd8ff'];
-  const sprGeo = new THREE.CapsuleGeometry(0.0105, 0.034, 3, 8); // along y
+  const sprGeo = new THREE.CapsuleGeometry(0.0105, 0.034, 2, 8); // along y
   const nSpr = 28, spr = new THREE.InstancedMesh(sprGeo, addJiggle(new THREE.MeshStandardMaterial({ roughness: 0.38, envMapIntensity: 0.8, emissive: '#ffffff', emissiveIntensity: 0.06 }), uJig), nSpr);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), mtx = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
   for (let i = 0, tries = 0; i < nSpr && tries < 500; tries++) {
@@ -200,7 +204,7 @@ export function makeCupcake(cupMesh) {
 
   // sugar pearls: one on the peak, a few tucked between coils
   const pearlMat = addJiggle(new THREE.MeshStandardMaterial({ color: '#fff9f4', roughness: 0.16, metalness: 0.1, envMapIntensity: 1.2, emissive: '#fff4fa', emissiveIntensity: 0.1 }), uJig);
-  const pearls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), pearlMat, 4);
+  const pearls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 9), pearlMat, 4);
   const tip = frames[frames.length - 1].p;
   pearls.setMatrixAt(0, mtx.compose(new THREE.Vector3(tip.x, tip.y + 0.012, tip.z), q.identity(), new THREE.Vector3(0.026, 0.026, 0.026)));
   [[0.2, 1.3], [0.47, 1.15], [0.66, 1.4]].forEach(([t, phi], i) => {
