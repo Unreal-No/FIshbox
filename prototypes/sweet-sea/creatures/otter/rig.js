@@ -81,11 +81,11 @@ function kelpGeometry() {
   const N = 150, pos = [], uv = [], idx = [];
   const P = new THREE.Vector3(), Pn = new THREE.Vector3(), T = new THREE.Vector3(), n = new THREE.Vector3(), B = new THREE.Vector3();
   const at = (t, out, nOut) => {
-    const th = 0.5 + t * 2.35 * Math.PI;
-    const x = 0.13 - 0.44 * t;
+    const th = 0.9 + t * 2.6 * Math.PI;
+    const x = 0.14 - 0.48 * t;
     const e = Math.sqrt(Math.max(0.12, 1 - ((x + 0.05) / 0.42) ** 2));
     const loose = smooth(0.84, 1, t);
-    const ry = 0.255 * e + 0.018 + 0.16 * loose, rz = 0.265 * e + 0.018 + 0.16 * loose;
+    const ry = 0.27 * e + 0.05 + 0.14 * loose, rz = 0.285 * e + 0.045 + 0.14 * loose;
     out.set(x - 0.08 * loose, ry * Math.cos(th), rz * Math.sin(th));
     if (nOut) nOut.set(0, Math.cos(th), Math.sin(th));
     return out;
@@ -94,10 +94,10 @@ function kelpGeometry() {
     const t = i / N;
     at(t, P, n); at(Math.min(1, t + 1e-3), Pn); T.copy(Pn).sub(P).normalize();
     B.crossVectors(T, n).normalize();
-    const w = 0.04 * (1 + 0.1 * Math.sin(t * 70)) * (1 - 0.35 * smooth(0.9, 1, t));
+    const w = 0.05 * (1 + 0.1 * Math.sin(t * 70)) * (1 - 0.35 * smooth(0.9, 1, t));
     for (let k = 0; k <= 2; k++) {
       const s = k - 1; // −1 .. 1 across
-      const ruffle = 0.008 * Math.sin(t * 90 + s * 1.3) * Math.abs(s);
+      const ruffle = 0.014 * Math.sin(t * 110 + s * 1.3) * Math.abs(s);
       pos.push(P.x + B.x * w * s + n.x * ruffle, P.y + B.y * w * s + n.y * ruffle, P.z + B.z * w * s + n.z * ruffle);
       uv.push(t, k / 2);
     }
@@ -110,7 +110,7 @@ function kelpGeometry() {
   return g;
 }
 function kelpMaterial(U) {
-  const m = new THREE.MeshPhysicalMaterial({ color: '#8fdcae', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide, envMapIntensity: 0.6 });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#74d29c', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide, envMapIntensity: 0.6 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -194,7 +194,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
   };
   const lids = new THREE.InstancedMesh(lidGeo, lidMat, 4);
   lids.frustumCulled = false; lids.renderOrder = 2;
-  for (let i = 0; i < 4; i++) lids.setColorAt(i, (eyes[i % 2].skin ?? new THREE.Color('#fcefd8')).clone().multiplyScalar(i < 2 ? 0.96 : 1));
+  for (let i = 0; i < 4; i++) lids.setColorAt(i, (eyes[i % 2].skin ?? new THREE.Color('#fcefd8')).clone().multiplyScalar(i < 2 ? 0.84 : 0.87));
   head.add(lids);
 
   /* ----- blush ----- */
@@ -279,9 +279,9 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
 
   // an ellipsoid stretched between two rig-local points
   function limbAt(i, a, b, r) {
+    tmp.copy(a).add(b).multiplyScalar(0.5);
     v1.copy(b).sub(a); const len = v1.length(); v1.divideScalar(Math.max(len, 1e-5));
     q.setFromUnitVectors(xAxis, v1);
-    tmp.copy(a).add(b).multiplyScalar(0.5);
     limbs.setMatrixAt(i, m4.compose(tmp, q, sc.set(len / 2 + r * 0.6, r, r)));
   }
 
@@ -329,7 +329,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     eyes.forEach((E, i) => {
       const SQ = frameFromNormal(E.n, new THREE.Quaternion());
       const er = EYE_R * (1 + 0.08 * expr.eyeWide);
-      const SP = E.p.clone().addScaledVector(E.n, -er * 0.52);
+      const SP = E.p.clone().addScaledVector(E.n, -er * 0.74);
       sockets.push(SP);
       qb.copy(SQ);
       if (expr.gazeAmt > 0.001) {
@@ -388,7 +388,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     let goalS = 0.13;
     if (J.dora === 'held') {
       tgt.set(0.12, -0.31, 0); rig.localToWorld(tgt);
-      tgt.lerp(out.mouthW, 0.32 * J.nibble);
+      tgt.lerp(out.mouthW, 0.45 * J.nibble);
       tgt.y -= 0.04 * root.scale.y * J.nibble;
       // the disc's axis (its local +Y) leans toward you so both the crown and the layers show
       qa.setFromUnitVectors(yAxis, v1.set(-0.25 * side, 0.5, 0.85).normalize());
@@ -478,8 +478,8 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     const tdir = v1.set(-Math.cos(ta), -Math.sin(ta), 0);
     const tb = v2.set(-0.36, 0.01, 0);
     const tt = tgt.copy(tb).addScaledVector(tdir, 0.24);
-    basisQ(tdir, v3.set(-tdir.y, tdir.x, 0), q);
     tmp.copy(tb).add(tt).multiplyScalar(0.5);
+    basisQ(tdir, v3.set(-tdir.y, tdir.x, 0), q);
     limbs.setMatrixAt(4, m4.compose(tmp, q, sc.set(0.15, 0.045, 0.06)));
     limbs.instanceMatrix.needsUpdate = true; paws.instanceMatrix.needsUpdate = true;
 

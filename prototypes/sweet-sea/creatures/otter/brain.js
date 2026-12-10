@@ -168,7 +168,7 @@ export function createBrain() {
       J.pos.set(seatV.x, seatY, seatV.z).add(homeOff); J.vel.copy(homeOffV);
       J.squashRest = 0.985;
       backGoal = 1; onBack = true;
-      doraGoal = J.sleepy > 0.45 ? 'tucked' : 'held';
+      doraGoal = J.sleepy > 0.45 ? 'tucked' : clapT < 1.3 ? 'belly' : 'held';
       nibbleOK = J.sleepy < 0.3;
       kickGoal = 0.05;
       if (world.auto && J.t > J.stateDur) launch();
