@@ -22,6 +22,7 @@ export const ARM_LEN = 0.43;
 const NS = 22, NR = 14, NCAP = 5;
 const RINGS = NS + 1 + NCAP;
 const SUCK = [0.16, 0.28, 0.4, 0.52, 0.63, 0.74, 0.83];
+const RAD_K = [];
 const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -30,6 +31,8 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 export function armRadius(s) {
   return 0.1 * (1 - 0.54 * Math.pow(s, 1.3)) * (1 + 0.08 * Math.sin(Math.PI * Math.min(1, s * 1.6)));
 }
+const POW_K = [];
+for (let k = 0; k <= NS; k++) { RAD_K.push(armRadius(k / NS)); POW_K.push(Math.pow(k / NS, 1.4)); } // per chain point, for the per-frame chain
 
 // pudding underside / sides, for pushing the arms out of the head (rest pose, dome local)
 function domeR(y) {
@@ -261,7 +264,7 @@ float armRadius(float s) { return 0.1 * (1.0 - 0.54 * pow(s, 1.3)) * (1.0 + 0.08
       P[0].copy(root);
       for (let k = 1; k <= NS; k++) {
         const s = k / NS;
-        const th = A.th0.x + (A.th1.x - A.th0.x) * Math.pow(s, 1.4) + A.curl.x * s * s * s
+        const th = A.th0.x + (A.th1.x - A.th0.x) * POW_K[k] + A.curl.x * s * s * s
           + wave * 0.55 * Math.sin(time * ws * TAU * 0.5 - s * 3.4 + A.ph) * s;
         const ps = A.side.x * s + wave * 0.3 * Math.sin(time * ws * TAU * 0.42 + A.ph2 - s * 2.6) * s;
         const ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ps), sp = Math.sin(ps);
@@ -286,7 +289,7 @@ float armRadius(float s) { return 0.1 * (1.0 - 0.54 * pow(s, 1.3)) * (1.0 + 0.08
       // keep out of the pudding, keep segment lengths (twice: the push can stretch things)
       for (let it = 0; it < 2; it++) {
         for (let k = 1; k <= NS; k++) {
-          const p = P[k], s = k / NS, rad = armRadius(s) * 0.85;
+          const p = P[k], rad = RAD_K[k] * 0.85;
           if (p.y > -rad * 0.5) {
             const r = Math.hypot(p.x, p.z), R = domeR(p.y) + rad;
             if (r < R && p.y < 0.62) {

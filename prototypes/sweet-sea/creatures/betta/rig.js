@@ -404,6 +404,9 @@ export function makeRig(bodyMesh) {
     f.cols = (f.nr - 1) * SUBU + 1; f.rows = (f.nv - 1) * SUBV + 1;
     f.v0 = nVert; nVert += f.cols * f.rows;
     f.n0 = nNode; nNode += f.n;
+    // spring stiffness along a ray (stiff at the root, soft at the tip), and its square root
+    f.K0 = Float64Array.from({ length: f.nv }, (_, i) => (150 - 138 * Math.pow(i / (f.nv - 1), 0.7)) * f.stiff);
+    f.sK0 = f.K0.map(Math.sqrt);
     f.fine = new Float32Array(f.nr * f.rows * 3); // per ray, the chain sampled at every render row
   }
   const nodeData = new Float32Array(nNode * 4);
@@ -467,7 +470,7 @@ export function makeRig(bodyMesh) {
   }
   const cp = new THREE.Vector3();
   function simulate(dt, stiffMul, collide) {
-    const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
+    const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n, sMul = Math.sqrt(stiffMul);
     for (const f of fins) {
       for (let r = 0; r < f.nr; r++) for (let i = 1; i < f.nv; i++) {
         const k = r * f.nv + i, a = (k - 1) * 3, b = k * 3;
@@ -480,8 +483,8 @@ export function makeRig(bodyMesh) {
         const r0 = r * f.nv * 3;
         X[r0] = T[r0]; X[r0 + 1] = T[r0 + 1]; X[r0 + 2] = T[r0 + 2]; V[r0] = V[r0 + 1] = V[r0 + 2] = 0;
         for (let i = 1; i < f.nv; i++) {
-          const v = i / (f.nv - 1), k = r0 + i * 3;
-          const K = (150 - 138 * Math.pow(v, 0.7)) * f.stiff * stiffMul, c = 2 * 0.62 * Math.sqrt(K) + 0.8;
+          const k = r0 + i * 3;
+          const K = f.K0[i] * stiffMul, c = 2 * 0.62 * f.sK0[i] * sMul + 0.8;
           for (let d = 0; d < 3; d++) {
             V[k + d] += (K * (T[k + d] - X[k + d]) - c * V[k + d]) * h;
             X[k + d] += V[k + d] * h;
