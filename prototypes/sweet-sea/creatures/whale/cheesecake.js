@@ -36,7 +36,7 @@ function buildCake() {
   // side + top as a grid over (angle, profile u): u 0..1 climbs the side, rounds the top edge, crosses
   // the top. The rows bend per column so that one row runs exactly along the compote's drip line: the
   // edge is then a smooth wavy bead instead of a stair-stepped colour threshold.
-  const N_CRUST = 4, N_CREAM = 9, N_JAM = 9;
+  const N_CRUST = 4, N_CREAM = 6, N_JAM = 9;
   const profile = (a) => {
     const out = [], dY = TOP_Y - drip(a);
     for (let k = 0; k <= N_CRUST; k++) out.push({ r: R, y: PLATE_Y + CRUST * (k / N_CRUST), m: 0 });
