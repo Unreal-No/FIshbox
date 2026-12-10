@@ -151,7 +151,7 @@ float armRadius(float s) { return 0.1 * (1.0 - 0.54 * pow(s, 1.3)) * (1.0 + 0.08
   /* ---------- suckers ---------- */
   const sGeo = new THREE.LatheGeometry([
     [0.0, 0.18], [0.35, 0.22], [0.6, 0.42], [0.86, 0.62], [1.0, 0.45], [1.02, 0.1], [0.9, -0.4],
-  ].map(([x, y]) => new THREE.Vector2(x, y)), 10);
+  ].map(([x, y]) => new THREE.Vector2(x, y)), 8);
   {
     const p = sGeo.attributes.position, sc = new Float32Array(p.count * 3), rimC = new THREE.Color('#fff1cf'), inC = new THREE.Color('#ffc6a8');
     for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)); c.copy(inC).lerp(rimC, smooth(0.45, 0.85, r)); sc.set([c.r, c.g, c.b], i * 3); }
