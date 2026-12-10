@@ -81,10 +81,10 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY, hw: w.hw, hh: w.hh,
-          sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
+          sugars: swimmerSugars(w, 'otter'), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
           hold: (s) => fx.hold(s, ID),
         });
-        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt, 'otter'); // out from behind the dock
         for (const e of events) {
           if (e.type === 'crouch') home.bump(0.35);
           else if (e.type === 'stackBump') home.bump(e.amount);
