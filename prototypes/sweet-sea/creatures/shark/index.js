@@ -77,9 +77,9 @@ export default {
         computeSeat();
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, hw: w.hw, hh: w.hh, floorY: w.floorY,
-          sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'shark'), seat: seatPos, sleepy,
+          sugars: swimmerSugars(w, 'shark'), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'shark'), seat: seatPos, sleepy,
         });
-        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt, 'shark'); // out from behind the dock (unless fetching a star there)
 
         /* pose: the swim pose, cross-faded into the drape over the donut by J.hb */
         const hb = J.hb, k = hb * hb * (3 - 2 * hb);

@@ -91,10 +91,10 @@ export default {
         computeSeat();
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, hw: w.hw, hh: w.hh, floorY: w.floorY,
-          sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'whale'),
+          sugars: swimmerSugars(w, 'whale'), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'whale'),
           seat: seatPos, sleepy, mouth: mouthW, hold: (s) => fx.hold(s, 'whale'),
         });
-        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt, 'whale'); // out from behind the dock (unless fetching a star there)
         if (J.state !== 'chase') fx.releaseAll('whale'); // only held while it is drawn into the mouth
 
         /* pose: the swim pose cross-faded into lying on the cake by J.hb */

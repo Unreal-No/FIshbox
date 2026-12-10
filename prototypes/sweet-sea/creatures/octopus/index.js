@@ -118,10 +118,10 @@ export default {
         O.sink = 0.06 * asleep;
         const events = brain.step(dt, {
           size: S, energy: w.energy, auto: w.auto, seat: seatW, floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others, drowsy,
+          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w, 'octopus'), dock: w.dock ?? null, pointer: w.pointer, others: w.others, drowsy,
           grabTip: O.grab?.arm >= 0 ? grabTip : null,
         });
-        if (!['home', 'land', 'launch'].includes(O.state)) dockNudge(w, O.pos, O.vel, size, dt); // out from behind the dock
+        if (!['home', 'land', 'launch'].includes(O.state)) dockNudge(w, O.pos, O.vel, size, dt, 'octopus'); // out from behind the dock (unless fetching a star there)
 
         /* events → effects */
         let poke = null;

@@ -87,9 +87,9 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY,
-          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
+          hw: w.hw, hh: w.hh, sugars: swimmerSugars(w, 'clownfish'), dock: w.dock ?? null, pointer: w.pointer, others: w.others,
         });
-        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt); // out from behind the dock
+        if (!['home', 'land', 'launch'].includes(J.state)) dockNudge(w, J.pos, J.vel, size, dt, 'clownfish'); // out from behind the dock (unless fetching a star there)
         if (dbg.pose) Object.assign(J, dbg.pose); // review: hold a pose
         rig.mouth.getWorldPosition(mouthPos);
         for (const e of events) {

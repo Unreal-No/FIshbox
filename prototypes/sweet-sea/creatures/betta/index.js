@@ -50,9 +50,9 @@ export default {
         time += dt;
         const events = brain.step(dt, {
           size, energy: w.energy, auto: w.auto, seat, floorY: w.floorY, hw: w.hw, hh: w.hh,
-          sugars: swimmerSugars(w), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'betta'),
+          sugars: swimmerSugars(w, 'betta'), dock: w.dock ?? null, pointer: w.pointer, others: (w.others ?? []).filter((o) => o.id !== 'betta'),
         });
-        if (!['home', 'land', 'launch'].includes(B.state)) dockNudge(w, B.pos, B.vel, size, dt); // out from behind the dock
+        if (!['home', 'land', 'launch'].includes(B.state)) dockNudge(w, B.pos, B.vel, size, dt, 'betta'); // out from behind the dock (unless fetching a star there)
         for (const e of events) {
           if (e.type === 'happy') { if (time - lastBurst > 0.35) { fx.burst(B.pos.clone(), size); lastBurst = time; } }
           else if (e.type === 'eat') fx.eat(e.sugar);
