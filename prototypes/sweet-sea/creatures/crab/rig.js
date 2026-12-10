@@ -140,7 +140,7 @@ export function makeRig(geos) {
   const claws = new THREE.InstancedMesh(geos.claw, clawMat, 2); claws.name = 'claws';
   const fingers = new THREE.InstancedMesh(geos.finger, clawMat, 2); fingers.name = 'fingers';
   const eyeMat = eyeMaterial();
-  const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(EYE_R, 40, 28), eyeMat, 2); eyes.name = 'eyes';
+  const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(EYE_R, 32, 22), eyeMat, 2); eyes.name = 'eyes';
   const lidGeo = new THREE.SphereGeometry(EYE_R * 1.07, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2 + 0.06);
   const lidMat = new THREE.MeshPhysicalMaterial({ color: PALETTE.shell, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#fff4ee'), side: THREE.DoubleSide, emissive: PALETTE.shell, emissiveIntensity: 0.14 });
   const lids = new THREE.InstancedMesh(lidGeo, lidMat, 4); lids.name = 'lids';
