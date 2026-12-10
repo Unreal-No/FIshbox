@@ -25,7 +25,7 @@ const owner = new Map();  // sugar → id (who it is matched to, or who holds it
 let lastW = null, lastT = -1;
 const stats = { matched: 0, eaten: 0, eatenByOther: 0, letGo: 0 };
 // for the review probe: counters, and who is going for what
-globalThis.__manners = { stats, diners, owner };
+globalThis.__manners = { stats, diners, owner, eta: (d, s, w) => walkerEta(d, s, w) };
 
 const onScreen = (s, w) => Math.abs(s.pos.x) < w.hw - 0.1 && s.pos.y < w.hh + 0.2;
 const heightOf = (s, w) => s.landed ? 0 : Math.max(0, (s.pos.y - w.floorY) / (w.size ?? 1));
@@ -57,20 +57,42 @@ function cost(d, s, w, walkersHere, mean) {
   if (d.walker) {
     const eta = walkerEta(d, s, w);
     if (!isFinite(eta)) return Infinity;
-    c = 0.6 * eta + 0.4; // waiting for a star to come down is cheap for a walker: it is its food
+    // waiting for a star to come down is cheap for a walker (it is its food); the nearer walker first
+    // (but a long wait under a star still high up is better left to a free swimmer)
+    c = 0.6 * Math.min(eta, 6) + 1.0 * Math.max(0, eta - 6) + 0.15 * Math.abs(s.pos.x - d.pos.x) / S + 0.4;
   } else {
     c = Math.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y) / (SWIM_V * S);
     // a low star is the walkers' when one of them can take it in good time
     const h = heightOf(s, w);
     if (h < REACH + 2.5 && walkersHere.some((k) => walkerEta(k, s, w) < 9)) c += 6 * Math.min(1, 1 - (h - REACH) / 2.5);
+    // the next star a hungry walker has its eye on (it is busy with one now): leave it to come down
+    if (saved.has(s)) c += 8;
     if (inDock(w, s.pos.x, s.pos.y, 0.3 * S)) c += 2; // behind the dock: fetched, but not first
   }
   // satiety and the share: the one who just ate (or has had more lately) waits a little
   const full = d.walker ? FULL.walk : FULL.swim, since = t - d.ate;
   if (since < full) c += 7 * (1 - since / full);
   if (t - d.stall < 6) c += 4; // it let its last one go (busy, sleepy, on its way home): others first
-  c += Math.max(-2.5, Math.min(4, 1.4 * (d.share - mean)));
+  c += Math.max(-3, Math.min(6, 2 * (d.share - mean)));
   return c;
+}
+const saved = new Set(); // this frame's stars a walker has its eye on next
+
+/* each walker that has not had more than its share keeps an eye on the next star that will come
+   down near it, so the swimmers leave that one to fall */
+function saveForWalkers(here, free, w, mean) {
+  saved.clear();
+  const t = w.time ?? 0;
+  for (const d of here) {
+    if (!d.walker || d.share > mean + 1) continue;
+    let best = null, be = 12;
+    for (const s of free) {
+      if (s === d.sugar || saved.has(s) || (d.blocked.get(s) ?? 0) > t) continue;
+      const e = walkerEta(d, s, w);
+      if (e < be) { be = e; best = s; }
+    }
+    if (best) saved.add(best);
+  }
 }
 
 /* once a frame: book who ate, let go of stale claims and match the diners to the free sugars */
@@ -99,8 +121,8 @@ function table(w) {
     const dist = d.walker ? Math.abs(s.pos.x - d.pos.x) + 0.3 * Math.max(0, heightOf(s, w) - REACH) * S
       : Math.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y);
     if (dist < d.best - 0.25 * S) { d.best = dist; d.gain = t; }
-    const close = dist < (d.walker ? 0.6 : 1.3) * S;
-    const limit = d.walker ? 14 + Math.max(0, heightOf(s, w) - REACH) / FALL_V : 9;
+    const close = dist < (d.walker ? 0.6 : 2.0) * S; // (some circle round for the scoop)
+    const limit = d.walker ? 14 + Math.max(0, heightOf(s, w) - REACH) / FALL_V : 10;
     if ((!close && t - d.gain > (d.walker ? 4 : 3)) || t - d.since > limit) {
       d.blocked.set(s, t + 8); d.stall = t; d.sugar = null; owner.delete(s); stats.letGo++;
     }
@@ -109,6 +131,7 @@ function table(w) {
   // match: cheapest pairs first; a claim already under way gets a head start (walkers' most of all)
   const walkersHere = here.filter((d) => d.walker);
   const mean = here.reduce((a, d) => a + d.share, 0) / Math.max(1, here.length);
+  saveForWalkers(here, free, w, mean);
   const pairs = [];
   for (const d of here) {
     if (holding(d.id)) continue;
