@@ -1,7 +1,7 @@
 // anemone.js: the candy clownfish's home, a sweet sea anemone. A ribbed pastel-mint sundae cup
 // with a scalloped cream rim, a lumpy whipped-cream mound, and a crown of sugar-coated gummy
 // tentacles with round bubble tips (pink and lilac, two-tone like gummy worms).
-// The tentacles are one mesh rebuilt on the CPU every frame: each sways on its own soft spring, is
+// The tentacles are one mesh built in its vertex shader from a few numbers per tentacle: each sways on its own soft spring, is
 // pushed aside by the fish (they part when it dives in and drape around it when it settles), and
 // shivers when the fish nuzzles in. Local frame: base at y=0, cup up to y≈0.38, cream top y≈0.6.
 //
@@ -142,8 +142,10 @@ function makeTentacles() {
     t.pal = PALS[(i * 7) % 3 === 2 ? 2 : i % 2];
     t.push = new THREE.Vector3();
   });
+  // the tube is built in the vertex shader (TENT_VS): each vertex knows its tentacle, ring and angle
+  // round the ring; the CPU only steps each tentacle's two-number lean spring per frame
   const per = NS * NR + 1;
-  const pos = new Float32Array(T.length * per * 3), col = new Float32Array(pos.length), idx = [];
+  const tent = new Float32Array(T.length * per * 3), col = new Float32Array(tent.length), idx = [];
   const c = new THREE.Color(), a = new THREE.Color(), b = new THREE.Color();
   T.forEach((t, k) => {
     const o = k * per;
@@ -152,6 +154,7 @@ function makeTentacles() {
       const u = uOf(s);
       c.copy(a).lerp(b, smooth(0.45, 0.85, u));
       c.toArray(col, (o + s * NR + j) * 3);
+      tent.set([k, s, j / NR * Math.PI * 2], (o + s * NR + j) * 3);
       if (s < NS - 1) {
         const j2 = (j + 1) % NR, p0 = o + s * NR + j, p1 = o + s * NR + j2;
         idx.push(p0, p1, p0 + NR, p1, p1 + NR, p0 + NR);
@@ -159,29 +162,80 @@ function makeTentacles() {
     }
     b.toArray(col, (o + NS * NR) * 3);
     const tip = o + NS * NR;
+    tent.set([k, NS, 0], tip * 3); // ring NS is the tip point
     for (let j = 0; j < NR; j++) idx.push(o + (NS - 1) * NR + j, o + (NS - 1) * NR + (j + 1) % NR, tip);
   });
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tent.length), 3)); // placeholder: the shader places every vertex
+  g.setAttribute('aTent', new THREE.BufferAttribute(tent, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx);
-  return { T, g, per };
+  // per-tentacle constants and the per-frame lean (the uLean vectors are the springs' own t.lean)
+  const U = {
+    uRoot: { value: T.map((t) => t.root) }, uDir: { value: T.map((t) => t.dir) }, uSide: { value: T.map((t) => t.side) },
+    uFwd: { value: T.map((t) => t.fwd) }, uLenRad: { value: T.map((t) => new THREE.Vector2(t.len, t.rad)) },
+    uLean: { value: T.map((t) => t.lean) }, uFish: { value: new THREE.Vector4() },
+  };
+  return { T, g, U };
 }
-// radius along a tentacle (u 0 root .. 1 tip): slim stalk, then a round bubble tip
-function radiusAt(u, r0) {
-  // a soft gummy finger: a slight swell toward the tip, then a round end
-  const e = 0.86;
-  const r = r0 * (1 - 0.12 * u + 0.14 * smooth(0.45, 0.8, u));
-  if (u <= e) return r;
-  const k = (u - e) / (1 - e);
-  return r * Math.sqrt(Math.max(0, 1 - k * k));
-}
+// (radius along a tentacle: tentR in TENT_VS, a slim stalk that swells a little, then a round bubble tip)
 const uOf = (s) => Math.sin((s / (NS - 1)) * Math.PI / 2); // rings bunch up toward the round tip
 
-function gummyMaterial() {
+// the tentacle tube, the same maths the CPU used to run every frame: a centre line bent by the lean
+// spring, curled at the tip and pushed out of the fish's ellipsoid, with a ring of NR vertices round it
+const TENT_VS = (N) => `
+attribute vec3 aTent; // tentacle, ring (${NS} = the tip point), angle round the ring
+uniform vec3 uRoot[${N}], uDir[${N}], uSide[${N}], uFwd[${N}];
+uniform vec2 uLenRad[${N}], uLean[${N}];
+uniform vec4 uFish; // xyz: the fish's centre (local), w: 1 while it is near
+const vec3 FISH_R = vec3(${FISH_R.x}, ${FISH_R.y}, ${FISH_R.z});
+float tentU(float s) { return sin(s / ${NS - 1}.0 * 1.5707963); }
+float tentR(float u, float r0) {
+  float r = r0 * (1.0 - 0.12 * u + 0.14 * smoothstep(0.45, 0.8, u));
+  if (u <= 0.86) return r;
+  float k = (u - 0.86) / 0.14;
+  return r * sqrt(max(0.0, 1.0 - k * k));
+}
+vec3 tentP(int k, float u) {
+  float uu = u * u, L = uLenRad[k].x;
+  vec3 P = uRoot[k] + uDir[k] * (L * u * (1.0 - 0.12 * uu)) + uSide[k] * (L * uLean[k].x * uu) + uFwd[k] * (L * uLean[k].y * uu);
+  P.y -= L * 0.08 * uu * u;
+  if (uFish.w > 0.5 && u > 0.15) {
+    vec3 d = (P - uFish.xyz) / FISH_R;
+    float q = length(d);
+    if (q < 1.12) P += normalize(d) * FISH_R * ((1.12 - q) * smoothstep(0.15, 0.6, u));
+  }
+  return P;
+}
+`;
+const TENT_BEGIN = `
+  int tk = int(aTent.x + 0.5);
+  float ts = min(aTent.y, ${NS - 1}.0);
+  float sa = ts < ${NS - 1}.0 ? ts : ts - 1.0; // the tangent runs to the next ring (the last ring looks back)
+  float ua = tentU(sa), ub = tentU(sa + 1.0);
+  vec3 tP0 = tentP(tk, ua), tP1 = tentP(tk, ub);
+  vec3 tTan = normalize(tP1 - tP0);
+  vec3 tPc = ts == sa ? tP0 : tP1;
+  vec3 tSide = normalize(uSide[tk] - tTan * dot(uSide[tk], tTan)), tNrm = cross(tTan, tSide);
+  float r0 = uLenRad[tk].y, ra = tentR(min(ua, 0.99), r0), rb = tentR(min(ub, 0.99), r0);
+  vec3 tRad = tSide * cos(aTent.z) + tNrm * sin(aTent.z);
+  vec3 transformed, objectNormal;
+  if (aTent.y > ${NS - 1}.5) { // the tip point
+    transformed = tPc + tTan * tentR(0.99, r0) * 0.5;
+    objectNormal = tTan;
+  } else {
+    transformed = tPc + tRad * (ts == sa ? ra : rb);
+    // tilt the normal along the tube where the radius changes (the round bubble tip)
+    objectNormal = normalize(tRad - tTan * (rb - ra) / max(length(tP1 - tP0), 1e-4));
+  }
+`;
+function gummyMaterial(U, N) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.25, clearcoatRoughness: 0.5, sheen: 0.25, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.4, envMapIntensity: 0.6 });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;\n' + TENT_VS(N))
+      .replace('#include <beginnormal_vertex>', TENT_BEGIN)
+      .replace('#include <begin_vertex>', 'vObj = transformed;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vObj;
 float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }`)
@@ -208,8 +262,8 @@ export function makeAnemone() {
   const rim = new THREE.Mesh(rimG, soft({ roughness: 0.55 }));
   const cream = new THREE.Mesh(buildCream(), soft({ roughness: 0.55, emissive: '#f6efe4', emissiveIntensity: 0.05 }));
   body.add(cup, rim, cream);
-  const { T, g: tg, per } = makeTentacles();
-  const tent = new THREE.Mesh(tg, gummyMaterial());
+  const { T, g: tg, U } = makeTentacles();
+  const tent = new THREE.Mesh(tg, gummyMaterial(U, T.length));
   tent.frustumCulled = false;
   body.add(tent);
   for (const o of [cup, rim, cream]) o.userData.pickable = true;
@@ -217,9 +271,7 @@ export function makeAnemone() {
 
   const sp = { s: 1, v: 0 };
   let partAmt = 0, nuzzleAmt = 0;
-  const P = new THREE.Vector3(), d = new THREE.Vector3(), rel = new THREE.Vector3(), side = new THREE.Vector3(), nrm = new THREE.Vector3(), tan = new THREE.Vector3(), prev = new THREE.Vector3();
-  const pts = Array.from({ length: NS }, () => new THREE.Vector3());
-  const pos = tg.attributes.position.array;
+  const rel = new THREE.Vector3();
 
   const api = {
     group, squash: 1, seat: SEAT,
@@ -259,49 +311,9 @@ export function makeAnemone() {
         t.leanV.x += ((tx - t.lean.x) * 26 - t.leanV.x * 3.2) * dt;
         t.leanV.y += ((ty - t.lean.y) * 26 - t.leanV.y * 3.2) * dt;
         t.lean.addScaledVector(t.leanV, dt);
-
-        // centre line
-        const L = t.len;
-        for (let s = 0; s < NS; s++) {
-          const u = uOf(s), uu = u * u;
-          P.copy(t.root).addScaledVector(t.dir, L * u * (1 - 0.12 * uu));
-          P.addScaledVector(t.side, L * t.lean.x * uu).addScaledVector(t.fwd, L * t.lean.y * uu);
-          // a little natural curl outward-and-down at the tip
-          P.y -= L * 0.08 * uu * u;
-          // push out of the fish (an ellipsoid), more toward the tips
-          if (fishLocal && u > 0.15) {
-            d.copy(P).sub(fishLocal).divide(FISH_R);
-            const q = d.length();
-            const reach = 1.12;
-            if (q < reach) {
-              d.normalize().multiply(FISH_R);
-              P.addScaledVector(d, (reach - q) * smooth(0.15, 0.6, u));
-            }
-          }
-          pts[s].copy(P);
-        }
-        // rings
-        const o = k * per;
-        for (let s = 0; s < NS; s++) {
-          const u = uOf(s);
-          if (s < NS - 1) tan.subVectors(pts[s + 1], pts[s]); else tan.subVectors(pts[s], pts[s - 1]);
-          tan.normalize();
-          side.copy(t.side).addScaledVector(tan, -t.side.dot(tan)).normalize();
-          nrm.crossVectors(tan, side);
-          const r = radiusAt(Math.min(u, 0.99), t.rad);
-          for (let j = 0; j < NR; j++) {
-            const a = j / NR * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-            const i3 = (o + s * NR + j) * 3;
-            pos[i3] = pts[s].x + (side.x * ca + nrm.x * sa) * r;
-            pos[i3 + 1] = pts[s].y + (side.y * ca + nrm.y * sa) * r;
-            pos[i3 + 2] = pts[s].z + (side.z * ca + nrm.z * sa) * r;
-          }
-        }
-        prev.copy(pts[NS - 1]).addScaledVector(tan, radiusAt(0.99, t.rad) * 0.5);
-        prev.toArray(pos, (o + NS * NR) * 3);
+        // (the tube itself, bent by t.lean and pushed out of the fish, is built in the vertex shader)
       }
-      tg.attributes.position.needsUpdate = true;
-      tg.computeVertexNormals();
+      if (fishLocal) U.uFish.value.set(fishLocal.x, fishLocal.y, fishLocal.z, 1); else U.uFish.value.w = 0;
     },
   };
   return api;
