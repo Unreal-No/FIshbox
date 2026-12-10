@@ -260,7 +260,7 @@ export function createBrain() {
       if (J.state === 'return') {
         goal = goalV.copy(seatV); goal.y += 0.9 * S;
         if (travel) goal.set(travel * (world.hw + 4 * S), clamp(J.pos.y + 0.3 * S, world.floorY + 1.4 * S, world.hh - 1.3 * S), 0);
-        cruise = 1.15 * S * Math.sqrt(Math.max(E, 0.6));
+        cruise = 1.7 * S * Math.sqrt(Math.max(E, 0.6));
         const d = J.pos.distanceTo(goal);
         if (!travel && d < 0.55 * S && J.vel.length() < 0.9 * S) { landH = Math.max(0.2 * S, J.pos.y - seatV.y); setState('land'); }
       }

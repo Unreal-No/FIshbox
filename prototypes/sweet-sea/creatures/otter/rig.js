@@ -281,6 +281,7 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
   const footL = [new THREE.Vector3(-1, 0, 0), new THREE.Vector3(-1, 0, 0)], footN = [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)];
   const out = { mouthW: new THREE.Vector3(), headW: new THREE.Vector3(), holdW: new THREE.Vector3(), doraW: new THREE.Vector3() };
   const tgt = new THREE.Vector3(), tmp = new THREE.Vector3(), headInRig = new THREE.Matrix4();
+  const bP = new THREE.Vector3(), bL = new THREE.Vector3(), bN = new THREE.Vector3();
 
   // an ellipsoid stretched between two rig-local points
   function limbAt(i, a, b, r) {
@@ -330,12 +331,10 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
     head.getWorldQuaternion(invQ).invert();
     const hMain = v3.copy(L1).add(V).normalize().applyQuaternion(invQ);
     hFill.copy(L2).add(V).normalize().applyQuaternion(invQ);
-    const sockets = [];
     eyes.forEach((E, i) => {
-      const SQ = frameFromNormal(E.n, new THREE.Quaternion());
+      const SQ = E.q ?? (E.q = frameFromNormal(E.n, new THREE.Quaternion()));
       const er = EYE_R * (1 + 0.08 * expr.eyeWide);
-      const SP = E.p.clone().addScaledVector(E.n, -er * 0.74);
-      sockets.push(SP);
+      const SP = (E.sp ?? (E.sp = new THREE.Vector3())).copy(E.p).addScaledVector(E.n, -er * 0.74);
       qb.copy(SQ);
       if (expr.gazeAmt > 0.001) {
         v1.copy(expr.gaze); head.worldToLocal(v1).sub(SP).normalize();
@@ -461,9 +460,9 @@ export function makeRig(bodyMesh, headMesh, doraGeo, doraMat) {
       const swimN = v2.set(0, -1, 0).applyAxisAngle(xAxis, s * 0.25 * Math.cos(ph) * k);
       // floating: feet up past the tummy (world up), soles toward the head, toes wiggling
       const wig = 0.18 * Math.sin(time * 1.9 + s * 1.2) * (1 - sleepy * 0.7) + 0.25 * clap * Math.sin(time * 14 + s);
-      const backP = new THREE.Vector3(-0.34, -0.19, s * 0.1);
-      const backL = new THREE.Vector3(-0.25, -1, s * 0.1).normalize().applyAxisAngle(zAxis, wig);
-      const backN = new THREE.Vector3(1, -0.25, 0).normalize().applyAxisAngle(zAxis, wig);
+      const backP = bP.set(-0.34, -0.19, s * 0.1);
+      const backL = bL.set(-0.25, -1, s * 0.1).normalize().applyAxisAngle(zAxis, wig);
+      const backN = bN.set(1, -0.25, 0).normalize().applyAxisAngle(zAxis, wig);
       const bk = smooth(0.25, 0.85, back);
       footP[i].lerp(swimP.lerp(backP, bk), 1 - Math.exp(-dt * 12));
       footL[i].lerp(swimL.lerp(backL, bk), 1 - Math.exp(-dt * 12)).normalize();
