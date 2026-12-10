@@ -379,7 +379,7 @@ export function createBrain() {
       else if (onGround() && !['chase', 'wait', 'eat'].includes(C.state)) { sugar = s0; setState('chase'); }
     }
     if (['chase', 'wait'].includes(C.state)) {
-      if (!sugar || sugar.eaten) sugar = s0;
+      if (!sugar || sugar.eaten || !W.sugars.includes(sugar)) sugar = s0; // (the table may hand its star to someone else)
       if (!sugar) setState('pause', rand(0.8, 1.6));
     }
 
