@@ -48,7 +48,7 @@ export function surfacePoint(s, th, out = new THREE.Vector3()) {
 }
 
 function buildBody() {
-  const NS = 150, NT = 76;
+  const NS = 130, NT = 60;
   const pos = new Float32Array((NS + 1) * (NT + 1) * 3), sp = new Float32Array((NS + 1) * (NT + 1) * 2);
   const v = new THREE.Vector3();
   let k = 0;

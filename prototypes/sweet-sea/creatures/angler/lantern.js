@@ -56,8 +56,10 @@ export function makeLantern() {
   const group = new THREE.Group(); group.name = 'angler-lantern';
   const U = { uGlow: { value: 0.6 } };
 
-  /* stalk: a tapered tube whose vertices are rewritten every frame */
-  const pos = new Float32Array((NS + 1) * (NR + 1) * 3), nor = new Float32Array(pos.length), col = new Float32Array(pos.length), uv = new Float32Array((NS + 1) * (NR + 1) * 2), idx = [];
+  /* stalk: a tapered tube whose vertices are rewritten every frame; the little pink knot where it
+     ties onto the candy rides in the same mesh (KNOT: a small sphere after the tube's vertices) */
+  const knotG = new THREE.SphereGeometry(1, 12, 8), NT = (NS + 1) * (NR + 1), NK = knotG.attributes.position.count;
+  const pos = new Float32Array((NT + NK) * 3), nor = new Float32Array(pos.length), col = new Float32Array(pos.length), uv = new Float32Array((NT + NK) * 2), idx = [];
   const c0 = new THREE.Color('#6a5bc8'), c1 = new THREE.Color('#b9a6f0'), c2 = new THREE.Color('#ffc6d9'), cc = new THREE.Color();
   for (let i = 0; i <= NS; i++) for (let j = 0; j <= NR; j++) {
     const k = i * (NR + 1) + j, t = i / NS;
@@ -65,6 +67,12 @@ export function makeLantern() {
     cc.toArray(col, k * 3);
     uv[k * 2] = t; uv[k * 2 + 1] = j / NR;
     if (i < NS && j < NR) { const k2 = k + NR + 1; idx.push(k, k2, k + 1, k + 1, k2, k2 + 1); }
+  }
+  { // the knot: pink, a touch brighter (it used to glow a little on its own); its uv.x = 0 keeps the
+    // stalk's tip glow off it
+    const kc = new THREE.Color('#ff9fc2').multiplyScalar(1.12), kn = knotG.attributes.normal;
+    for (let i = 0; i < NK; i++) { kc.toArray(col, (NT + i) * 3); nor.set([kn.getX(i), kn.getY(i), kn.getZ(i)], (NT + i) * 3); }
+    for (let i = 0; i < knotG.index.count; i++) idx.push(NT + knotG.index.getX(i));
   }
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -100,9 +108,6 @@ export function makeLantern() {
   const bulb = new THREE.Mesh(bulbGeometry(), bulbMat);
   bulb.rotation.order = 'YXZ';
   group.add(bulb);
-  // a little pink knot where the stalk ties onto the candy
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshPhysicalMaterial({ color: '#ff9fc2', roughness: 0.35, clearcoat: 0.6, emissive: '#ff9fc2', emissiveIntensity: 0.25 }));
-  group.add(knot);
 
   /* halos */
   const softTex = haloTexture([[0, 'rgba(255,214,150,0.95)'], [0.18, 'rgba(255,196,150,0.62)'], [0.45, 'rgba(255,170,170,0.22)'], [0.75, 'rgba(255,170,190,0.06)'], [1, 'rgba(255,170,190,0)']]);
@@ -111,7 +116,7 @@ export function makeLantern() {
   const haloAdd = new THREE.Sprite(new THREE.SpriteMaterial({ map: addTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   haloSoft.renderOrder = 5; haloAdd.renderOrder = 6;
   group.add(haloSoft, haloAdd);
-  for (const o of [stalk, bulb, knot, haloSoft, haloAdd]) o.raycast = () => {};
+  for (const o of [stalk, bulb, haloSoft, haloAdd]) o.raycast = () => {};
 
   /* simulation state (world space) */
   const tip = new THREE.Vector3(), tipV = new THREE.Vector3();
@@ -199,7 +204,7 @@ export function makeLantern() {
         nor[k] = ox; nor[k + 1] = oy; nor[k + 2] = oz;
       }
     }
-    sg.attributes.position.needsUpdate = true; sg.attributes.normal.needsUpdate = true;
+    // the knot, where the stalk ties onto the candy (placed below, once the hang is known)
 
     // the bulb hangs from the stalk's end: its cap points back up along the last tangent, plus the swing
     bezD(1, hang).normalize().negate();
@@ -209,8 +214,9 @@ export function makeLantern() {
     const pulse = 1 + 0.04 * Math.sin(time * 2.3) * clamp(glow, 0, 1);
     bulb.scale.setScalar(RB * pulse);
     bulb.position.copy(P3).addScaledVector(hang, -RB * 0.9);
-    knot.position.copy(P3).addScaledVector(hang, -0.004);
-    knot.scale.setScalar(0.017);
+    tmp.copy(P3).addScaledVector(hang, -0.004);
+    { const kp = knotG.attributes.position; for (let i = 0, o = NT * 3; i < NK; i++, o += 3) { pos[o] = tmp.x + kp.getX(i) * 0.017; pos[o + 1] = tmp.y + kp.getY(i) * 0.017; pos[o + 2] = tmp.z + kp.getZ(i) * 0.017; } }
+    sg.attributes.position.needsUpdate = true; sg.attributes.normal.needsUpdate = true;
     const g = clamp(glow, 0, 2);
     haloSoft.position.copy(bulb.position); haloAdd.position.copy(bulb.position);
     haloSoft.scale.setScalar(0.42 + 0.28 * g);

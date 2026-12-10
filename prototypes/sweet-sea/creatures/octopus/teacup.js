@@ -157,10 +157,10 @@ export function makeTeacup() {
   group.add(saucerG, body);
 
   const cupPts = profile(CUP_CTRL, 64);
-  const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts, 56), porcelain(cupTexture(cupPts)));
+  const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts, 44), porcelain(cupTexture(cupPts)));
   cup.rotation.y = -Math.PI / 2; // start the pattern at the back seam
   const sPts = profile(SAUCER_CTRL, 40);
-  const saucer = new THREE.Mesh(new THREE.LatheGeometry(sPts, 56), porcelain(saucerTexture(sPts)));
+  const saucer = new THREE.Mesh(new THREE.LatheGeometry(sPts, 44), porcelain(saucerTexture(sPts)));
   saucerG.add(saucer);
 
   // handle: a chunky loop on the right

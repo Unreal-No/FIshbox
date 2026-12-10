@@ -318,6 +318,7 @@ export function makeRig(bodyMesh) {
   const aWave = new THREE.InstancedBufferAttribute(new Float32Array(NF * 3), 3);
   finGeo.setAttribute('aWave', aWave);
   const finMat = new THREE.MeshStandardMaterial({ map: finTexture(), transparent: true, side: THREE.DoubleSide, roughness: 0.5, depthWrite: false });
+  finMat.forceSinglePass = true; // thin flat fans: one pass draws both sides (saves a draw call)
   finMat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aWave;')

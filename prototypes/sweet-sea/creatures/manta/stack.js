@@ -48,20 +48,24 @@ function plateGeometry() {
 
 /* the crepes: soft folded rounds, each a thin puck whose edge sags and ruffles a little */
 function stackGeometry() {
-  const NA = 72, NP = 22;
+  // rings along the profile (t: 0 top centre .. 0.4 rim .. 0.6 .. 1 bottom centre): the gently
+  // sagging top and the flat underside need few, the rolled rim most
+  const NA = 54;
+  const RIM = [0.4, 0.433, 0.467, 0.5, 0.533, 0.567, 0.6, 0.7, 1];
+  const TOP = [0, 0.1, 0.2, 0.3, 0.36];
   const pos = [], idx = [], lay = [];
   const rand = rng(11);
   for (let L = 0; L < LAYERS; L++) {
     const base = pos.length / 3;
     const R = CREPE_R * (1 + (rand() - 0.5) * 0.06), off = [(rand() - 0.5) * 0.04, (rand() - 0.5) * 0.03];
     const ph = rand() * 6.28, y0 = PLATE_H + L * LAYER;
-    // profile: (radius fraction, height) walking from the top centre round the edge to the bottom centre
+    const ts = [...TOP, ...RIM], NP = ts.length - 1;
     for (let i = 0; i <= NA; i++) {
       const a = (i / NA) * Math.PI * 2;
       const ruff = 1 + 0.035 * Math.sin(a * 5 + ph) + 0.02 * Math.sin(a * 9 + ph * 2);
       const sag = 0.012 + 0.012 * Math.sin(a * 3 + ph);
       for (let j = 0; j <= NP; j++) {
-        const t = j / NP; // 0 top centre .. 1 bottom centre
+        const t = ts[j];
         let r, y;
         if (t < 0.4) { const u = t / 0.4; r = u * 0.9; y = LAYER * 0.98 - sag * u * u; }
         else if (t < 0.6) { const u = (t - 0.4) / 0.2; const ang = u * Math.PI; r = 0.9 + 0.1 * Math.sin(ang); y = LAYER * 0.5 + LAYER * 0.48 * Math.cos(ang) - sag; }

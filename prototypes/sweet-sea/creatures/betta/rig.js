@@ -102,7 +102,37 @@ const PAL = {
 };
 const FIN_VERT = /* glsl */`
 attribute vec4 aFin;      // ray coordinate (0..nRays-1), v along the ray (0 root .. 1 edge), palette, scallop
+attribute vec4 aPatch;    // the fin's first node in uNodes, its rays, its nodes per ray, node coordinate along the ray
+uniform sampler2D uNodes; // every fin node (world space), one texel each
 varying vec4 vFin;
+// the membrane: a Catmull-Rom surface through the ray chains (along each ray, then across the rays),
+// the same as the CPU used to build; its normal from the two derivatives
+void crW(float t, out vec4 w, out vec4 dw) {
+  float t2 = t * t, t3 = t2 * t;
+  w = 0.5 * vec4(-t + 2.0 * t2 - t3, 2.0 - 5.0 * t2 + 3.0 * t3, t + 4.0 * t2 - 3.0 * t3, -t2 + t3);
+  dw = 0.5 * vec4(-1.0 + 4.0 * t - 3.0 * t2, -10.0 * t + 9.0 * t2, 1.0 + 8.0 * t - 9.0 * t2, -2.0 * t + 3.0 * t2);
+}
+`;
+const FIN_BEGIN = /* glsl */`
+  vec3 transformed = vec3(0.0), dRay = vec3(0.0), dAlong = vec3(0.0);
+  {
+    int base = int(aPatch.x + 0.5), nr = int(aPatch.y + 0.5), nv = int(aPatch.z + 0.5);
+    float gr = aFin.x, gv = aPatch.w;
+    int ir = min(nr - 2, int(floor(gr))), iv = min(nv - 2, int(floor(gv)));
+    vec4 wr, dwr, wv, dwv;
+    crW(gr - float(ir), wr, dwr); crW(gv - float(iv), wv, dwv);
+    for (int a = 0; a < 4; a++) {
+      int r = clamp(ir - 1 + a, 0, nr - 1);
+      vec3 p = vec3(0.0), dp = vec3(0.0);
+      for (int b = 0; b < 4; b++) {
+        vec3 x = texelFetch(uNodes, ivec2(base + r * nv + clamp(iv - 1 + b, 0, nv - 1), 0), 0).xyz;
+        p += wv[b] * x; dp += dwv[b] * x;
+      }
+      transformed += wr[a] * p; dRay += dwr[a] * p; dAlong += wr[a] * dp;
+    }
+  }
+  vec3 objectNormal = cross(dAlong, dRay);
+  objectNormal = dot(objectNormal, objectNormal) > 1e-14 ? normalize(objectNormal) : vec3(0.0, 0.0, 1.0);
 `;
 const FIN_FRAG = /* glsl */`
 varying vec4 vFin;
@@ -121,7 +151,8 @@ function finMaterial(U) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + FIN_VERT)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = aFin;');
+      .replace('#include <beginnormal_vertex>', FIN_BEGIN)
+      .replace('#include <begin_vertex>', 'vFin = aFin;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FIN_FRAG)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
@@ -364,26 +395,37 @@ export function makeRig(bodyMesh) {
   }
 
   /* ---------- fin simulation state + one merged mesh ---------- */
-  let nVert = 0, nIdx = [];
+  // The CPU steps the ray chains; the membrane through them is built in the vertex shader (FIN_BEGIN)
+  // from a small float texture of the nodes (uNodes), so a frame uploads ~330 points, not a mesh.
+  let nVert = 0, nNode = 0;
   for (const f of fins) {
     f.n = f.nr * f.nv;
     f.x = new Float32Array(f.n * 3); f.v = new Float32Array(f.n * 3); f.t = new Float32Array(f.n * 3); f.len = new Float32Array(f.n);
     f.cols = (f.nr - 1) * SUBU + 1; f.rows = (f.nv - 1) * SUBV + 1;
     f.v0 = nVert; nVert += f.cols * f.rows;
+    f.n0 = nNode; nNode += f.n;
+    // spring stiffness along a ray (stiff at the root, soft at the tip), and its square root
+    f.K0 = Float64Array.from({ length: f.nv }, (_, i) => (150 - 138 * Math.pow(i / (f.nv - 1), 0.7)) * f.stiff);
+    f.sK0 = f.K0.map(Math.sqrt);
     f.fine = new Float32Array(f.nr * f.rows * 3); // per ray, the chain sampled at every render row
   }
-  const pos = new Float32Array(nVert * 3), aFin = new Float32Array(nVert * 4);
+  const nodeData = new Float32Array(nNode * 4);
+  const nodeTex = new THREE.DataTexture(nodeData, nNode, 1, THREE.RGBAFormat, THREE.FloatType);
+  nodeTex.minFilter = nodeTex.magFilter = THREE.NearestFilter; nodeTex.generateMipmaps = false;
+  // positions are only built on the CPU when something raycasts the fins (pointer hover / clicks)
+  const pos = new Float32Array(nVert * 3), aFin = new Float32Array(nVert * 4), aPatch = new Float32Array(nVert * 4);
   const finGeo = new THREE.BufferGeometry();
-  const posAttr = new THREE.BufferAttribute(pos, 3); posAttr.setUsage(THREE.DynamicDrawUsage);
+  const posAttr = new THREE.BufferAttribute(pos, 3);
   finGeo.setAttribute('position', posAttr);
   finGeo.setAttribute('aFin', new THREE.BufferAttribute(aFin, 4));
-  finGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nVert * 3), 3));
+  finGeo.setAttribute('aPatch', new THREE.BufferAttribute(aPatch, 4));
   const idxOf = {};
   for (const f of fins) {
     const ids = [];
     for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.cols; c++) {
       const k = f.v0 + r * f.cols + c;
       aFin.set([c / SUBU, r / (f.rows - 1), f.pal, f.scallop], k * 4);
+      aPatch.set([f.n0, f.nr, f.nv, r / SUBV], k * 4);
       if (r < f.rows - 1 && c < f.cols - 1) { const a = k, b = k + 1, d = k + f.cols, e = d + 1; ids.push(a, d, b, b, d, e); }
     }
     idxOf[f.name] = ids;
@@ -401,9 +443,12 @@ export function makeRig(bodyMesh) {
   const finU = {
     uP0: { value: [PAL.fin[0], PAL.frill[0], PAL.pect[0]] }, uP1: { value: [PAL.fin[1], PAL.frill[1], PAL.pect[1]] },
     uP2: { value: [PAL.fin[2], PAL.frill[2], PAL.pect[2]] }, uShimmer: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 0.16 },
+    uNodes: { value: nodeTex },
   };
   const finMesh = new THREE.Mesh(finGeo, finMaterial(finU));
   finMesh.frustumCulled = false; finMesh.renderOrder = 2;
+  let meshStale = true;
+  finMesh.raycast = function (rc, hits) { if (meshStale) { buildMesh(); meshStale = false; } THREE.Mesh.prototype.raycast.call(this, rc, hits); };
   root.add(finMesh);
 
   /* ---------- simulation ---------- */
@@ -421,10 +466,11 @@ export function makeRig(bodyMesh) {
   function snap() {
     fish.updateMatrixWorld(true); targets();
     for (const f of fins) { f.x.set(f.t); f.v.fill(0); }
+    uploadNodes();
   }
   const cp = new THREE.Vector3();
   function simulate(dt, stiffMul, collide) {
-    const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
+    const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n, sMul = Math.sqrt(stiffMul);
     for (const f of fins) {
       for (let r = 0; r < f.nr; r++) for (let i = 1; i < f.nv; i++) {
         const k = r * f.nv + i, a = (k - 1) * 3, b = k * 3;
@@ -437,8 +483,8 @@ export function makeRig(bodyMesh) {
         const r0 = r * f.nv * 3;
         X[r0] = T[r0]; X[r0 + 1] = T[r0 + 1]; X[r0 + 2] = T[r0 + 2]; V[r0] = V[r0 + 1] = V[r0 + 2] = 0;
         for (let i = 1; i < f.nv; i++) {
-          const v = i / (f.nv - 1), k = r0 + i * 3;
-          const K = (150 - 138 * Math.pow(v, 0.7)) * f.stiff * stiffMul, c = 2 * 0.62 * Math.sqrt(K) + 0.8;
+          const k = r0 + i * 3;
+          const K = f.K0[i] * stiffMul, c = 2 * 0.62 * f.sK0[i] * sMul + 0.8;
           for (let d = 0; d < 3; d++) {
             V[k + d] += (K * (T[k + d] - X[k + d]) - c * V[k + d]) * h;
             X[k + d] += V[k + d] * h;
@@ -461,6 +507,13 @@ export function makeRig(bodyMesh) {
     const t2 = t * t, t3 = t2 * t;
     return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
   };
+  // the nodes to the shader (every frame)
+  function uploadNodes() {
+    for (const f of fins) { const X = f.x; for (let i = 0, o = f.n0 * 4; i < f.n; i++, o += 4) { nodeData[o] = X[i * 3]; nodeData[o + 1] = X[i * 3 + 1]; nodeData[o + 2] = X[i * 3 + 2]; } }
+    nodeTex.needsUpdate = true;
+    meshStale = true;
+  }
+  // the membrane on the CPU, the same surface FIN_BEGIN draws (only for raycasts)
   function buildMesh() {
     for (const f of fins) {
       const X = f.x, FN = f.fine;
@@ -484,9 +537,8 @@ export function makeRig(bodyMesh) {
         }
       }
     }
-    posAttr.needsUpdate = true;
-    finGeo.computeVertexNormals();
     finGeo.computeBoundingSphere();
+    finGeo.computeBoundingBox();
   }
 
   /* ---------- face state ---------- */
@@ -516,7 +568,7 @@ export function makeRig(bodyMesh) {
       if (!started) { snap(); started = true; }
       // flaring stiffens the fins (they are held spread); sleeping lets them hang loose
       simulate(dt, 1 + 1.2 * B.flare - 0.25 * B.asleep, collide);
-      buildMesh();
+      uploadNodes();
       // which flank faces the camera decides the blending order of the side fins
       zW.set(0, 0, 1).transformDirection(fish.matrixWorld);
       camDir.set(0, 0, 1);

@@ -1,7 +1,8 @@
 // arms.js: the eight chubby custard arms (procedural tubes, one draw call) and their suckers (one
 // instanced draw call). Everything is in the body's local frame (dome frame: +Y up, face +Z).
 //
-// Each arm is a chain of NS segments rebuilt every frame from two sources, blended per arm:
+// Each arm is a chain of NS segments rebuilt every frame (on the CPU; the tube round it is swept in
+// the vertex shader) from two sources, blended per arm:
 //   1. a soft pose (forward kinematics): the angle from straight down (θ, 0 = down, π/2 = straight
 //      out, more = up) runs from the root angle to the tip angle along the arm, plus a curl that grows
 //      toward the tip, an idle undulation and a sideways sway. Root and tip angles follow their targets
@@ -21,6 +22,7 @@ export const ARM_LEN = 0.43;
 const NS = 22, NR = 14, NCAP = 5;
 const RINGS = NS + 1 + NCAP;
 const SUCK = [0.16, 0.28, 0.4, 0.52, 0.63, 0.74, 0.83];
+const RAD_K = [];
 const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -29,6 +31,8 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 export function armRadius(s) {
   return 0.1 * (1 - 0.54 * Math.pow(s, 1.3)) * (1 + 0.08 * Math.sin(Math.PI * Math.min(1, s * 1.6)));
 }
+const POW_K = [];
+for (let k = 0; k <= NS; k++) { RAD_K.push(armRadius(k / NS)); POW_K.push(Math.pow(k / NS, 1.4)); } // per chain point, for the per-frame chain
 
 // pudding underside / sides, for pushing the arms out of the head (rest pose, dome local)
 function domeR(y) {
@@ -60,8 +64,14 @@ export function makeArms() {
   }
 
   /* ---------- tube geometry ---------- */
-  const vPerArm = RINGS * NR;
+  // The CPU walks the chains and their frames; the tube is swept round them in the vertex shader
+  // (SWEEP_BEGIN) from a small float texture: per arm and chain point, the centre, N, B and T.
+  const vPerArm = RINGS * NR, NP = NS + 1, FROW = N_ARMS * NP * 4;
   const pos = new Float32Array(N_ARMS * vPerArm * 3), nrm = new Float32Array(pos.length), col = new Float32Array(pos.length);
+  const aArm = new Float32Array(pos.length);
+  const frameData = new Float32Array(N_ARMS * NP * 4 * 4);
+  const frameTex = new THREE.DataTexture(frameData, N_ARMS * NP, 4, THREE.RGBAFormat, THREE.FloatType);
+  frameTex.minFilter = frameTex.magFilter = THREE.NearestFilter; frameTex.generateMipmaps = false;
   const idx = [];
   const top = new THREE.Color('#ee9f3a'), oral = new THREE.Color('#fcd38a'), tipC = new THREE.Color('#fbc469'), rootC = new THREE.Color('#e3963a'), c = new THREE.Color();
   for (let i = 0; i < N_ARMS; i++) {
@@ -74,6 +84,7 @@ export function makeArms() {
         // a creamy underside
         c.copy(top).lerp(rootC, 0.5 * (1 - smooth(0.0, 0.3, s))).lerp(tipC, smooth(0.55, 1, s) * 0.7).lerp(oral, smooth(0.05, 0.7, cs) * smooth(0.0, 0.1, s));
         col.set([c.r, c.g, c.b], (base + k * NR + j) * 3);
+        aArm.set([i, k, j], (base + k * NR + j) * 3);
         if (k < RINGS - 1) {
           const a0 = base + k * NR + j, a1 = base + k * NR + (j + 1) % NR, b0 = a0 + NR, b1 = a1 + NR;
           idx.push(a0, a1, b0, a1, b1, b0);
@@ -82,9 +93,11 @@ export function makeArms() {
     }
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3).setUsage(THREE.DynamicDrawUsage));
+  // (position / normal are only filled on the CPU when something raycasts the arms)
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aArm', new THREE.BufferAttribute(aArm, 3));
   geo.setIndex(idx);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0), 1.0);
 
@@ -93,6 +106,31 @@ export function makeArms() {
     sheen: 0.35, sheenColor: new THREE.Color('#ffe9b0'), sheenRoughness: 0.5, envMapIntensity: 0.45,
   });
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uFrames = { value: frameTex };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute vec3 aArm; // arm, ring (past ${NS}: the round tip cap), angle step round the ring
+uniform sampler2D uFrames; // rows: centre, N (oral side), B, T; one texel per arm and chain point
+float armRadius(float s) { return 0.1 * (1.0 - 0.54 * pow(s, 1.3)) * (1.0 + 0.08 * sin(PI * min(1.0, s * 1.6))); }`)
+      .replace('#include <beginnormal_vertex>', `
+  vec3 transformed, objectNormal;
+  {
+    int k = int(aArm.y + 0.5), kc = min(k, ${NS}), col = int(aArm.x + 0.5) * ${NP} + kc;
+    vec3 C = texelFetch(uFrames, ivec2(col, 0), 0).xyz, N = texelFetch(uFrames, ivec2(col, 1), 0).xyz;
+    vec3 B = texelFetch(uFrames, ivec2(col, 2), 0).xyz, T = texelFetch(uFrames, ivec2(col, 3), 0).xyz;
+    float r, cap = 0.0;
+    if (k <= ${NS}) r = armRadius(float(k) / ${NS}.0);
+    else {
+      float rTip = armRadius(1.0);
+      cap = float(k - ${NS}) / ${NCAP}.0 * PI * 0.5;
+      C += T * rTip * sin(cap); r = rTip * cos(cap) + 1e-4;
+    }
+    float phi = aArm.z / ${NR}.0 * PI2, cs = cos(phi), sn = sin(phi);
+    float flat_ = 1.0 - 0.1 * max(0.0, cs); // a slightly flatter underside
+    transformed = C + r * (cs * flat_ * N + sn * B);
+    objectNormal = normalize(cos(cap) * (cs / flat_ * N + sn * B) + sin(cap) * T);
+  }`)
+      .replace('#include <begin_vertex>', '');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance = diffuseColor.rgb * 0.08;`)
@@ -107,14 +145,16 @@ export function makeArms() {
           outgoingLight = max(vec3(0.0), L + (outgoingLight - L) * 1.12); }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'octo-arms-2';
+  mat.customProgramCacheKey = () => 'octo-arms-3';
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'arms';
+  let meshStale = true;
+  mesh.raycast = function (rc, hits) { if (meshStale) { for (const A of arms) sweep(A); meshStale = false; } THREE.Mesh.prototype.raycast.call(this, rc, hits); };
 
   /* ---------- suckers ---------- */
   const sGeo = new THREE.LatheGeometry([
     [0.0, 0.18], [0.35, 0.22], [0.6, 0.42], [0.86, 0.62], [1.0, 0.45], [1.02, 0.1], [0.9, -0.4],
-  ].map(([x, y]) => new THREE.Vector2(x, y)), 10);
+  ].map(([x, y]) => new THREE.Vector2(x, y)), 8);
   {
     const p = sGeo.attributes.position, sc = new Float32Array(p.count * 3), rimC = new THREE.Color('#fff1cf'), inC = new THREE.Color('#ffc6a8');
     for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)); c.copy(inC).lerp(rimC, smooth(0.45, 0.85, r)); sc.set([c.r, c.g, c.b], i * 3); }
@@ -133,14 +173,42 @@ export function makeArms() {
   const mtx = new THREE.Matrix4(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
   const basis = new THREE.Matrix4();
 
-  // smooth curve through the guide points (Catmull-Rom) → dense polyline with cumulative lengths
-  const crv = new THREE.CatmullRomCurve3([], false, 'centripetal');
+  // smooth curve through the guide points: centripetal Catmull-Rom, the same curve as
+  // THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoint(t), with each span's cubic set up once
+  // instead of once per sample
+  const ext0 = new THREE.Vector3(), ext3 = new THREE.Vector3(), cub = new Float64Array(12);
+  let cubSpan = -1;
+  function spanCubic(pts, i) {
+    const l = pts.length;
+    const p0 = i > 0 ? pts[i - 1] : ext0.subVectors(pts[0], pts[1]).add(pts[0]);
+    const p1 = pts[i], p2 = pts[i + 1];
+    const p3 = i + 2 < l ? pts[i + 2] : ext3.subVectors(pts[l - 1], pts[l - 2]).add(pts[l - 1]);
+    let dt0 = Math.pow(p0.distanceToSquared(p1), 0.25), dt1 = Math.pow(p1.distanceToSquared(p2), 0.25), dt2 = Math.pow(p2.distanceToSquared(p3), 0.25);
+    if (dt1 < 1e-4) dt1 = 1.0;
+    if (dt0 < 1e-4) dt0 = dt1;
+    if (dt2 < 1e-4) dt2 = dt1;
+    for (let c = 0; c < 3; c++) {
+      const x0 = p0.getComponent(c), x1 = p1.getComponent(c), x2 = p2.getComponent(c), x3 = p3.getComponent(c);
+      const t1 = ((x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1) * dt1;
+      const t2 = ((x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2) * dt1;
+      cub[c * 4] = x1; cub[c * 4 + 1] = t1; cub[c * 4 + 2] = -3 * x1 + 3 * x2 - 2 * t1 - t2; cub[c * 4 + 3] = 2 * x1 - 2 * x2 + t1 + t2;
+    }
+  }
+  function curvePoint(pts, t, out) {
+    const l = pts.length, p = (l - 1) * t;
+    let i = Math.floor(p), w = p - i;
+    if (w === 0 && i === l - 1) { i = l - 2; w = 1; }
+    if (i !== cubSpan) { spanCubic(pts, i); cubSpan = i; }
+    const w2 = w * w, w3 = w2 * w;
+    return out.set(cub[0] + cub[1] * w + cub[2] * w2 + cub[3] * w3, cub[4] + cub[5] * w + cub[6] * w2 + cub[7] * w3, cub[8] + cub[9] * w + cub[10] * w2 + cub[11] * w3);
+  }
+  // → dense polyline with cumulative lengths
   function guideChain(A, pts, curlUp, out) {
-    crv.points = pts;
+    cubSpan = -1;
     const n = dense.length;
     let L = 0;
     for (let k = 0; k < n; k++) {
-      crv.getPoint(k / (n - 1), dense[k]);
+      curvePoint(pts, k / (n - 1), dense[k]);
       if (k) L += dense[k].distanceTo(dense[k - 1]);
       denseL[k] = L;
     }
@@ -196,7 +264,7 @@ export function makeArms() {
       P[0].copy(root);
       for (let k = 1; k <= NS; k++) {
         const s = k / NS;
-        const th = A.th0.x + (A.th1.x - A.th0.x) * Math.pow(s, 1.4) + A.curl.x * s * s * s
+        const th = A.th0.x + (A.th1.x - A.th0.x) * POW_K[k] + A.curl.x * s * s * s
           + wave * 0.55 * Math.sin(time * ws * TAU * 0.5 - s * 3.4 + A.ph) * s;
         const ps = A.side.x * s + wave * 0.3 * Math.sin(time * ws * TAU * 0.42 + A.ph2 - s * 2.6) * s;
         const ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ps), sp = Math.sin(ps);
@@ -221,7 +289,7 @@ export function makeArms() {
       // keep out of the pudding, keep segment lengths (twice: the push can stretch things)
       for (let it = 0; it < 2; it++) {
         for (let k = 1; k <= NS; k++) {
-          const p = P[k], s = k / NS, rad = armRadius(s) * 0.85;
+          const p = P[k], rad = RAD_K[k] * 0.85;
           if (p.y > -rad * 0.5) {
             const r = Math.hypot(p.x, p.z), R = domeR(p.y) + rad;
             if (r < R && p.y < 0.62) {
@@ -250,7 +318,37 @@ export function makeArms() {
         N.normalize();
         A.Bn[k].copy(A.Tn[k]).cross(N);
       }
-      // sweep the tube
+      // the frames to the shader, which sweeps the tube round them
+      for (let k = 0, o = A.i * NP * 4; k <= NS; k++, o += 4) {
+        P[k].toArray(frameData, o); A.Nn[k].toArray(frameData, o + FROW); A.Bn[k].toArray(frameData, o + 2 * FROW); A.Tn[k].toArray(frameData, o + 3 * FROW);
+      }
+      // suckers on the oral side
+      for (let q = 0; q < SUCK.length; q++) {
+        const s = SUCK[q], kf = s * NS, k0 = Math.floor(kf), f = kf - k0, k1 = Math.min(NS, k0 + 1);
+        const r = armRadius(s) * (1 - 0.16) * 0.86;
+        const side = (q % 2 ? 1 : -1) * 0.22 * smooth(0.5, 0.15, s); // a hint of two rows near the root
+        tmpA.copy(A.Nn[k0]).lerp(A.Nn[k1], f).normalize();
+        tmpB.copy(A.Bn[k0]).lerp(A.Bn[k1], f).normalize();
+        const nn = d.copy(tmpA).multiplyScalar(Math.cos(side)).addScaledVector(tmpB, Math.sin(side));
+        const tt = v.copy(A.Tn[k0]).lerp(A.Tn[k1], f).normalize();
+        nn.addScaledVector(tt, -nn.dot(tt)).normalize();
+        const c0 = tmpA.copy(P[k0]).lerp(P[k1], f).addScaledVector(nn, r);
+        const bb = tmpB.copy(nn).cross(tt).normalize();
+        basis.makeBasis(bb, nn, tt);
+        quat.setFromRotationMatrix(basis);
+        const rs = armRadius(s) * 0.4;
+        scl.set(rs, rs * 0.5, rs);
+        suckers.setMatrixAt(A.i * SUCK.length + q, mtx.compose(c0, quat, scl));
+      }
+    }
+    frameTex.needsUpdate = true; meshStale = true;
+    suckers.instanceMatrix.needsUpdate = true;
+  }
+
+  // the tube on the CPU, the same sweep the shader does (only for raycasts)
+  function sweep(A) {
+    const P = A.P;
+    {
       const base = A.i * vPerArm;
       const rTip = armRadius(1);
       for (let k = 0; k < RINGS; k++) {
@@ -274,28 +372,7 @@ export function makeArms() {
           nrm[o] = tx * il; nrm[o + 1] = ty * il; nrm[o + 2] = tz * il;
         }
       }
-      // suckers on the oral side
-      for (let q = 0; q < SUCK.length; q++) {
-        const s = SUCK[q], kf = s * NS, k0 = Math.floor(kf), f = kf - k0, k1 = Math.min(NS, k0 + 1);
-        const r = armRadius(s) * (1 - 0.16) * 0.86;
-        const side = (q % 2 ? 1 : -1) * 0.22 * smooth(0.5, 0.15, s); // a hint of two rows near the root
-        tmpA.copy(A.Nn[k0]).lerp(A.Nn[k1], f).normalize();
-        tmpB.copy(A.Bn[k0]).lerp(A.Bn[k1], f).normalize();
-        const nn = d.copy(tmpA).multiplyScalar(Math.cos(side)).addScaledVector(tmpB, Math.sin(side));
-        const tt = v.copy(A.Tn[k0]).lerp(A.Tn[k1], f).normalize();
-        nn.addScaledVector(tt, -nn.dot(tt)).normalize();
-        const c0 = tmpA.copy(P[k0]).lerp(P[k1], f).addScaledVector(nn, r);
-        const bb = tmpB.copy(nn).cross(tt).normalize();
-        basis.makeBasis(bb, nn, tt);
-        quat.setFromRotationMatrix(basis);
-        const rs = armRadius(s) * 0.4;
-        scl.set(rs, rs * 0.5, rs);
-        suckers.setMatrixAt(A.i * SUCK.length + q, mtx.compose(c0, quat, scl));
-      }
     }
-    geo.attributes.position.needsUpdate = true;
-    geo.attributes.normal.needsUpdate = true;
-    suckers.instanceMatrix.needsUpdate = true;
   }
 
   return {
